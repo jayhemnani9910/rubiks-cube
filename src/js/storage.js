@@ -134,23 +134,19 @@ let cachedState = loadState();
 
 export const getState = () => cachedState;
 
+let warnedStorageFull = false;
+
 const saveState = () => {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(cachedState));
   } catch (error) {
-    if (error.name === "QuotaExceededError" || error.code === 22) {
-      console.warn("Storage quota exceeded. Trimming old solves.");
-      // Trim older solves to make room
-      if (cachedState.solves.length > 50) {
-        cachedState.solves = cachedState.solves.slice(0, 50);
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(cachedState));
-        } catch (retryError) {
-          console.error("Failed to save even after trimming:", retryError);
-        }
-      }
-    } else {
-      console.error("Failed to save state:", error);
+    console.error("Failed to save state:", error);
+    // Never delete solves to make room; tell the user once so they can export
+    if (!warnedStorageFull && (error.name === "QuotaExceededError" || error.code === 22)) {
+      warnedStorageFull = true;
+      globalThis.alert?.(
+        "Browser storage is full, so new solves are not being saved. Export your data from Settings to keep it."
+      );
     }
   }
 };
