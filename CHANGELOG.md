@@ -7,15 +7,34 @@ All notable changes to this project are written down here. The format follows [K
 ### Added
 
 - Demo GIF, changelog, and tests for scrambles and time formatting, which now run in CI.
+- Delete a single solve from the history list.
+- Clear Session asks first and says how many solves it removes.
+- Tests for averages (trimming, DNF, +2, Ao100), inspection limits, and saved-data cleanup.
+
+### Fixed
+
+- The service worker removed every cache on the origin, including other GitHub Pages projects'. It now removes only its own.
+- A solve is saved with the scramble, cube and session it started with, and its PB is judged there.
+- Solves in one tab no longer overwrite solves from another tab.
+- Storage full or blocked: solves are no longer trimmed away, and you get one warning to export.
+- Only the selected cube and session are capped at 1000 solves, not all of them together.
+- A bad import (precision, theme, solves without a time) can no longer break the app; a failed import keeps your data.
+- Space no longer times a solve behind the onboarding, tutorial or a panel, and works right after picking a cube size.
+- Chart gridlines and histogram bars show.
+- The app and install banner work when `localStorage` is blocked.
+- Leaderboard and tutorial data load fresh, and offline requests never get the HTML page back for an image.
 
 ### Changed
 
+- three 0.187, chart.js 4.6, vite 8.4, eslint 10.16. `npm audit`: 0 vulnerabilities.
+- CI runs on Node 24 with checkout and setup-node v7.
+- Removed the leftover custom theme colours; a saved custom theme shows as dark.
 - Rewrote the README and contributing guide. Removed features the app no longer has.
 - `.gitignore` now covers every `.env*` file except `.env.example`.
 
 ## [0.1.0] - 2026-10-06
 
-Not tagged. The date is the last code change on `main`.
+Tagged `v0.1.0` on 2026-11-06.
 
 ### Added
 
