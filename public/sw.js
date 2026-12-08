@@ -1,4 +1,4 @@
-const CACHE_NAME = "rubiks-cube-v17";
+const CACHE_NAME = "rubiks-cube-v18";
 // Static assets that don't change (images, icons)
 const STATIC_ASSETS = [
   "./",
@@ -65,6 +65,22 @@ self.addEventListener("fetch", (event) => {
           return response;
         })
         .catch(() => caches.match("./index.html"))
+    );
+    return;
+  }
+
+  // Network-first for data files, so leaderboard and tutorial updates show at once
+  if (url.pathname.includes("/data/") && url.pathname.endsWith(".json")) {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response.ok) {
+            const responseClone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request))
     );
     return;
   }
