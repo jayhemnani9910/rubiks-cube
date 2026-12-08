@@ -95,6 +95,8 @@ export const initSettings = () => {
     cube.value = settings.cubeType ?? "3x3";
     cube.addEventListener("change", (event) => {
       const value = event.target.value;
+      // Give the keyboard back to the timer, or Space just reopens the list
+      event.target.blur();
       updateSettings({ cubeType: value });
       rebuildPreview(); // Rebuild preview for new cube size
       rebuildThreeCube(); // Rebuild 3D cube for new size
