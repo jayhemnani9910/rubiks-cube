@@ -113,6 +113,16 @@ export const bindHistory = () => {
   if (clear) {
     clear.addEventListener("click", () => {
       const { cubeType, sessionId } = getState().settings;
+      const count = getActiveSolves().length;
+      if (!count) {
+        return;
+      }
+      const confirmed = window.confirm(
+        `Delete ${count} ${cubeType ?? "3x3"} solve${count === 1 ? "" : "s"} from this session?`
+      );
+      if (!confirmed) {
+        return;
+      }
       clearSolvesForSelection(cubeType ?? "3x3", sessionId);
       renderSolves();
       renderStats();
