@@ -274,6 +274,12 @@ export const addSolve = (solve) =>
     solves: addSolveCapped(state.solves, solve, 1000),
   }));
 
+export const deleteSolve = (id) =>
+  updateState((state) => ({
+    ...state,
+    solves: state.solves.filter((solve) => solve.id !== id),
+  }));
+
 export const updateSolvePenalty = (id, penalty) =>
   updateState((state) => ({
     ...state,

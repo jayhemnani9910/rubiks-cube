@@ -786,6 +786,23 @@ body.timing .timer-display {
   color: var(--color-text);
 }
 
+.solve-delete {
+  background: transparent;
+  border: 1px solid var(--glass-border);
+  color: var(--color-text-tertiary);
+  border-radius: var(--radius-sm);
+  padding: 0 8px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: all var(--duration-fast);
+}
+
+.solve-delete:hover {
+  border-color: var(--glass-border-hover);
+  color: var(--color-text);
+}
+
 .solve-meta {
   margin-top: var(--space-2);
   font-family: var(--font-mono);
