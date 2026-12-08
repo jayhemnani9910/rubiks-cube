@@ -40,7 +40,16 @@ const createDefaultSession = (id) => ({
   createdAt: new Date().toISOString(),
 });
 
-const mergeState = (state) => {
+const PENALTIES = new Set(["ok", "plus2", "dnf"]);
+
+// Old saves and imported files can hold anything; keep only solves the stats can use
+const isUsableSolve = (solve) =>
+  solve !== null &&
+  typeof solve === "object" &&
+  Number.isFinite(solve.timeMs) &&
+  solve.timeMs >= 0;
+
+export const mergeState = (state) => {
   const settings = {
     ...DEFAULT_STATE.settings,
     ...(state?.settings ?? {}),
@@ -53,12 +62,22 @@ const mergeState = (state) => {
   if (!Object.hasOwn(CUBE_CONFIG, settings.cubeType)) {
     settings.cubeType = DEFAULT_STATE.settings.cubeType;
   }
+  // Any other precision throws in toFixed and breaks every load
+  if (settings.precision !== 2 && settings.precision !== 3) {
+    settings.precision = DEFAULT_STATE.settings.precision;
+  }
+  // Only dark and light exist now; the old "custom" theme becomes dark
+  if (settings.theme !== "dark" && settings.theme !== "light") {
+    settings.theme = DEFAULT_STATE.settings.theme;
+  }
   const tutorial = {
     ...DEFAULT_STATE.tutorial,
     ...(state?.tutorial ?? {}),
   };
 
-  const incomingSessions = Array.isArray(state?.sessions) ? state.sessions : [];
+  const incomingSessions = Array.isArray(state?.sessions)
+    ? state.sessions.filter((session) => session?.id)
+    : [];
   const fallbackSessionId =
     settings.sessionId ?? incomingSessions[0]?.id ?? createId();
   const sessions = incomingSessions.length
@@ -70,8 +89,9 @@ const mergeState = (state) => {
     : sessions[0].id;
 
   const solves = Array.isArray(state?.solves) ? state.solves : [];
-  const normalizedSolves = solves.map((solve) => ({
+  const normalizedSolves = solves.filter(isUsableSolve).map((solve) => ({
     ...solve,
+    penalty: PENALTIES.has(solve.penalty) ? solve.penalty : "ok",
     sessionId: solve.sessionId ?? activeSessionId,
   }));
 
@@ -132,6 +152,15 @@ const saveState = () => {
     } else {
       console.error("Failed to save state:", error);
     }
+  }
+};
+
+// Keeps a copy of the current data before an import replaces it
+export const backupState = () => {
+  try {
+    localStorage.setItem(`${STORAGE_KEY}.backup`, JSON.stringify(cachedState));
+  } catch (error) {
+    console.warn("Could not back up state before import.", error);
   }
 };
 

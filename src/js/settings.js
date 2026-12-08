@@ -9,35 +9,6 @@ import { generateScramble, updateCubeNote } from "./scramble.js";
 import { CUBE_TYPES, getCubeConfig } from "./cubes.js";
 import { rebuildPreview } from "./preview.js";
 
-/**
- * Validates if a string is a valid CSS color
- */
-const isValidColor = (color) => {
-  if (!color || typeof color !== "string") {
-    return false;
-  }
-  // Check common color formats
-  const hexRegex = /^#([A-Fa-f0-9]{3}|[A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$/;
-  const rgbRegex = /^rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+(\s*,\s*(0|1|0?\.\d+))?\s*\)$/;
-  const hslRegex = /^hsla?\(\s*\d+\s*,\s*\d+%?\s*,\s*\d+%?(\s*,\s*(0|1|0?\.\d+))?\s*\)$/;
-  const namedColors = /^(transparent|currentColor|inherit|initial|unset|[a-z]+)$/i;
-  return hexRegex.test(color) || rgbRegex.test(color) || hslRegex.test(color) || namedColors.test(color);
-};
-
-const THEME_FIELDS = [
-  { id: "custom-bg-start", variable: "--color-bg-start" },
-  { id: "custom-bg-end", variable: "--color-bg-end" },
-  { id: "custom-text", variable: "--color-text" },
-  { id: "custom-border", variable: "--color-border" },
-  { id: "custom-muted", variable: "--color-muted" },
-  { id: "custom-front", variable: "--face-front" },
-  { id: "custom-back", variable: "--face-back" },
-  { id: "custom-up", variable: "--face-up" },
-  { id: "custom-down", variable: "--face-down" },
-  { id: "custom-right", variable: "--face-right" },
-  { id: "custom-left", variable: "--face-left" },
-];
-
 const themeSelect = () => document.getElementById("theme-select");
 const inspectionToggle = () => document.getElementById("inspection-toggle");
 const soundToggle = () => document.getElementById("sound-toggle");
@@ -47,31 +18,8 @@ const cubeLabel = () => document.getElementById("cube-label");
 const cubeScramble = () => document.getElementById("cube-scramble");
 const cubeInspection = () => document.getElementById("cube-inspection");
 
-const applyCustomTheme = (customTheme) => {
-  Object.entries(customTheme).forEach(([variable, value]) => {
-    // Only apply valid colors to prevent CSS injection
-    if (isValidColor(value)) {
-      document.documentElement.style.setProperty(variable, value);
-    }
-  });
-};
-
-const clearCustomTheme = () => {
-  THEME_FIELDS.forEach((field) => {
-    document.documentElement.style.removeProperty(field.variable);
-  });
-};
-
-const applyTheme = (theme, customTheme) => {
-  // Migrate legacy "custom" theme to "dark"
-  const effectiveTheme = theme === "custom" ? "dark" : theme;
-  document.documentElement.dataset.theme = effectiveTheme;
-  clearCustomTheme();
-
-  // Re-apply custom theme colors only when the user actually chose the Custom theme
-  if (theme === "custom" && customTheme && Object.keys(customTheme).length > 0) {
-    applyCustomTheme(customTheme);
-  }
+const applyTheme = (theme) => {
+  document.documentElement.dataset.theme = theme;
 };
 
 const updateCubeLabel = (cubeType) => {
@@ -130,13 +78,11 @@ export const initSettings = () => {
 
   const theme = themeSelect();
   if (theme) {
-    // Migrate legacy "custom" theme to "dark"
-    const effectiveTheme = settings.theme === "custom" ? "dark" : settings.theme;
-    theme.value = effectiveTheme;
+    theme.value = settings.theme;
     theme.addEventListener("change", (event) => {
       const value = event.target.value;
       updateSettings({ theme: value });
-      applyTheme(value, {});
+      applyTheme(value);
       renderCharts();
     });
   }
@@ -163,7 +109,7 @@ export const initSettings = () => {
     });
   }
 
-  applyTheme(settings.theme, settings.customTheme);
+  applyTheme(settings.theme);
   updateCubeNote();
   updateCubeLabel(settings.cubeType ?? "3x3");
   updateCubeMeta(settings.cubeType ?? "3x3");
