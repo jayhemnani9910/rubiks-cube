@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "rubiks-cube-";
-const CACHE_NAME = `${CACHE_PREFIX}v20`;
+const CACHE_NAME = `${CACHE_PREFIX}v21`;
 // Static assets that don't change (images, icons)
 const STATIC_ASSETS = [
   "./",
@@ -87,8 +87,10 @@ self.addEventListener("fetch", (event) => {
           if (response.ok) {
             const responseClone = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+            return response;
           }
-          return response;
+          // Server error: the cached copy is better than an error page
+          return caches.match(event.request).then((cached) => cached || response);
         })
         .catch(() => caches.match(event.request))
     );
