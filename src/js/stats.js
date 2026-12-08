@@ -1,42 +1,9 @@
 import { getState, getActiveSolves } from "./storage.js";
-import { formatTime, applyPenalty } from "./utils.js";
+import { formatTime, applyPenalty, computeAverage, computeAverageOf } from "./utils.js";
 
 const statValue = (id) => document.getElementById(id);
 const pbList = () => document.getElementById("pb-list");
 const pbEmpty = () => document.getElementById("pb-empty");
-
-const computeAverage = (values) => {
-  if (!values.length) {
-    return null;
-  }
-  const total = values.reduce((sum, value) => sum + value, 0);
-  return total / values.length;
-};
-
-const computeAverageOf = (solves, count) => {
-  if (solves.length < count) {
-    return null;
-  }
-
-  const recent = solves.slice(0, count);
-  const numeric = recent.map((solve) => applyPenalty(solve));
-  const dnfCount = numeric.filter((value) => value === null).length;
-  // Trim 5% from each end: 1 for ao5/ao12, 5 for ao100
-  const trim = Math.ceil(count * 0.05);
-
-  if (dnfCount > trim) {
-    return "DNF";
-  }
-
-  const sortable = numeric.map((value) => (value === null ? Infinity : value));
-  sortable.sort((a, b) => a - b);
-  const trimmed = sortable.slice(trim, -trim);
-  if (!trimmed.length || trimmed.some((value) => !Number.isFinite(value))) {
-    return "DNF";
-  }
-
-  return computeAverage(trimmed);
-};
 
 const formatStat = (value, precision) => {
   if (value === "DNF") {
