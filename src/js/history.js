@@ -141,9 +141,6 @@ export const bindHistory = () => {
     clear.addEventListener("click", () => {
       const { cubeType, sessionId } = getState().settings;
       const count = getActiveSolves().length;
-      if (!count) {
-        return;
-      }
       const confirmed = window.confirm(
         `Delete ${count} ${cubeType ?? "3x3"} solve${count === 1 ? "" : "s"} from this session?`
       );
