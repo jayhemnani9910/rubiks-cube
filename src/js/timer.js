@@ -1,4 +1,4 @@
-import { addSolve, getState, getActiveSolves, updateSettings } from "./storage.js";
+import { addSolve, getState, updateSettings } from "./storage.js";
 import {
   createId,
   formatTime,
@@ -158,8 +158,16 @@ export const stopTimer = () => {
   };
   solveContext = null;
 
-  // Check for PB before adding solve
-  const existingSolves = getActiveSolves();
+  // Its session was deleted mid-solve: file it under the one now selected
+  const { sessions, settings } = getState();
+  if (!sessions.some((session) => session.id === solve.sessionId)) {
+    solve.sessionId = settings.sessionId;
+  }
+
+  // Check for PB before adding solve, against the solve's own cube and session
+  const existingSolves = getState().solves.filter(
+    (s) => (s.cubeType ?? "3x3") === solve.cubeType && s.sessionId === solve.sessionId
+  );
   const existingTimes = existingSolves
     .map((s) => applyPenalty(s))
     .filter((v) => v !== null);
@@ -240,6 +248,8 @@ export const toggleTimer = () => {
 };
 
 export const isTimerActive = () => timerRunning || inspectionActive;
+
+export const isTimerRunning = () => timerRunning;
 
 export const setInspectionEnabled = (enabled) => {
   updateSettings({ inspectionEnabled: enabled });

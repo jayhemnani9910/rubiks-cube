@@ -1,7 +1,7 @@
 import { handleInput } from "./input.js";
 import { initCube } from "./cube.js";
 import { generateScramble } from "./scramble.js";
-import { initTimer, isTimerActive } from "./timer.js";
+import { initTimer, isTimerRunning } from "./timer.js";
 import { initSettings } from "./settings.js";
 import { bindHistory, renderSolves } from "./history.js";
 import { renderStats } from "./stats.js";
@@ -27,8 +27,8 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   // Keys belong to whatever is covering the timer (Space presses its buttons),
-  // except Space still stops a running timer
-  if (isOverlayOpen() && !(event.code === "Space" && isTimerActive())) {
+  // except Space still stops a running solve
+  if (isOverlayOpen() && !(event.code === "Space" && isTimerRunning())) {
     return;
   }
   if (event.key.startsWith("Arrow") || event.code === "Space") {
