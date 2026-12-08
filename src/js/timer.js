@@ -17,6 +17,20 @@ let inspectionPenalty = "ok";
 
 let onSolveCallback = null;
 
+// What the solve belongs to, read when the timer starts. The scramble, cube and
+// session controls can still be clicked mid-solve.
+let solveContext = null;
+
+const readSolveContext = () => {
+  const scramble = document.getElementById("seq")?.textContent?.trim();
+  const { cubeType, sessionId } = getState().settings;
+  return {
+    scramble: scramble && scramble !== EMPTY_SCRAMBLE ? scramble : "",
+    cubeType,
+    sessionId,
+  };
+};
+
 const timerDisplay = () => document.getElementById("timer");
 const inspectionDisplay = () => document.getElementById("inspection");
 const timerArea = () => document.querySelector(".timer-area");
@@ -115,6 +129,7 @@ const stopInspection = () => {
 
 export const startTimer = () => {
   timerRunning = true;
+  solveContext = readSolveContext();
   timerStart = performance.now() - elapsed;
   lastDisplayUpdate = 0;
   timerFrame = requestAnimationFrame(animateTimer);
@@ -132,17 +147,15 @@ export const stopTimer = () => {
   updateTimerDisplayWithPenalty(inspectionPenalty);
   playStopSound();
 
-  const scramble = document.getElementById("seq")?.textContent?.trim();
   const solveTime = Math.round(elapsed);
   const solve = {
     id: createId(),
     timeMs: solveTime,
     penalty: inspectionPenalty,
-    scramble: scramble && scramble !== EMPTY_SCRAMBLE ? scramble : "",
-    cubeType: getState().settings.cubeType,
-    sessionId: getState().settings.sessionId,
+    ...(solveContext ?? readSolveContext()),
     createdAt: new Date().toISOString(),
   };
+  solveContext = null;
 
   // Check for PB before adding solve
   const existingSolves = getActiveSolves();
