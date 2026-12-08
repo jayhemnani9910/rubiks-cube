@@ -89,7 +89,14 @@ const mergeState = (state) => {
 };
 
 const loadState = () => {
-  const stored = localStorage.getItem(STORAGE_KEY);
+  let stored;
+  try {
+    stored = localStorage.getItem(STORAGE_KEY);
+  } catch (error) {
+    // Storage can be blocked (privacy settings, sandboxed iframes); start fresh
+    console.warn("Failed to read saved state, resetting.", error);
+    return mergeState({});
+  }
   if (!stored) {
     return mergeState({});
   }
