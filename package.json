@@ -13,14 +13,14 @@
     "build:wasm": "emcc src/wasm/solver.cpp -O3 -sENVIRONMENT=web -sEXPORT_ES6=1 -sMODULARIZE=1 -sEXPORTED_FUNCTIONS=['_validate_scramble','_get_hint','_malloc','_free'] -sEXPORTED_RUNTIME_METHODS=['cwrap','UTF8ToString'] -o src/wasm/solver.js"
   },
   "dependencies": {
-    "chart.js": "^4.5.1",
+    "chart.js": "^4.6.3",
     "three": "^0.183.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "eslint": "^10.2.0",
-    "globals": "^17.5.0",
-    "prettier": "^3.3.3",
-    "vite": "^8.0.8"
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "vite": "^8.4.2"
   }
 }
