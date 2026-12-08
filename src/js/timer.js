@@ -153,7 +153,7 @@ export const stopTimer = () => {
     id: createId(),
     timeMs: solveTime,
     penalty: inspectionPenalty,
-    ...(solveContext ?? readSolveContext()),
+    ...solveContext,
     createdAt: new Date().toISOString(),
   };
   solveContext = null;
