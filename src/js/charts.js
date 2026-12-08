@@ -122,14 +122,14 @@ const createTrendChart = (ctx, data, precision) => {
       scales: {
         x: {
           ticks: { color: colors.muted },
-          grid: { color: `${colors.border}33` },
+          grid: { color: colors.border },
         },
         y: {
           ticks: {
             color: colors.muted,
             callback: (value) => formatTime(value * 1000, precision),
           },
-          grid: { color: `${colors.border}33` },
+          grid: { color: colors.border },
         },
       },
     },
@@ -160,11 +160,11 @@ const createHistogramChart = (ctx, data) => {
       scales: {
         x: {
           ticks: { color: colors.muted, maxRotation: 0, autoSkip: true },
-          grid: { color: `${colors.border}33` },
+          grid: { color: colors.border },
         },
         y: {
           ticks: { color: colors.muted, precision: 0 },
-          grid: { color: `${colors.border}33` },
+          grid: { color: colors.border },
         },
       },
     },
