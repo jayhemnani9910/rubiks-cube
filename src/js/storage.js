@@ -1,4 +1,4 @@
-import { createId } from "./utils.js";
+import { addSolveCapped, createId } from "./utils.js";
 import { CUBE_CONFIG } from "./cubes.js";
 
 const STORAGE_KEY = "rubiksCubeState";
@@ -235,7 +235,7 @@ export const deleteSession = (sessionId) =>
 export const addSolve = (solve) =>
   updateState((state) => ({
     ...state,
-    solves: [solve, ...state.solves].slice(0, 1000),
+    solves: addSolveCapped(state.solves, solve, 1000),
   }));
 
 export const updateSolvePenalty = (id, penalty) =>

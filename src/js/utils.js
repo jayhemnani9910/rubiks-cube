@@ -65,3 +65,17 @@ export const validateScramble = (scramble, moves, scrambleLength) => {
     return modifier === "" || modifier === "2" || modifier === "'";
   });
 };
+
+// Adds a solve at the front and keeps at most `limit` solves for its cube and
+// session. Other cubes and sessions are left alone.
+export const addSolveCapped = (solves, solve, limit) => {
+  const cube = solve.cubeType ?? "3x3";
+  let kept = 0;
+  return [solve, ...solves].filter((s) => {
+    if ((s.cubeType ?? "3x3") !== cube || s.sessionId !== solve.sessionId) {
+      return true;
+    }
+    kept += 1;
+    return kept <= limit;
+  });
+};
