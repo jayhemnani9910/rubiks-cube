@@ -134,6 +134,17 @@ let cachedState = loadState();
 
 export const getState = () => cachedState;
 
+// Another open tab saved; take its data so the next save here does not overwrite it
+export const onExternalChange = (callback) => {
+  globalThis.addEventListener?.("storage", (event) => {
+    if (event.key !== STORAGE_KEY) {
+      return;
+    }
+    cachedState = loadState();
+    callback();
+  });
+};
+
 let warnedStorageFull = false;
 
 const saveState = () => {
