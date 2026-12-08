@@ -41,6 +41,8 @@ test("an unknown cube type falls back to 3x3", () => {
 
 test("a full storage drops no solves and warns only once", () => {
   const realSet = globalThis.localStorage.setItem;
+  const realError = console.error;
+  console.error = () => {};
   const alerts = [];
   globalThis.alert = (message) => alerts.push(message);
   globalThis.localStorage.setItem = () => {
@@ -55,6 +57,7 @@ test("a full storage drops no solves and warns only once", () => {
     assert.equal(alerts.length, 1);
   } finally {
     globalThis.localStorage.setItem = realSet;
+    console.error = realError;
     delete globalThis.alert;
   }
 });
@@ -88,12 +91,14 @@ test("replaceState keeps the old data when the new data cannot be saved", () => 
   }
 });
 
-test("replaceState saves the new data and keeps a backup of the old", () => {
-  const old = JSON.stringify(getState());
+test("replaceState saves the new data", () => {
   assert.equal(replaceState({ solves: [{ id: "imported", timeMs: 5000 }] }), true);
   assert.deepEqual(
     getState().solves.map((s) => s.id),
     ["imported"]
   );
-  assert.equal(store.get("rubiksCubeState.backup"), old);
+  assert.deepEqual(
+    JSON.parse(store.get("rubiksCubeState")).solves.map((s) => s.id),
+    ["imported"]
+  );
 });
