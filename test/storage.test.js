@@ -7,7 +7,7 @@ globalThis.localStorage = {
   getItem: (key) => (store.has(key) ? store.get(key) : null),
   setItem: (key, value) => store.set(key, String(value)),
 };
-const { addSolve, getState, mergeState } = await import("../src/js/storage.js");
+const { addSolve, getState, mergeState, replaceState } = await import("../src/js/storage.js");
 
 test("mergeState resets a precision that would break toFixed", () => {
   assert.equal(mergeState({ settings: { precision: 999 } }).settings.precision, 3);
@@ -57,4 +57,43 @@ test("a full storage drops no solves and warns only once", () => {
     globalThis.localStorage.setItem = realSet;
     delete globalThis.alert;
   }
+});
+
+test("mergeState gives every solve its own string id", () => {
+  const state = mergeState({
+    solves: [
+      { id: "a", timeMs: 1000 },
+      { id: "a", timeMs: 2000 },
+      { id: 7, timeMs: 3000 },
+      { timeMs: 4000 },
+    ],
+  });
+  const ids = state.solves.map((s) => s.id);
+  assert.equal(ids[0], "a");
+  assert.equal(new Set(ids).size, 4);
+  assert.ok(ids.every((id) => typeof id === "string"));
+});
+
+test("replaceState keeps the old data when the new data cannot be saved", () => {
+  const realSet = globalThis.localStorage.setItem;
+  const before = getState();
+  globalThis.localStorage.setItem = () => {
+    throw new DOMException("full", "QuotaExceededError");
+  };
+  try {
+    assert.equal(replaceState({ solves: [{ id: "new", timeMs: 1 }] }), false);
+    assert.equal(getState(), before);
+  } finally {
+    globalThis.localStorage.setItem = realSet;
+  }
+});
+
+test("replaceState saves the new data and keeps a backup of the old", () => {
+  const old = JSON.stringify(getState());
+  assert.equal(replaceState({ solves: [{ id: "imported", timeMs: 5000 }] }), true);
+  assert.deepEqual(
+    getState().solves.map((s) => s.id),
+    ["imported"]
+  );
+  assert.equal(store.get("rubiksCubeState.backup"), old);
 });

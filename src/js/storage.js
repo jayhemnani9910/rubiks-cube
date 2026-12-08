@@ -89,11 +89,18 @@ export const mergeState = (state) => {
     : sessions[0].id;
 
   const solves = Array.isArray(state?.solves) ? state.solves : [];
-  const normalizedSolves = solves.filter(isUsableSolve).map((solve) => ({
-    ...solve,
-    penalty: PENALTIES.has(solve.penalty) ? solve.penalty : "ok",
-    sessionId: solve.sessionId ?? activeSessionId,
-  }));
+  // Delete works by id, so every solve needs its own string id
+  const seenIds = new Set();
+  const normalizedSolves = solves.filter(isUsableSolve).map((solve) => {
+    const id = typeof solve.id === "string" && !seenIds.has(solve.id) ? solve.id : createId();
+    seenIds.add(id);
+    return {
+      ...solve,
+      id,
+      penalty: PENALTIES.has(solve.penalty) ? solve.penalty : "ok",
+      sessionId: solve.sessionId ?? activeSessionId,
+    };
+  });
 
   return {
     ...DEFAULT_STATE,
@@ -140,35 +147,49 @@ export const onExternalChange = (callback) => {
     if (event.key !== STORAGE_KEY) {
       return;
     }
-    cachedState = loadState();
+    // Each tab keeps its own cube and session; only the data comes across
+    const { cubeType, sessionId } = cachedState.settings;
+    const incoming = loadState();
+    cachedState = mergeState({ ...incoming, settings: { ...incoming.settings, cubeType, sessionId } });
     callback();
   });
 };
 
-let warnedStorageFull = false;
+let warnedSaveFailed = false;
 
-const saveState = () => {
+// Returns whether the data reached storage
+const saveState = ({ warn = true } = {}) => {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(cachedState));
+    return true;
   } catch (error) {
     console.error("Failed to save state:", error);
     // Never delete solves to make room; tell the user once so they can export
-    if (!warnedStorageFull && (error.name === "QuotaExceededError" || error.code === 22)) {
-      warnedStorageFull = true;
+    if (warn && !warnedSaveFailed) {
+      warnedSaveFailed = true;
       globalThis.alert?.(
-        "Browser storage is full, so new solves are not being saved. Export your data from Settings to keep it."
+        "Browser storage is full or blocked, so new solves are not being saved. Export your data from Settings to keep it."
       );
     }
+    return false;
   }
 };
 
-// Keeps a copy of the current data before an import replaces it
-export const backupState = () => {
-  try {
-    localStorage.setItem(`${STORAGE_KEY}.backup`, JSON.stringify(cachedState));
-  } catch (error) {
-    console.warn("Could not back up state before import.", error);
+// Replaces everything with imported data. Nothing changes if it cannot be saved.
+// On success the old data is kept under a backup key, if there is room.
+export const replaceState = (state) => {
+  const previous = cachedState;
+  cachedState = mergeState(state);
+  if (!saveState({ warn: false })) {
+    cachedState = previous;
+    return false;
   }
+  try {
+    localStorage.setItem(`${STORAGE_KEY}.backup`, JSON.stringify(previous));
+  } catch (error) {
+    console.warn("Could not keep a backup of the old data.", error);
+  }
+  return true;
 };
 
 export const updateState = (updater) => {
