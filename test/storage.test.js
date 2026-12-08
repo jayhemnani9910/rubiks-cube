@@ -7,7 +7,7 @@ globalThis.localStorage = {
   getItem: (key) => (store.has(key) ? store.get(key) : null),
   setItem: (key, value) => store.set(key, String(value)),
 };
-const { mergeState } = await import("../src/js/storage.js");
+const { addSolve, getState, mergeState } = await import("../src/js/storage.js");
 
 test("mergeState resets a precision that would break toFixed", () => {
   assert.equal(mergeState({ settings: { precision: 999 } }).settings.precision, 3);
@@ -37,4 +37,24 @@ test("mergeState drops sessions without an id and falls back to a default one", 
 
 test("an unknown cube type falls back to 3x3", () => {
   assert.equal(mergeState({ settings: { cubeType: "99x99" } }).settings.cubeType, "3x3");
+});
+
+test("a full storage drops no solves and warns only once", () => {
+  const realSet = globalThis.localStorage.setItem;
+  const alerts = [];
+  globalThis.alert = (message) => alerts.push(message);
+  globalThis.localStorage.setItem = () => {
+    throw new DOMException("full", "QuotaExceededError");
+  };
+  try {
+    const before = getState().solves.length;
+    for (let i = 0; i < 60; i += 1) {
+      addSolve({ id: `q${i}`, timeMs: 1000 + i, penalty: "ok", cubeType: "3x3", sessionId: "s" });
+    }
+    assert.equal(getState().solves.length, before + 60);
+    assert.equal(alerts.length, 1);
+  } finally {
+    globalThis.localStorage.setItem = realSet;
+    delete globalThis.alert;
+  }
 });
