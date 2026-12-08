@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "rubiks-cube-";
-const CACHE_NAME = `${CACHE_PREFIX}v19`;
+const CACHE_NAME = `${CACHE_PREFIX}v20`;
 // Static assets that don't change (images, icons)
 const STATIC_ASSETS = [
   "./",
@@ -52,6 +52,10 @@ self.addEventListener("fetch", (event) => {
   }
 
   const url = new URL(event.request.url);
+  // Leave other origins (fonts) to the browser
+  if (url.origin !== self.location.origin) {
+    return;
+  }
   if (url.pathname.endsWith("/sw.js") || url.pathname.endsWith("sw.js")) {
     return;
   }
@@ -121,7 +125,7 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => cached || caches.match("./index.html"));
+        .catch(() => cached || Response.error());
 
       return cached || fetchPromise;
     })
