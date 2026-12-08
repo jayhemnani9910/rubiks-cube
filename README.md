@@ -17,7 +17,7 @@ The times in the GIF come from a script pressing Space, not from a person solvin
 
 ## Usage
 
-Press `g` for a scramble, `Space` to start inspection, `Space` again to start the timer, and `Space` to stop. On a touch screen, tap the timer instead.
+Press `g` for a scramble, `Space` to start inspection, `Space` again to start the timer, and `Space` to stop. A new scramble appears after each solve. On a touch screen, tap the timer instead.
 
 | Key | Action |
 | --- | --- |

@@ -48,6 +48,8 @@ initTimer({
     renderSolves();
     renderStats();
     renderCharts();
+    // Every solve gets a fresh scramble, like other timers
+    generateScramble();
   },
 });
 bindHistory();
