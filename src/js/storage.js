@@ -132,10 +132,8 @@ export const onExternalChange = (callback) => {
     if (event.key !== STORAGE_KEY) {
       return;
     }
-    // Each tab keeps its own cube and session; only the data comes across
-    const { cubeType, sessionId } = cachedState.settings;
-    const incoming = loadState();
-    cachedState = mergeState({ ...incoming, settings: { ...incoming.settings, cubeType, sessionId } });
+    // Each tab keeps its own settings; only the solves and sessions come across
+    cachedState = mergeState({ ...loadState(), settings: cachedState.settings });
     callback();
   });
 };
@@ -161,18 +159,12 @@ const saveState = ({ warn = true } = {}) => {
 };
 
 // Replaces everything with imported data. Nothing changes if it cannot be saved.
-// On success the old data is kept under a backup key, if there is room.
 export const replaceState = (state) => {
   const previous = cachedState;
   cachedState = mergeState(state);
   if (!saveState({ warn: false })) {
     cachedState = previous;
     return false;
-  }
-  try {
-    localStorage.setItem(`${STORAGE_KEY}.backup`, JSON.stringify(previous));
-  } catch (error) {
-    console.warn("Could not keep a backup of the old data.", error);
   }
   return true;
 };
