@@ -15,6 +15,7 @@ import { initTutorial } from "./tutorial.js";
 import { initOnboarding } from "./onboarding.js";
 import { initSolver } from "./solver.js";
 import { initPanels } from "./panels.js";
+import { onExternalChange } from "./storage.js";
 
 document.addEventListener("keydown", (event) => {
   const tagName = event.target.tagName;
@@ -62,3 +63,9 @@ renderCharts();
 
 // Scramble once the 3D cube exists, so it gets the moves too
 initCube().then(generateScramble);
+
+onExternalChange(() => {
+  renderSolves();
+  renderStats();
+  renderCharts();
+});
