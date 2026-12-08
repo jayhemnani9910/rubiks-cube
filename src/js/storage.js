@@ -11,19 +11,6 @@ const DEFAULT_STATE = {
     inspectionEnabled: true,
     soundEnabled: false,
     precision: 3,
-    customTheme: {
-      "--color-bg-start": "#505050",
-      "--color-bg-end": "#000000",
-      "--color-text": "#ffffff",
-      "--color-border": "#ffffff",
-      "--color-muted": "#a0a0a0",
-      "--face-front": "#008000",
-      "--face-back": "#0000ff",
-      "--face-up": "#ffffff",
-      "--face-down": "#ffff00",
-      "--face-right": "#ff0000",
-      "--face-left": "#ff8c00",
-    },
   },
   tutorial: {
     completed: {},
@@ -53,11 +40,9 @@ export const mergeState = (state) => {
   const settings = {
     ...DEFAULT_STATE.settings,
     ...(state?.settings ?? {}),
-    customTheme: {
-      ...DEFAULT_STATE.settings.customTheme,
-      ...(state?.settings?.customTheme ?? {}),
-    },
   };
+  // Left over from the removed custom theme
+  delete settings.customTheme;
   // A bad saved or imported cubeType breaks the cube on every load
   if (!Object.hasOwn(CUBE_CONFIG, settings.cubeType)) {
     settings.cubeType = DEFAULT_STATE.settings.cubeType;
@@ -215,10 +200,6 @@ export const updateSettings = (partialSettings) =>
     settings: {
       ...state.settings,
       ...partialSettings,
-      customTheme: {
-        ...state.settings.customTheme,
-        ...(partialSettings.customTheme ?? {}),
-      },
     },
   }));
 
