@@ -1,5 +1,11 @@
 import { addSolve, getState, getActiveSolves, updateSettings } from "./storage.js";
-import { createId, formatTime, applyPenalty, EMPTY_SCRAMBLE } from "./utils.js";
+import {
+  createId,
+  formatTime,
+  applyPenalty,
+  inspectionPenaltyFor,
+  EMPTY_SCRAMBLE,
+} from "./utils.js";
 import { getCubeConfig } from "./cubes.js";
 import { playStartSound, playStopSound } from "./sound.js";
 
@@ -107,12 +113,7 @@ const stopInspection = () => {
   const elapsedSeconds = (performance.now() - inspectionStart) / 1000;
   const inspectionSeconds =
     getCubeConfig(getState().settings.cubeType).inspectionSeconds ?? 15;
-  inspectionPenalty = "ok";
-  if (elapsedSeconds > inspectionSeconds + 2) {
-    inspectionPenalty = "dnf";
-  } else if (elapsedSeconds > inspectionSeconds) {
-    inspectionPenalty = "plus2";
-  }
+  inspectionPenalty = inspectionPenaltyFor(elapsedSeconds, inspectionSeconds);
 
   inspectionActive = false;
   if (inspectionFrame) {

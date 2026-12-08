@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addSolveCapped, applyPenalty, formatTime } from "../src/js/utils.js";
+import {
+  addSolveCapped,
+  applyPenalty,
+  formatTime,
+  inspectionPenaltyFor,
+} from "../src/js/utils.js";
 
 test("formatTime shows seconds, then minutes", () => {
   assert.equal(formatTime(8420, 3), "08.420");
@@ -30,4 +35,12 @@ test("addSolveCapped trims only the new solve's cube and session", () => {
     next.map((s) => s.id),
     ["n", "a", "c", "d"]
   );
+});
+
+test("inspection is OK up to 15 seconds, +2 up to 17, then DNF", () => {
+  assert.equal(inspectionPenaltyFor(14.9, 15), "ok");
+  assert.equal(inspectionPenaltyFor(15, 15), "ok");
+  assert.equal(inspectionPenaltyFor(15.01, 15), "plus2");
+  assert.equal(inspectionPenaltyFor(17, 15), "plus2");
+  assert.equal(inspectionPenaltyFor(17.01, 15), "dnf");
 });

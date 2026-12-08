@@ -112,3 +112,14 @@ export const computeAverageOf = (solves, count) => {
 
   return computeAverage(trimmed);
 };
+
+// WCA inspection: over the limit is +2, more than 2 seconds over is DNF
+export const inspectionPenaltyFor = (elapsedSeconds, inspectionSeconds) => {
+  if (elapsedSeconds > inspectionSeconds + 2) {
+    return "dnf";
+  }
+  if (elapsedSeconds > inspectionSeconds) {
+    return "plus2";
+  }
+  return "ok";
+};
