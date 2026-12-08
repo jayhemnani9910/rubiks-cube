@@ -1,4 +1,4 @@
-import { getState, getActiveSolves, updateState } from "./storage.js";
+import { backupState, getState, getActiveSolves, updateState } from "./storage.js";
 import { formatTime, applyPenalty } from "./utils.js";
 
 const exportJsonButton = () => document.getElementById("export-json");
@@ -87,6 +87,7 @@ const importJson = (file) => {
       if (!Array.isArray(parsed?.solves)) {
         throw new Error("Not a solves export");
       }
+      backupState();
       updateState(() => parsed);
       window.location.reload();
     } catch (error) {
