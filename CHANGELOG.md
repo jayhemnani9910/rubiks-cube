@@ -8,6 +8,7 @@ All notable changes to this project are written down here. The format follows [K
 
 - Demo GIF, changelog, and tests for scrambles and time formatting, which now run in CI.
 - Delete a single solve from the history list.
+- A new scramble appears after every solve.
 - Clear Session asks first and says how many solves it removes.
 - Tests for averages (trimming, DNF, +2, Ao100), inspection limits, and saved-data cleanup.
 
