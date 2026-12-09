@@ -14,6 +14,13 @@ const panels = () => [settingsPanel(), statsPanel(), menuPanel()].filter(Boolean
 export const isAnyPanelOpen = () =>
   panels().some((p) => !p.classList.contains("hide"));
 
+const dialogs = () =>
+  [document.getElementById("onboarding"), document.getElementById("tutorial-modal")].filter(Boolean);
+
+// A panel, the onboarding or the tutorial is covering the timer
+export const isOverlayOpen = () =>
+  isAnyPanelOpen() || dialogs().some((d) => !d.classList.contains("hide"));
+
 const closeAllPanels = () => {
   panels().forEach((panel) => panel.classList.add("hide"));
   const o = overlay();

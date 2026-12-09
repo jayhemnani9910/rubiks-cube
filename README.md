@@ -31,7 +31,7 @@ Press `g` for a scramble, `Space` to start inspection, `Space` again to start th
 
 Pick the cube size at the top of the page. Everything else is in the two panels on the right:
 
-- **Stats:** best, worst, mean, Ao5, Ao12, Ao100, your last 10 personal bests, solve history, a trend chart and a histogram. Each cube size and session has its own numbers, and Clear Session wipes only the ones you're looking at.
+- **Stats:** best, worst, mean, Ao5, Ao12, Ao100, your last 10 personal bests, solve history (set +2 or DNF, or delete a solve), a trend chart and a histogram. Each cube size and session has its own numbers, and Clear Session wipes only the ones you're looking at.
 - **Settings:** inspection, sounds, dark or light theme, 2 or 3 decimals, sessions (new, rename, delete), the tutorial, and JSON export and import. Import replaces the data in your browser.
 
 ## How it works

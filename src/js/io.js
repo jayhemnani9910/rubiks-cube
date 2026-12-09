@@ -1,4 +1,4 @@
-import { getState, getActiveSolves, updateState } from "./storage.js";
+import { getState, getActiveSolves, replaceState } from "./storage.js";
 import { formatTime, applyPenalty } from "./utils.js";
 
 const exportJsonButton = () => document.getElementById("export-json");
@@ -87,7 +87,10 @@ const importJson = (file) => {
       if (!Array.isArray(parsed?.solves)) {
         throw new Error("Not a solves export");
       }
-      updateState(() => parsed);
+      if (!replaceState(parsed)) {
+        window.alert("Import failed: there is not enough browser storage for this file.");
+        return;
+      }
       window.location.reload();
     } catch (error) {
       console.error("Import failed.", error);

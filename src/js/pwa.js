@@ -22,8 +22,17 @@ export const initPwa = () => {
     }
   };
 
+  // Storage can be blocked; then the banner just shows each visit
+  const wasDismissed = () => {
+    try {
+      return Boolean(localStorage.getItem(dismissedKey));
+    } catch {
+      return false;
+    }
+  };
+
   const showBanner = () => {
-    const dismissed = localStorage.getItem(dismissedKey);
+    const dismissed = wasDismissed();
     if (!banner || dismissed) {
       return;
     }
@@ -60,7 +69,11 @@ export const initPwa = () => {
 
   if (dismissButton) {
     dismissButton.addEventListener("click", () => {
-      localStorage.setItem(dismissedKey, "true");
+      try {
+        localStorage.setItem(dismissedKey, "true");
+      } catch {
+        // Not remembered, but still hidden for this visit
+      }
       hideBanner();
     });
   }

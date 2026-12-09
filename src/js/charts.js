@@ -83,12 +83,13 @@ const updateChartTheme = (chart) => {
   const colors = getChartColors();
   chart.options.scales.x.ticks.color = colors.muted;
   chart.options.scales.y.ticks.color = colors.muted;
-  chart.options.scales.x.grid.color = `${colors.border}33`;
-  chart.options.scales.y.grid.color = `${colors.border}33`;
+  chart.options.scales.x.grid.color = colors.border;
+  chart.options.scales.y.grid.color = colors.border;
   chart.options.plugins.legend.labels.color = colors.text;
   chart.data.datasets.forEach((dataset) => {
     dataset.borderColor = colors.text;
-    dataset.backgroundColor = colors.panel;
+    // Bars have no border, so they need a fill that shows on the panel
+    dataset.backgroundColor = chart.config.type === "bar" ? colors.muted : colors.panel;
     dataset.pointBackgroundColor = colors.text;
   });
 };
@@ -121,14 +122,14 @@ const createTrendChart = (ctx, data, precision) => {
       scales: {
         x: {
           ticks: { color: colors.muted },
-          grid: { color: `${colors.border}33` },
+          grid: { color: colors.border },
         },
         y: {
           ticks: {
             color: colors.muted,
             callback: (value) => formatTime(value * 1000, precision),
           },
-          grid: { color: `${colors.border}33` },
+          grid: { color: colors.border },
         },
       },
     },
@@ -146,7 +147,7 @@ const createHistogramChart = (ctx, data) => {
           label: "Solve count",
           data: data.data,
           borderColor: colors.text,
-          backgroundColor: colors.panel,
+          backgroundColor: colors.muted,
         },
       ],
     },
@@ -159,11 +160,11 @@ const createHistogramChart = (ctx, data) => {
       scales: {
         x: {
           ticks: { color: colors.muted, maxRotation: 0, autoSkip: true },
-          grid: { color: `${colors.border}33` },
+          grid: { color: colors.border },
         },
         y: {
           ticks: { color: colors.muted, precision: 0 },
-          grid: { color: `${colors.border}33` },
+          grid: { color: colors.border },
         },
       },
     },
