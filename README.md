@@ -63,4 +63,4 @@ See [CONTRIBUTING.md](./.github/CONTRIBUTING.md). To report a vulnerability, see
 
 ## Credits and license
 
-MIT, see [LICENSE](./LICENSE). This repo started from Vasu Gondaliya's [cube project](https://github.com/vasu-gondaliya/rubiks-cube), and his copyright notice stays in the license.
+MIT, see [LICENSE](./LICENSE). The idea came from Vasu Gondaliya's [cube project](https://github.com/vasu-gondaliya/rubiks-cube).

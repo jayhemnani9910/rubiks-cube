@@ -12,6 +12,11 @@ All notable changes to this project are written down here. The format follows [K
 - Clear Session asks first and says how many solves it removes.
 - Tests for averages (trimming, DNF, +2, Ao100), inspection limits, and saved-data cleanup.
 
+### Changed
+
+- Each cube and session keeps up to 10000 solves, up from 1000.
+- The Pages deploy runs lint and tests first, on Node 24.
+
 ### Fixed
 
 - The service worker removed every cache on the origin, including other GitHub Pages projects'. It now removes only its own.
