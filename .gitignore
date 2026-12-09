@@ -26,3 +26,7 @@ graphify-out/
 
 # overnight notes
 .proj/
+
+# Local agent notes
+CLAUDE.md
+.claude/
