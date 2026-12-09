@@ -65,3 +65,61 @@ export const validateScramble = (scramble, moves, scrambleLength) => {
     return modifier === "" || modifier === "2" || modifier === "'";
   });
 };
+
+// Adds a solve at the front and keeps at most `limit` solves for its cube and
+// session. Other cubes and sessions are left alone.
+export const addSolveCapped = (solves, solve, limit) => {
+  const cube = solve.cubeType ?? "3x3";
+  let kept = 0;
+  return [solve, ...solves].filter((s) => {
+    if ((s.cubeType ?? "3x3") !== cube || s.sessionId !== solve.sessionId) {
+      return true;
+    }
+    kept += 1;
+    return kept <= limit;
+  });
+};
+
+export const computeAverage = (values) => {
+  if (!values.length) {
+    return null;
+  }
+  const total = values.reduce((sum, value) => sum + value, 0);
+  return total / values.length;
+};
+
+export const computeAverageOf = (solves, count) => {
+  if (solves.length < count) {
+    return null;
+  }
+
+  const recent = solves.slice(0, count);
+  const numeric = recent.map((solve) => applyPenalty(solve));
+  const dnfCount = numeric.filter((value) => value === null).length;
+  // Trim 5% from each end: 1 for ao5/ao12, 5 for ao100
+  const trim = Math.ceil(count * 0.05);
+
+  if (dnfCount > trim) {
+    return "DNF";
+  }
+
+  const sortable = numeric.map((value) => (value === null ? Infinity : value));
+  sortable.sort((a, b) => a - b);
+  const trimmed = sortable.slice(trim, -trim);
+  if (!trimmed.length || trimmed.some((value) => !Number.isFinite(value))) {
+    return "DNF";
+  }
+
+  return computeAverage(trimmed);
+};
+
+// WCA inspection: over the limit is +2, more than 2 seconds over is DNF
+export const inspectionPenaltyFor = (elapsedSeconds, inspectionSeconds) => {
+  if (elapsedSeconds > inspectionSeconds + 2) {
+    return "dnf";
+  }
+  if (elapsedSeconds > inspectionSeconds) {
+    return "plus2";
+  }
+  return "ok";
+};

@@ -1,7 +1,7 @@
 import { handleInput } from "./input.js";
 import { initCube } from "./cube.js";
 import { generateScramble } from "./scramble.js";
-import { initTimer } from "./timer.js";
+import { initTimer, isTimerRunning } from "./timer.js";
 import { initSettings } from "./settings.js";
 import { bindHistory, renderSolves } from "./history.js";
 import { renderStats } from "./stats.js";
@@ -14,7 +14,8 @@ import { initLeaderboard } from "./leaderboard.js";
 import { initTutorial } from "./tutorial.js";
 import { initOnboarding } from "./onboarding.js";
 import { initSolver } from "./solver.js";
-import { initPanels } from "./panels.js";
+import { initPanels, isOverlayOpen } from "./panels.js";
+import { onExternalChange } from "./storage.js";
 
 document.addEventListener("keydown", (event) => {
   const tagName = event.target.tagName;
@@ -23,6 +24,11 @@ document.addEventListener("keydown", (event) => {
   }
   // Leave browser shortcuts (Ctrl/Cmd/Alt + key) alone
   if (event.ctrlKey || event.metaKey || event.altKey) {
+    return;
+  }
+  // Keys belong to whatever is covering the timer (Space presses its buttons),
+  // except Space still stops a running solve
+  if (isOverlayOpen() && !(event.code === "Space" && isTimerRunning())) {
     return;
   }
   if (event.key.startsWith("Arrow") || event.code === "Space") {
@@ -62,3 +68,9 @@ renderCharts();
 
 // Scramble once the 3D cube exists, so it gets the moves too
 initCube().then(generateScramble);
+
+onExternalChange(() => {
+  renderSolves();
+  renderStats();
+  renderCharts();
+});

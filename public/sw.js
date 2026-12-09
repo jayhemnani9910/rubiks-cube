@@ -1,4 +1,5 @@
-const CACHE_NAME = "rubiks-cube-v17";
+const CACHE_PREFIX = "rubiks-cube-";
+const CACHE_NAME = `${CACHE_PREFIX}v21`;
 // Static assets that don't change (images, icons)
 const STATIC_ASSETS = [
   "./",
@@ -35,7 +36,12 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+      // Cache storage is shared by every project on this origin; only remove our own old caches
+      Promise.all(
+        keys
+          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      )
     ).then(() => self.clients.claim())
   );
 });
@@ -46,6 +52,10 @@ self.addEventListener("fetch", (event) => {
   }
 
   const url = new URL(event.request.url);
+  // Leave other origins (fonts) to the browser
+  if (url.origin !== self.location.origin) {
+    return;
+  }
   if (url.pathname.endsWith("/sw.js") || url.pathname.endsWith("sw.js")) {
     return;
   }
@@ -65,6 +75,24 @@ self.addEventListener("fetch", (event) => {
           return response;
         })
         .catch(() => caches.match("./index.html"))
+    );
+    return;
+  }
+
+  // Network-first for data files, so leaderboard and tutorial updates show at once
+  if (url.pathname.includes("/data/") && url.pathname.endsWith(".json")) {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response.ok) {
+            const responseClone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+            return response;
+          }
+          // Server error: the cached copy is better than an error page
+          return caches.match(event.request).then((cached) => cached || response);
+        })
+        .catch(() => caches.match(event.request))
     );
     return;
   }
@@ -99,7 +127,7 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => cached || caches.match("./index.html"));
+        .catch(() => cached || Response.error());
 
       return cached || fetchPromise;
     })

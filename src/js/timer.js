@@ -1,5 +1,11 @@
-import { addSolve, getState, getActiveSolves, updateSettings } from "./storage.js";
-import { createId, formatTime, applyPenalty, EMPTY_SCRAMBLE } from "./utils.js";
+import { addSolve, getState, updateSettings } from "./storage.js";
+import {
+  createId,
+  formatTime,
+  applyPenalty,
+  inspectionPenaltyFor,
+  EMPTY_SCRAMBLE,
+} from "./utils.js";
 import { getCubeConfig } from "./cubes.js";
 import { playStartSound, playStopSound } from "./sound.js";
 
@@ -16,6 +22,20 @@ let inspectionFrame = null;
 let inspectionPenalty = "ok";
 
 let onSolveCallback = null;
+
+// What the solve belongs to, read when the timer starts. The scramble, cube and
+// session controls can still be clicked mid-solve.
+let solveContext = null;
+
+const readSolveContext = () => {
+  const scramble = document.getElementById("seq")?.textContent?.trim();
+  const { cubeType, sessionId } = getState().settings;
+  return {
+    scramble: scramble && scramble !== EMPTY_SCRAMBLE ? scramble : "",
+    cubeType,
+    sessionId,
+  };
+};
 
 const timerDisplay = () => document.getElementById("timer");
 const inspectionDisplay = () => document.getElementById("inspection");
@@ -93,12 +113,7 @@ const stopInspection = () => {
   const elapsedSeconds = (performance.now() - inspectionStart) / 1000;
   const inspectionSeconds =
     getCubeConfig(getState().settings.cubeType).inspectionSeconds ?? 15;
-  inspectionPenalty = "ok";
-  if (elapsedSeconds > inspectionSeconds + 2) {
-    inspectionPenalty = "dnf";
-  } else if (elapsedSeconds > inspectionSeconds) {
-    inspectionPenalty = "plus2";
-  }
+  inspectionPenalty = inspectionPenaltyFor(elapsedSeconds, inspectionSeconds);
 
   inspectionActive = false;
   if (inspectionFrame) {
@@ -115,6 +130,7 @@ const stopInspection = () => {
 
 export const startTimer = () => {
   timerRunning = true;
+  solveContext = readSolveContext();
   timerStart = performance.now() - elapsed;
   lastDisplayUpdate = 0;
   timerFrame = requestAnimationFrame(animateTimer);
@@ -132,20 +148,26 @@ export const stopTimer = () => {
   updateTimerDisplayWithPenalty(inspectionPenalty);
   playStopSound();
 
-  const scramble = document.getElementById("seq")?.textContent?.trim();
   const solveTime = Math.round(elapsed);
   const solve = {
     id: createId(),
     timeMs: solveTime,
     penalty: inspectionPenalty,
-    scramble: scramble && scramble !== EMPTY_SCRAMBLE ? scramble : "",
-    cubeType: getState().settings.cubeType,
-    sessionId: getState().settings.sessionId,
+    ...solveContext,
     createdAt: new Date().toISOString(),
   };
+  solveContext = null;
 
-  // Check for PB before adding solve
-  const existingSolves = getActiveSolves();
+  // Its session was deleted mid-solve: file it under the one now selected
+  const { sessions, settings } = getState();
+  if (!sessions.some((session) => session.id === solve.sessionId)) {
+    solve.sessionId = settings.sessionId;
+  }
+
+  // Check for PB before adding solve, against the solve's own cube and session
+  const existingSolves = getState().solves.filter(
+    (s) => (s.cubeType ?? "3x3") === solve.cubeType && s.sessionId === solve.sessionId
+  );
   const existingTimes = existingSolves
     .map((s) => applyPenalty(s))
     .filter((v) => v !== null);
@@ -226,6 +248,8 @@ export const toggleTimer = () => {
 };
 
 export const isTimerActive = () => timerRunning || inspectionActive;
+
+export const isTimerRunning = () => timerRunning;
 
 export const setInspectionEnabled = (enabled) => {
   updateSettings({ inspectionEnabled: enabled });

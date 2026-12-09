@@ -1,4 +1,4 @@
-import { createId } from "./utils.js";
+import { addSolveCapped, createId } from "./utils.js";
 import { CUBE_CONFIG } from "./cubes.js";
 
 const STORAGE_KEY = "rubiksCubeState";
@@ -11,19 +11,6 @@ const DEFAULT_STATE = {
     inspectionEnabled: true,
     soundEnabled: false,
     precision: 3,
-    customTheme: {
-      "--color-bg-start": "#505050",
-      "--color-bg-end": "#000000",
-      "--color-text": "#ffffff",
-      "--color-border": "#ffffff",
-      "--color-muted": "#a0a0a0",
-      "--face-front": "#008000",
-      "--face-back": "#0000ff",
-      "--face-up": "#ffffff",
-      "--face-down": "#ffff00",
-      "--face-right": "#ff0000",
-      "--face-left": "#ff8c00",
-    },
   },
   tutorial: {
     completed: {},
@@ -40,25 +27,42 @@ const createDefaultSession = (id) => ({
   createdAt: new Date().toISOString(),
 });
 
-const mergeState = (state) => {
+const PENALTIES = new Set(["ok", "plus2", "dnf"]);
+
+// Old saves and imported files can hold anything; keep only solves the stats can use
+const isUsableSolve = (solve) =>
+  solve !== null &&
+  typeof solve === "object" &&
+  Number.isFinite(solve.timeMs) &&
+  solve.timeMs >= 0;
+
+export const mergeState = (state) => {
   const settings = {
     ...DEFAULT_STATE.settings,
     ...(state?.settings ?? {}),
-    customTheme: {
-      ...DEFAULT_STATE.settings.customTheme,
-      ...(state?.settings?.customTheme ?? {}),
-    },
   };
+  // Left over from the removed custom theme
+  delete settings.customTheme;
   // A bad saved or imported cubeType breaks the cube on every load
   if (!Object.hasOwn(CUBE_CONFIG, settings.cubeType)) {
     settings.cubeType = DEFAULT_STATE.settings.cubeType;
+  }
+  // Any other precision throws in toFixed and breaks every load
+  if (settings.precision !== 2 && settings.precision !== 3) {
+    settings.precision = DEFAULT_STATE.settings.precision;
+  }
+  // Only dark and light exist now; the old "custom" theme becomes dark
+  if (settings.theme !== "dark" && settings.theme !== "light") {
+    settings.theme = DEFAULT_STATE.settings.theme;
   }
   const tutorial = {
     ...DEFAULT_STATE.tutorial,
     ...(state?.tutorial ?? {}),
   };
 
-  const incomingSessions = Array.isArray(state?.sessions) ? state.sessions : [];
+  const incomingSessions = Array.isArray(state?.sessions)
+    ? state.sessions.filter((session) => session?.id)
+    : [];
   const fallbackSessionId =
     settings.sessionId ?? incomingSessions[0]?.id ?? createId();
   const sessions = incomingSessions.length
@@ -70,10 +74,18 @@ const mergeState = (state) => {
     : sessions[0].id;
 
   const solves = Array.isArray(state?.solves) ? state.solves : [];
-  const normalizedSolves = solves.map((solve) => ({
-    ...solve,
-    sessionId: solve.sessionId ?? activeSessionId,
-  }));
+  // Delete works by id, so every solve needs its own string id
+  const seenIds = new Set();
+  const normalizedSolves = solves.filter(isUsableSolve).map((solve) => {
+    const id = typeof solve.id === "string" && !seenIds.has(solve.id) ? solve.id : createId();
+    seenIds.add(id);
+    return {
+      ...solve,
+      id,
+      penalty: PENALTIES.has(solve.penalty) ? solve.penalty : "ok",
+      sessionId: solve.sessionId ?? activeSessionId,
+    };
+  });
 
   return {
     ...DEFAULT_STATE,
@@ -89,7 +101,14 @@ const mergeState = (state) => {
 };
 
 const loadState = () => {
-  const stored = localStorage.getItem(STORAGE_KEY);
+  let stored;
+  try {
+    stored = localStorage.getItem(STORAGE_KEY);
+  } catch (error) {
+    // Storage can be blocked (privacy settings, sandboxed iframes); start fresh
+    console.warn("Failed to read saved state, resetting.", error);
+    return mergeState({});
+  }
   if (!stored) {
     return mergeState({});
   }
@@ -107,25 +126,47 @@ let cachedState = loadState();
 
 export const getState = () => cachedState;
 
-const saveState = () => {
+// Another open tab saved; take its data so the next save here does not overwrite it
+export const onExternalChange = (callback) => {
+  globalThis.addEventListener?.("storage", (event) => {
+    if (event.key !== STORAGE_KEY) {
+      return;
+    }
+    // Each tab keeps its own settings; only the solves and sessions come across
+    cachedState = mergeState({ ...loadState(), settings: cachedState.settings });
+    callback();
+  });
+};
+
+let warnedSaveFailed = false;
+
+// Returns whether the data reached storage
+const saveState = ({ warn = true } = {}) => {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(cachedState));
+    return true;
   } catch (error) {
-    if (error.name === "QuotaExceededError" || error.code === 22) {
-      console.warn("Storage quota exceeded. Trimming old solves.");
-      // Trim older solves to make room
-      if (cachedState.solves.length > 50) {
-        cachedState.solves = cachedState.solves.slice(0, 50);
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(cachedState));
-        } catch (retryError) {
-          console.error("Failed to save even after trimming:", retryError);
-        }
-      }
-    } else {
-      console.error("Failed to save state:", error);
+    console.error("Failed to save state:", error);
+    // Never delete solves to make room; tell the user once so they can export
+    if (warn && !warnedSaveFailed) {
+      warnedSaveFailed = true;
+      globalThis.alert?.(
+        "Browser storage is full or blocked, so new solves are not being saved. Export your data from Settings to keep it."
+      );
     }
+    return false;
   }
+};
+
+// Replaces everything with imported data. Nothing changes if it cannot be saved.
+export const replaceState = (state) => {
+  const previous = cachedState;
+  cachedState = mergeState(state);
+  if (!saveState({ warn: false })) {
+    cachedState = previous;
+    return false;
+  }
+  return true;
 };
 
 export const updateState = (updater) => {
@@ -151,10 +192,6 @@ export const updateSettings = (partialSettings) =>
     settings: {
       ...state.settings,
       ...partialSettings,
-      customTheme: {
-        ...state.settings.customTheme,
-        ...(partialSettings.customTheme ?? {}),
-      },
     },
   }));
 
@@ -228,7 +265,13 @@ export const deleteSession = (sessionId) =>
 export const addSolve = (solve) =>
   updateState((state) => ({
     ...state,
-    solves: [solve, ...state.solves].slice(0, 1000),
+    solves: addSolveCapped(state.solves, solve, 1000),
+  }));
+
+export const deleteSolve = (id) =>
+  updateState((state) => ({
+    ...state,
+    solves: state.solves.filter((solve) => solve.id !== id),
   }));
 
 export const updateSolvePenalty = (id, penalty) =>

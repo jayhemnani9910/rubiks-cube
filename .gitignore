@@ -23,3 +23,6 @@ npm-debug.log*
 # /audit outputs
 graphify-out/
 .audit/
+
+# overnight notes
+.proj/

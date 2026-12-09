@@ -3,6 +3,7 @@ import {
   getActiveSolves,
   updateSolvePenalty,
   clearSolvesForSelection,
+  deleteSolve,
 } from "./storage.js";
 import { formatTime, applyPenalty } from "./utils.js";
 import { renderStats } from "./stats.js";
@@ -76,7 +77,18 @@ export const renderSolves = () => {
     `;
     penaltySelect.value = solve.penalty;
 
-    header.append(label, time, penaltySelect);
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "solve-delete";
+    deleteButton.textContent = "\u00d7";
+    deleteButton.title = "Delete this solve";
+    deleteButton.setAttribute("aria-label", "Delete this solve");
+
+    const actions = document.createElement("div");
+    actions.className = "solve-actions";
+    actions.append(penaltySelect, deleteButton);
+
+    header.append(label, time, actions);
 
     const meta = document.createElement("div");
     meta.className = "solve-meta";
@@ -107,12 +119,34 @@ export const bindHistory = () => {
       renderStats();
       renderCharts();
     });
+
+    list.addEventListener("click", (event) => {
+      const button = event.target.closest(".solve-delete");
+      const item = button?.closest(".solve-item");
+      if (!item?.dataset.solveId) {
+        return;
+      }
+      if (!window.confirm("Delete this solve?")) {
+        return;
+      }
+      deleteSolve(item.dataset.solveId);
+      renderSolves();
+      renderStats();
+      renderCharts();
+    });
   }
 
   const clear = clearButton();
   if (clear) {
     clear.addEventListener("click", () => {
       const { cubeType, sessionId } = getState().settings;
+      const count = getActiveSolves().length;
+      const confirmed = window.confirm(
+        `Delete ${count} ${cubeType ?? "3x3"} solve${count === 1 ? "" : "s"} from this session?`
+      );
+      if (!confirmed) {
+        return;
+      }
       clearSolvesForSelection(cubeType ?? "3x3", sessionId);
       renderSolves();
       renderStats();
