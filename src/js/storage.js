@@ -262,10 +262,13 @@ export const deleteSession = (sessionId) =>
     };
   });
 
+// Per cube and session. High enough that a personal best is not dropped.
+const MAX_SOLVES = 10000;
+
 export const addSolve = (solve) =>
   updateState((state) => ({
     ...state,
-    solves: addSolveCapped(state.solves, solve, 1000),
+    solves: addSolveCapped(state.solves, solve, MAX_SOLVES),
   }));
 
 export const deleteSolve = (id) =>

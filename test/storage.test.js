@@ -102,3 +102,13 @@ test("replaceState saves the new data", () => {
     ["imported"]
   );
 });
+
+test("a session keeps its oldest solve past 1000 solves", () => {
+  const { sessionId, cubeType } = getState().settings;
+  const solves = Array.from({ length: 1500 }, (_, i) => ({ id: `s${i}`, timeMs: 9000, sessionId, cubeType }));
+  replaceState({ solves });
+  addSolve({ id: "new", timeMs: 8000, sessionId, cubeType });
+  const ids = getState().solves.map((s) => s.id);
+  assert.equal(ids.length, 1501);
+  assert.ok(ids.includes("s1499"));
+});
