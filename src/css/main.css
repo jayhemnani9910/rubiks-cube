@@ -297,6 +297,15 @@ a {
   .cube-area { width: 165px; }
 }
 
+/* Makes room for the line about the Stackmat */
+@media (min-height: 601px) {
+  .using-stackmat .cube-area { max-width: 36vh; }
+}
+
+@media (max-height: 600px) and (orientation: portrait) {
+  .using-stackmat .cube-area { width: 145px; }
+}
+
 /* Warm ambient ring behind the cube */
 .cube-area::before {
   content: "";

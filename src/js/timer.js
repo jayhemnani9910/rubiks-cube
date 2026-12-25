@@ -41,6 +41,9 @@ let holdTimeout = null;
 let heldSince = 0;
 let heldBy = null; // "key" or "pointer"; only the same one coming up counts
 
+// A Stackmat is running; its time is the one that counts
+let following = false;
+
 let onSolveCallback = null;
 
 // What the solve belongs to, read when the timer starts. The scramble, cube and
@@ -75,6 +78,8 @@ export const renderHint = () => {
   }
   if (wantsInspection() && !inspectionActive) {
     hint.textContent = isTouchDevice() ? "Tap the timer to inspect" : "Press Space or the timer to inspect";
+  } else if (getState().settings.entryMode === "stackmat") {
+    hint.textContent = "Start with the Stackmat";
   } else {
     hint.textContent = isTouchDevice()
       ? "Hold the timer, let go to start"
@@ -143,10 +148,17 @@ const updateInspectionDisplay = () => {
   }
 };
 
-const animateTimer = () => {
-  // Some solve calmer without seeing it
-  if (getState().settings.hideTime) {
+// Some solve calmer without seeing the time
+const showHiddenTime = () => {
+  const { hideTime } = getState().settings;
+  if (hideTime) {
     timerDisplay().textContent = "Solving";
+  }
+  return hideTime;
+};
+
+const animateTimer = () => {
+  if (showHiddenTime()) {
     return;
   }
   elapsed = performance.now() - timerStart;
@@ -266,6 +278,37 @@ export const stopTimer = (at) => {
   inspectionPenalty = "ok";
 };
 
+// A Stackmat says how long it has been running
+export const followStackmat = (timeMs) => {
+  if (!following) {
+    following = true;
+    inspectionPenalty = stopInspection(performance.now());
+    document.body.classList.add("timing");
+    keepScreenOn();
+  }
+  // The next scramble may still be on its way when the solve starts
+  if (!solveContext && isScrambleReady()) {
+    solveContext = readSolveContext();
+  }
+  elapsed = timeMs;
+  if (!showHiddenTime()) {
+    updateTimerDisplay();
+  }
+};
+
+export const stopStackmat = (timeMs) => {
+  const context = solveContext;
+  const penalty = inspectionPenalty;
+  resetTimer();
+  elapsed = timeMs;
+  updateTimerDisplayWithPenalty(penalty);
+  // Never saved without its scramble
+  if (context) {
+    playStopSound();
+    recordSolve(timeMs, penalty, context);
+  }
+};
+
 // A time from another timer, typed in, for the scramble on screen
 export const addTypedSolve = ({ timeMs, penalty }) => {
   elapsed = timeMs;
@@ -276,6 +319,8 @@ export const addTypedSolve = ({ timeMs, penalty }) => {
 export const resetTimer = () => {
   cancelHold();
   timerRunning = false;
+  following = false;
+  solveContext = null;
   elapsed = 0;
   inspectionPenalty = "ok";
   letScreenSleep();
@@ -343,13 +388,13 @@ export const pressTimer = (at, by) => {
 
   const { entryMode } = getState().settings;
   // Times are typed in, so nothing should start the clock
-  if (entryMode === "typing" || holdTimeout || hasJustStopped(at) || !isScrambleReady()) {
+  if (entryMode === "typing" || following || holdTimeout || hasJustStopped(at) || !isScrambleReady()) {
     return;
   }
   showWholeScramble();
   if (wantsInspection() && !inspectionActive) {
     startInspection(at);
-  } else {
+  } else if (entryMode === "timer") {
     startHold(at, by);
   }
 };
@@ -373,7 +418,7 @@ export const releaseTimer = (at, by) => {
 // it did: a busy page can hear of it much later.
 export const hasJustStopped = (at = performance.now()) => at - stoppedAt < RESTART_DELAY;
 
-export const isTimerActive = () => timerRunning || inspectionActive || holdTimeout !== null;
+export const isTimerActive = () => timerRunning || following || inspectionActive || holdTimeout !== null;
 
 export const isTimerRunning = () => timerRunning;
 

@@ -82,7 +82,7 @@ export const mergeState = (state) => {
   if (settings.theme !== "dark" && settings.theme !== "light") {
     settings.theme = DEFAULT_STATE.settings.theme;
   }
-  if (settings.entryMode !== "timer" && settings.entryMode !== "typing") {
+  if (!["timer", "typing", "stackmat"].includes(settings.entryMode)) {
     settings.entryMode = DEFAULT_STATE.settings.entryMode;
   }
   if (!Array.isArray(settings.skippedCases)) {

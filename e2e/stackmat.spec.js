@@ -1,0 +1,79 @@
+import { expect, test } from "@playwright/test";
+import { expectSaved, expectScramble, openApp, savedSolves, startTimer } from "./helpers.js";
+import { makeSignal, packetBytes } from "./stackmat-signal.js";
+
+const RATE = 48000;
+
+// Stands in for the microphone, and plays what window.playSignal gets
+const fakeMicrophone = () => {
+  navigator.mediaDevices.getUserMedia = async (wanted) => {
+    window.askedFor = wanted;
+    const context = new AudioContext({ sampleRate: 48000 });
+    const out = context.createMediaStreamDestination();
+    window.playSignal = (samples) => {
+      const buffer = context.createBuffer(1, samples.length, 48000);
+      buffer.copyToChannel(Float32Array.from(samples), 0);
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.connect(out);
+      source.start();
+    };
+    window.microphone = out.stream.getTracks()[0];
+    return out.stream;
+  };
+};
+
+const play = (page, packets) =>
+  page.evaluate(
+    (samples) => window.playSignal(samples),
+    [...makeSignal(packets.map(([status, digits]) => packetBytes(status, digits)), { sampleRate: RATE, pauseBits: 60 })]
+  );
+
+test("a solve on a Stackmat is saved with its scramble, once", async ({ page }) => {
+  await page.addInitScript(fakeMicrophone);
+  await openApp(page);
+  await page.click("#settings-toggle");
+  await page.selectOption("#entry-select", "stackmat");
+  await page.keyboard.press("Escape");
+  const status = page.locator("#stackmat-status");
+  await expect(status).toContainText("No signal");
+  expect((await page.evaluate(() => window.askedFor)).audio.autoGainControl).toBe(false);
+  const scramble = await page.locator("#seq").textContent();
+
+  await play(page, [["I", "00000"], ["A", "00000"], [" ", "00010"], [" ", "00520"]]);
+  await expect(status).toHaveText("Stackmat connected");
+  await expect(page.locator("#timer")).toHaveText("5.200");
+  await expect(page.locator("body")).toHaveClass(/timing/);
+  // A lost signal does not end the solve
+  await expect(status).toContainText("No signal");
+  await expect(page.locator("body")).toHaveClass(/timing/);
+
+  await play(page, [["S", "01234"], ["S", "01234"], ["S", "01234"]]);
+  await expect(page.locator("#timer")).toHaveText("12.340");
+  await expect(page.locator("body")).not.toHaveClass(/timing/);
+  await expectSaved(page, 1);
+  const [saved] = await savedSolves(page);
+  expect([saved.timeMs, saved.scramble]).toEqual([12340, scramble]);
+  await expectScramble(page);
+  await play(page, [["I", "00000"], ["I", "00000"]]);
+  await expect(page.locator("#timer")).toHaveText("0.000");
+  await expectSaved(page, 1);
+
+  // Lets go of the microphone, and Space works again
+  await page.click("#settings-toggle");
+  await page.selectOption("#entry-select", "timer");
+  await expect(status).toBeHidden();
+  expect(await page.evaluate(() => window.microphone.readyState)).toBe("ended");
+  await page.keyboard.press("Escape");
+  await startTimer(page);
+});
+
+test("a blocked microphone is explained", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      throw new DOMException("no", "NotAllowedError");
+    };
+  });
+  await openApp(page, { settings: { entryMode: "stackmat" } });
+  await expect(page.locator("#stackmat-status")).toContainText("The microphone is blocked");
+});
