@@ -5,6 +5,7 @@ import { renderStats } from "./stats.js";
 import { renderCharts } from "./charts.js";
 import { resetCube, rebuildThreeCube } from "./cube.js";
 import { generateScramble } from "./scramble.js";
+import { showOwnTime } from "./last-solve.js";
 import { CUBE_TYPES } from "./cubes.js";
 import { blurAfterPointer } from "./utils.js";
 
@@ -26,6 +27,7 @@ export const switchCube = (cubeType) => {
   renderHint();
   rebuildThreeCube(); // Rebuild 3D cube for new size
   resetCube();
+  showOwnTime();
   generateScramble();
   renderSolves();
   renderStats();

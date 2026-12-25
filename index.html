@@ -72,6 +72,8 @@
         <div class="timer-area">
             <div id="inspection" class="inspection-display hide">15</div>
             <div id="timer" class="timer-display" role="timer">0.000</div>
+            <!-- A screen reader does not read the clock by itself -->
+            <div id="saved-time" class="sr-only" role="status"></div>
             <!-- What the last training case was, or a new record. Takes the place of the hint. -->
             <div id="case-note" class="case-note hide" role="status"></div>
             <div id="timer-hint" class="timer-hint"></div>
@@ -166,9 +168,9 @@
                 <div class="setting-label">Session</div>
                 <select id="session-select" aria-label="Session" class="session-select"></select>
                 <div class="session-actions">
-                    <button type="button" id="session-new">New</button>
-                    <button type="button" id="session-rename">Rename</button>
-                    <button type="button" id="session-delete">Delete</button>
+                    <button type="button" id="session-new" aria-label="New session">New</button>
+                    <button type="button" id="session-rename" aria-label="Rename session">Rename</button>
+                    <button type="button" id="session-delete" aria-label="Delete session">Delete</button>
                 </div>
             </div>
             <div class="setting-group">
@@ -186,7 +188,7 @@
                 </div>
                 <p id="backup-note" class="setting-note setting-warning hide"></p>
                 <p id="install-note" class="setting-note hide">Safari can delete the data of sites you have not opened for a week. On an iPhone or iPad, export your times, add this page to the Home Screen (Share, then Add to Home Screen) and import them there: it starts empty.</p>
-                <p class="setting-note">Import reads exports from this app, csTimer and Twisty Timer.</p>
+                <p class="setting-note">Export saves everything, to import again later. The CSV is for spreadsheets, with only the solves of this cube and session. Import reads exports from this app, csTimer and Twisty Timer.</p>
             </div>
         </div>
     </div>
@@ -252,7 +254,7 @@
                 <div id="solve-empty" class="empty-state">No solves yet</div>
                 <ol id="solve-list" class="solve-list"></ol>
                 <button type="button" id="solve-more" class="btn-full hide">Show more</button>
-                <button type="button" id="clear-solves" class="btn-danger">Clear Session</button>
+                <button type="button" id="clear-solves" class="btn-danger">Clear these solves</button>
             </div>
             <!-- Cases Tab: training only -->
             <div id="tab-cases" class="tab-content hide">
@@ -340,7 +342,7 @@
     </div>
 
     <!-- Onboarding -->
-    <div id="onboarding" class="onboarding hide" role="dialog" aria-modal="true">
+    <div id="onboarding" class="onboarding hide" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
         <div class="onboarding-card">
             <div id="onboarding-title" class="onboarding-title">Welcome</div>
             <div id="onboarding-text" class="onboarding-text"></div>
@@ -366,6 +368,7 @@
                 <div><dt><kbd>Shift</kbd> + face key</dt><dd>Turn it counter-clockwise</dd></div>
                 <div><dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></dt><dd>Rotate the view</dd></div>
                 <div><dt><kbd>2</kbd> <kbd>X</kbd> <kbd>Delete</kbd></dt><dd>+2, DNF or delete the last solve</dd></div>
+                <div><dt><kbd>Ctrl</kbd> + <kbd>Z</kbd></dt><dd>Take back a delete or a move</dd></div>
                 <div><dt><kbd>?</kbd></dt><dd>Show this list</dd></div>
             </dl>
             <button type="button" id="shortcuts-close">Close</button>

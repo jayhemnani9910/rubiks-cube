@@ -692,3 +692,59 @@ test("clearing the history names the cube", async ({ page }) => {
   await page.click("#clear-solves");
   await expect.poll(() => message).toBe("Delete 1 3x3 Cross solve from this session?");
 });
+
+test("the clock shows the last solve of the cube on screen", async ({ page }) => {
+  await openApp(page);
+  await startTimer(page);
+  await page.waitForTimeout(200);
+  await page.keyboard.press("Space");
+  await expectSaved(page, 1);
+  const time = await page.locator("#timer").textContent();
+  await expect(page.locator("#saved-time")).toHaveText(time);
+  await page.selectOption("#cube-select", "PLL");
+  await expect(page.locator("#timer")).toHaveText("0.000");
+  await page.selectOption("#cube-select", "3x3");
+  await expect(page.locator("#timer")).toHaveText(time);
+  await expect(page.locator('#last-solve [data-penalty="plus2"]')).toBeVisible();
+});
+
+test("Ctrl+Z takes back a delete, also with the history open", async ({ page }) => {
+  await openApp(page, { solves: [solve("a")] });
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  await expectSaved(page, 2);
+  await page.waitForTimeout(600);
+  await page.keyboard.press("Backspace");
+  await expectSaved(page, 1);
+  await page.keyboard.press("Control+z");
+  await expectSaved(page, 2);
+  // Nothing left to take back
+  await page.keyboard.press("Control+z");
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="history"]');
+  await page.locator(".solve-delete").last().click();
+  await expectSaved(page, 1);
+  await page.keyboard.press("Control+z");
+  await expectSaved(page, 2);
+});
+
+test.describe("on the smallest phones", () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
+
+  test("the shortcuts close, and buttons are big enough to tap", async ({ page }) => {
+    await openApp(page, { solves: Array.from({ length: 5 }, (_, i) => solve(`s${i}`)) });
+    await page.click("#settings-toggle");
+    await page.click("#shortcuts-open");
+    await page.locator("#shortcuts-close").tap({ timeout: 5000 });
+    await expect(page.locator("#shortcuts-modal")).toBeHidden();
+    await page.click("#stats-toggle");
+    const heightOf = async (selector) => (await page.locator(selector).first().boundingBox()).height;
+    expect(await heightOf(".average-button")).toBeGreaterThanOrEqual(44);
+    await page.click('[data-tab="history"]');
+    const box = await page.locator(".solve-delete").first().boundingBox();
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+    await page.locator(".solve-delete").first().click();
+    expect(await heightOf("#toast-action")).toBeGreaterThanOrEqual(44);
+  });
+});

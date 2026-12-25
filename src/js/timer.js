@@ -258,6 +258,7 @@ const recordSolve = (timeMs, penalty, context) => {
     .reduce((best, value) => Math.min(best, value), Infinity);
 
   addSolve(solve);
+  document.getElementById("saved-time").textContent = timerDisplay().textContent;
 
   // Visual feedback
   const display = timerDisplay();

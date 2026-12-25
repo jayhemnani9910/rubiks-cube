@@ -1,6 +1,8 @@
 const SHOWN_FOR = 8000;
 const BACK_AFTER = 1000;
 
+export const UNDO = "Undo";
+
 let hideTimer = null;
 // The message that waits for an answer
 let staying = null;
@@ -16,6 +18,16 @@ export const hideToast = () => {
   if (staying) {
     hideTimer = setTimeout(() => showToast(...staying), BACK_AFTER);
   }
+};
+
+// Answers whether there was something to take back
+export const pressUndo = () => {
+  const button = document.getElementById("toast-action");
+  if (!isToastOpen() || button.textContent !== UNDO) {
+    return false;
+  }
+  button.click();
+  return true;
 };
 
 const setButton = (id, label, action, stays) => {

@@ -12,7 +12,7 @@ import { initCharts, renderCharts } from "./charts.js";
 import { initSessions, refreshSessionOptions } from "./sessions.js";
 import { initIO, renderBackupNote } from "./io.js";
 import { initPwa, suggestHomeScreen } from "./pwa.js";
-import { hideToast } from "./toast.js";
+import { hideToast, pressUndo } from "./toast.js";
 import { initTutorial } from "./tutorial.js";
 import { initOnboarding } from "./onboarding.js";
 import { initAverageView } from "./average-view.js";
@@ -39,6 +39,11 @@ document.addEventListener("keydown", (event) => {
   if (tagName === "INPUT" || tagName === "SELECT" || tagName === "TEXTAREA") {
     return;
   }
+  const key = keyOf(event);
+  if ((event.ctrlKey || event.metaKey) && key === "z" && !isTimerActive() && pressUndo()) {
+    event.preventDefault();
+    return;
+  }
   // Leave browser shortcuts (Ctrl/Cmd/Alt + key) alone, but a palm on Ctrl
   // must not keep the clock running
   if ((event.ctrlKey || event.metaKey || event.altKey) && !isTimerRunning()) {
@@ -49,7 +54,6 @@ document.addEventListener("keydown", (event) => {
   if (isOverlayOpen() && !(event.code === "Space" && isTimerRunning())) {
     return;
   }
-  const key = keyOf(event);
   // Any key you would hit stops the clock; Escape throws the solve away
   if (isTimerRunning() && STOP_KEYS.test(key)) {
     event.preventDefault();

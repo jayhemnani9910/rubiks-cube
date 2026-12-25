@@ -2,7 +2,7 @@ import { getActiveSolves, getState, updateSolvePenalty, deleteSolve } from "./st
 import { showCaseNote } from "./trainer/trainer.js";
 import { isTimerActive, showSolve, resetTimer } from "./timer.js";
 import { showAgain } from "./scramble.js";
-import { showToast } from "./toast.js";
+import { showToast, UNDO } from "./toast.js";
 import { isBigCube, newRecords } from "./utils.js";
 
 const bar = () => document.getElementById("last-solve");
@@ -64,6 +64,9 @@ export const syncClock = (id) => {
   }
 };
 
+// After a switch to another cube or session
+export const showOwnTime = () => syncClock(lastId);
+
 let onChange = () => {};
 
 // Deletes at once; the message brings it back
@@ -76,7 +79,7 @@ export const deleteWithUndo = (id, ...other) => {
     syncClock(id);
     onChange();
   };
-  showToast("Solve deleted", ["Undo", takeBack], ...other);
+  showToast("Solve deleted", [UNDO, takeBack], ...other);
 };
 
 export const deleteLastSolve = () => {

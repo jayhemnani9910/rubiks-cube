@@ -13,7 +13,7 @@ import { caseName } from "./trainer/trainer.js";
 import { renderStats } from "./stats.js";
 import { renderCharts } from "./charts.js";
 import { deleteWithUndo, syncClock } from "./last-solve.js";
-import { showToast } from "./toast.js";
+import { showToast, UNDO } from "./toast.js";
 import { getCubeConfig } from "./cubes.js";
 
 const solveList = () => document.getElementById("solve-list");
@@ -73,7 +73,7 @@ const moveTo = (ids, sessionId) => {
   move(sessionId);
   const name = getSessions().find(({ id }) => id === sessionId)?.name;
   const what = ids.length === 1 ? "Solve" : `${ids.length.toLocaleString()} solves`;
-  showToast(`${what} moved to ${name}`, ["Undo", () => move(from)]);
+  showToast(`${what} moved to ${name}`, [UNDO, () => move(from)]);
 };
 
 // Asks where to, for solves timed in the wrong session

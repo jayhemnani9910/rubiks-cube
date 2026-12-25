@@ -14,6 +14,7 @@ import { renderCharts } from "./charts.js";
 import { hideToast } from "./toast.js";
 import { CUBE_CONFIG } from "./cubes.js";
 import { switchCube } from "./settings.js";
+import { showOwnTime } from "./last-solve.js";
 import { blurAfterPointer, plural } from "./utils.js";
 
 // The one in Settings, and the one above the stats
@@ -64,6 +65,7 @@ const showSession = () => {
   if (cube) {
     switchCube(cube);
   } else {
+    showOwnTime();
     renderAll();
   }
 };
