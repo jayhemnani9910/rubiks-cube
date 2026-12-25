@@ -284,7 +284,7 @@ a {
 
 .scramble-move { cursor: pointer; }
 .scramble-move:hover { color: var(--color-accent-text); }
-.scramble-ahead { opacity: 0.35; }
+.scramble-ahead { opacity: 0.6; }
 
 .scramble-failed::after {
   content: "No scramble. Use the button to try again.";
@@ -611,7 +611,8 @@ body:not(.timing) .cube-area {
 }
 
 body.holding .timer-display { color: var(--color-danger-text); }
-body.ready .timer-display { color: var(--color-success); }
+/* Bigger too, for who cannot tell red from green */
+body.ready .timer-display { color: var(--color-success); transform: scale(1.05); }
 
 body.timing .timer-display {
   text-shadow: var(--glow-amber-lg);
@@ -1132,6 +1133,18 @@ body.timing .timer-display {
 .solve-move-button,
 .solve-penalty { min-height: 28px; }
 
+@media (pointer: coarse) {
+  .solve-delete,
+  .solve-cross,
+  .solve-note-button,
+  .solve-move-button,
+  .solve-penalty,
+  .average-button,
+  .toast button { min-height: 44px; }
+
+  .solve-delete { min-width: 44px; }
+}
+
 .slide-panel:focus { outline: none; }
 
 .solve-cross,
@@ -1457,7 +1470,11 @@ input:focus-visible {
 }
 
 /* ===== Keyboard Shortcuts ===== */
-.shortcuts-card { width: min(440px, 100%); }
+.shortcuts-card {
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 3rem);
+  overflow-y: auto;
+}
 
 .shortcuts-list {
   margin: var(--space-5) 0;
@@ -1688,12 +1705,12 @@ kbd {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--glass-border-hover);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--color-text-tertiary);
 }
 
 /* ===== Utility Classes ===== */
