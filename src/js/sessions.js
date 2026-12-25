@@ -12,6 +12,7 @@ import { renderSolves } from "./history.js";
 import { renderStats } from "./stats.js";
 import { renderCharts } from "./charts.js";
 import { hideToast } from "./toast.js";
+import { CUBE_CONFIG } from "./cubes.js";
 import { switchCube } from "./settings.js";
 import { blurAfterPointer, plural } from "./utils.js";
 
@@ -39,13 +40,13 @@ export const refreshSessionOptions = () => {
   quickSelect()?.classList.toggle("hide", sessions.length < 2);
 };
 
-// "3x3: 30 solves, 4x4: 1 solve"
+// "3x3: 30 solves, 3x3 Cross: 1 solve"
 const cubeCounts = (sessionId) => {
   const counts = new Map();
   getState()
     .solves.filter((solve) => solve.sessionId === sessionId)
     .forEach(({ cubeType = "3x3" }) => counts.set(cubeType, (counts.get(cubeType) ?? 0) + 1));
-  return [...counts].map(([cube, count]) => `${cube}: ${plural(count, "solve")}`).join(", ");
+  return [...counts].map(([cube, count]) => `${CUBE_CONFIG[cube]?.label ?? cube}: ${plural(count, "solve")}`).join(", ");
 };
 
 const renderAll = () => {

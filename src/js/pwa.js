@@ -64,7 +64,7 @@ export const suggestHomeScreen = (solveCount) => {
     return;
   }
   document.getElementById("install-text").textContent =
-    "Tap Share, then Add to Home Screen. Safari can delete your times after a week without a visit.";
+    "Safari can delete your times after a week. Move them to a Home Screen app: Settings says how.";
   document.getElementById("install-button").classList.add("hide");
   showBanner();
 };

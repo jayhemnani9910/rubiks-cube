@@ -10,7 +10,7 @@ All notable changes to this project are written down here. The format follows [K
 - The Cases tab says how to train the last layer with yellow on top.
 - 6x6 and 7x7 show their Mo3 under the timer, in place of the Ao12.
 - Deleting a session, or adding an export of this app, first says which sessions, cubes and how many solves.
-- On an iPhone or iPad, a reminder after ten solves to add the app to the Home Screen, as Safari can delete the data of sites.
+- On an iPhone or iPad, a reminder after ten solves to export your times and move them to a Home Screen app, as Safari can delete the data of sites.
 - An app left open says when a new version is ready.
 - Your last five times and the number of solves on the main screen, with the best and worst in brackets.
 - The scramble before this one: press `P`, or "Same scramble" after you delete a false start.
