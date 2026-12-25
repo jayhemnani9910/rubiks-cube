@@ -11,7 +11,7 @@ let isAnimating = false;
 let animationQueue = [];
 let currentSize = 3;
 let currentFaceConfig = null;
-let needsRender = true;
+let renderFrameId = null;
 let viewAnimationFrameId = null;
 // Reusable Matrix4 instances to avoid per-frame allocations
 let reusableMatrix1 = null;
@@ -41,6 +41,16 @@ const COLORS = {
   front: 0x16a34a,   // Green (rich)
   back: 0x2563eb,    // Blue (vivid)
   inner: 0x0a0a0a,   // Near-black (like real cube plastic)
+};
+
+/**
+ * Draw the next frame. Nothing runs while the cube stands still.
+ */
+const requestRender = () => {
+  renderFrameId ??= requestAnimationFrame(() => {
+    renderFrameId = null;
+    renderer?.render(scene, camera);
+  });
 };
 
 /**
@@ -217,7 +227,7 @@ const animateFace = (face, clockwise = true) => {
     }
 
     isAnimating = true;
-    needsRender = true;
+    requestRender();
     if (!currentFaceConfig) {
       isAnimating = false;
       resolve();
@@ -269,6 +279,7 @@ const animateFace = (face, clockwise = true) => {
 
       // Apply rotation based on axis
       rotationGroup.rotation[config.axis] = currentAngle;
+      requestRender();
 
       if (progress < 1) {
         requestAnimationFrame(animate);
@@ -276,7 +287,7 @@ const animateFace = (face, clockwise = true) => {
         // Animation complete - finalize positions
         finishRotation(rotationGroup, facePieces, config, clockwise);
         isAnimating = false;
-        needsRender = true;
+        requestRender();
         resolve();
 
         // Process queue
@@ -353,7 +364,7 @@ const resetCube = () => {
   pieces = [];
   animationQueue = [];
   isAnimating = false;
-  needsRender = true;
+  requestRender();
   createCube(currentSize);
 
   setView(DEFAULT_VIEW.x, DEFAULT_VIEW.y);
@@ -386,7 +397,7 @@ const MAX_TILT = Math.PI / 2;
 const setView = (x, y) => {
   cubeGroup.rotation.x = THREE.MathUtils.clamp(x, -MAX_TILT, MAX_TILT);
   cubeGroup.rotation.y = y;
-  needsRender = true;
+  requestRender();
 };
 
 const cancelViewAnimation = () => {
@@ -421,10 +432,10 @@ const rotateCubeView = (axis, angle) => {
       ? THREE.MathUtils.clamp(startRotation + angle, -MAX_TILT, MAX_TILT)
       : startRotation + angle;
 
-  needsRender = true;
+  requestRender();
 
   const animate = (currentTime) => {
-    needsRender = true;
+    requestRender();
     const elapsed = currentTime - startTime;
     const progress = Math.min(elapsed / duration, 1);
     const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
@@ -463,7 +474,6 @@ export const initThreeCube = async (container, size = 3) => {
   renderer = new THREE.WebGLRenderer({
     antialias: true,
     alpha: true,
-    powerPreference: "high-performance"
   });
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -494,15 +504,7 @@ export const initThreeCube = async (container, size = 3) => {
 
   setView(DEFAULT_VIEW.x, DEFAULT_VIEW.y);
 
-  // Animation loop — only renders when dirty
-  const renderLoop = () => {
-    requestAnimationFrame(renderLoop);
-    if (needsRender || isAnimating) {
-      renderer.render(scene, camera);
-      needsRender = false;
-    }
-  };
-  renderLoop();
+  requestRender();
 
   // Handle resize
   const handleResize = () => {
@@ -589,7 +591,7 @@ const applyMoveInstant = (face, clockwise = true, depth = 1) => {
  */
 export const applyScramble = (sequence) => {
   if (!cubeGroup) return;
-  needsRender = true;
+  requestRender();
 
   sequence.forEach(token => {
     // Same token grammar as applyMoveToState: R, R', R2, Rw, 3Rw'
