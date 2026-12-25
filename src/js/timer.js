@@ -26,6 +26,8 @@ const DISPLAY_INTERVAL = 33; // ~30fps throttle for timer text updates
 
 let inspectionActive = false;
 let inspectionStart = 0;
+// For the clock on screen: in Safari, key times can drift from performance.now()
+let shownStart = 0;
 let inspectionFrame = null;
 let inspectionPenalty = "ok";
 const INSPECTION_CALLS = [8, 12];
@@ -124,7 +126,7 @@ const updateInspectionDisplay = () => {
     return;
   }
 
-  const elapsedSeconds = (performance.now() - inspectionStart) / 1000;
+  const elapsedSeconds = (performance.now() - shownStart) / 1000;
   const inspectionSeconds =
     getCubeConfig(getState().settings.cubeType).inspectionSeconds ?? 15;
   const remaining = inspectionSeconds - elapsedSeconds;
@@ -165,8 +167,8 @@ const animateTimer = () => {
   if (showHiddenTime()) {
     return;
   }
-  elapsed = performance.now() - timerStart;
   const now = performance.now();
+  elapsed = now - shownStart;
   if (now - lastDisplayUpdate >= DISPLAY_INTERVAL) {
     updateTimerDisplay();
     lastDisplayUpdate = now;
@@ -210,6 +212,7 @@ const startTimer = (at) => {
   timerRunning = true;
   solveContext = readSolveContext();
   timerStart = at;
+  shownStart = performance.now();
   lastDisplayUpdate = 0;
   timerFrame = requestAnimationFrame(animateTimer);
   document.body.classList.add("timing");
@@ -394,6 +397,7 @@ const startInspection = (at) => {
   renderHint();
   inspectionPenalty = "ok";
   inspectionStart = at;
+  shownStart = performance.now();
   lastCall = 0;
   document.body.classList.add("inspecting");
   keepScreenOn();
