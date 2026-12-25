@@ -470,11 +470,14 @@ test("a cross belongs to its colour, and Z does not lose the scramble", async ({
   await page.keyboard.press("Space");
   await expect(page.locator("#case-note")).toContainText(/^\d-move cross: \S/);
   await expectScramble(page);
+  await page.locator("#last-solve").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("button", { name: "Same scramble" })).toBeVisible();
   const white = await seq.textContent();
   await page.click("#stats-bar");
   await page.click('[data-tab="cases"]');
   await expect(page.locator("#case-order")).toBeHidden();
   await page.selectOption("#cross-color", "Green");
+  await expect(page.locator("#toast")).toBeHidden();
   await page.keyboard.press("Escape");
   await expectScramble(page);
   await expect(seq).not.toHaveText(white);
