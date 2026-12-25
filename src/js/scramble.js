@@ -2,20 +2,8 @@ import { resetCube, applyScrambleToThreeCube, showOnThreeCube } from "./cube.js"
 import { EMPTY_SCRAMBLE } from "./utils.js";
 import { getState } from "./storage.js";
 import { buildScramble, getCubeConfig, parseScramble } from "./cubes.js";
-import {
-  applyMoveToState,
-  syncPreviewFromState,
-  getCubeSize,
-} from "./dynamic-cube.js";
 import { isTraining, nextTraining } from "./trainer/trainer.js";
 import { RANDOM_STATE_CUBES, nextRandomState } from "./random-state/scrambler.js";
-
-export const updateCubeNote = () => {
-  const cubeNote = document.getElementById("cube-note");
-  if (cubeNote) {
-    cubeNote.classList.toggle("hide", getCubeSize() <= 3);
-  }
-};
 
 const moveElements = () => [...document.querySelectorAll("#seq .scramble-move")];
 
@@ -60,17 +48,7 @@ const showScramble = (sequence, cubeType, caseId = "") => {
 
   resetCube();
 
-  // Apply moves to logical state
-  sequence.forEach((token) => {
-    applyMoveToState(token);
-  });
-
-  // Apply scramble to Three.js cube
   applyScrambleToThreeCube(sequence);
-
-  syncPreviewFromState();
-
-  updateCubeNote();
 
   const sequenceElement = document.getElementById("seq");
   if (sequenceElement) {
@@ -86,11 +64,6 @@ const showScramble = (sequence, cubeType, caseId = "") => {
     step = null;
     sequenceElement.dataset.cube = config.label;
     sequenceElement.dataset.caseId = caseId;
-  }
-
-  const cubeLabel = document.getElementById("cube-label");
-  if (cubeLabel) {
-    cubeLabel.textContent = config.label;
   }
 };
 

@@ -32,6 +32,10 @@ All notable changes to this project are written down here. The format follows [K
 - Clear Session asks first and says how many solves it removes.
 - Tests for averages (trimming, DNF, +2, Ao100), inspection limits, and saved-data cleanup.
 
+### Removed
+
+- The leaderboard. It only had made-up demo times.
+
 ### Changed
 
 - New demo GIF and diagrams.

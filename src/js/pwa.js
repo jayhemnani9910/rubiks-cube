@@ -11,7 +11,6 @@ export const initPwa = () => {
   const installButton = document.getElementById("install-button");
   const dismissButton = document.getElementById("install-dismiss");
   const installNote = document.getElementById("install-note");
-  const splash = document.getElementById("splash");
 
   let deferredPrompt = null;
   const dismissedKey = "rubiksCubeInstallDismissed";
@@ -106,9 +105,5 @@ export const initPwa = () => {
     navigator.serviceWorker.register("./sw.js").catch((error) => {
       console.warn("Service worker registration failed", error);
     });
-
-    if (splash) {
-      setTimeout(() => splash.classList.add("hide"), 600);
-    }
   });
 };

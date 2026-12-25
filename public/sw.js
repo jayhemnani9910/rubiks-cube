@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "rubiks-cube-";
-const CACHE_NAME = `${CACHE_PREFIX}v22`;
+const CACHE_NAME = `${CACHE_PREFIX}v23`;
 // Static assets that don't change (images, icons)
 const STATIC_ASSETS = [
   "./",
@@ -11,7 +11,6 @@ const STATIC_ASSETS = [
   "./assets/flat.png",
   "./assets/icons/icon-192.svg",
   "./assets/icons/icon-512.svg",
-  "./data/leaderboard.json",
   "./data/tutorial.json"
 ];
 
@@ -79,7 +78,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first for data files, so leaderboard and tutorial updates show at once
+  // Network-first for data files, so tutorial updates show at once
   if (url.pathname.includes("/data/") && url.pathname.endsWith(".json")) {
     event.respondWith(
       fetch(event.request)

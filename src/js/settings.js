@@ -3,45 +3,18 @@ import { refreshTimer, setInspectionEnabled } from "./timer.js";
 import { renderSolves } from "./history.js";
 import { renderStats } from "./stats.js";
 import { renderCharts } from "./charts.js";
-import { refreshLeaderboard } from "./leaderboard.js";
 import { resetCube, rebuildThreeCube } from "./cube.js";
-import { generateScramble, updateCubeNote } from "./scramble.js";
-import { CUBE_TYPES, getCubeConfig } from "./cubes.js";
-import { rebuildPreview } from "./preview.js";
+import { generateScramble } from "./scramble.js";
+import { CUBE_TYPES } from "./cubes.js";
 
 const themeSelect = () => document.getElementById("theme-select");
 const inspectionToggle = () => document.getElementById("inspection-toggle");
 const soundToggle = () => document.getElementById("sound-toggle");
 const precisionSelect = () => document.getElementById("precision-select");
 const cubeSelect = () => document.getElementById("cube-select");
-const cubeLabel = () => document.getElementById("cube-label");
-const cubeScramble = () => document.getElementById("cube-scramble");
-const cubeInspection = () => document.getElementById("cube-inspection");
 
 const applyTheme = (theme) => {
   document.documentElement.dataset.theme = theme;
-};
-
-const updateCubeLabel = (cubeType) => {
-  const label = cubeLabel();
-  if (!label) {
-    return;
-  }
-
-  label.textContent = cubeType;
-};
-
-const updateCubeMeta = (cubeType) => {
-  const config = getCubeConfig(cubeType);
-  const scramble = cubeScramble();
-  const inspection = cubeInspection();
-
-  if (scramble) {
-    scramble.textContent = `Scramble: ${config.scrambleLength} moves`;
-  }
-  if (inspection) {
-    inspection.textContent = `Inspection: ${config.inspectionSeconds ?? 15}s`;
-  }
 };
 
 export const initSettings = () => {
@@ -108,21 +81,14 @@ export const initSettings = () => {
         event.target.blur();
       }
       updateSettings({ cubeType: value });
-      rebuildPreview(); // Rebuild preview for new cube size
       rebuildThreeCube(); // Rebuild 3D cube for new size
       resetCube();
       generateScramble();
       renderSolves();
       renderStats();
       renderCharts();
-      refreshLeaderboard();
-      updateCubeLabel(value);
-      updateCubeMeta(value);
     });
   }
 
   applyTheme(settings.theme);
-  updateCubeNote();
-  updateCubeLabel(settings.cubeType ?? "3x3");
-  updateCubeMeta(settings.cubeType ?? "3x3");
 };

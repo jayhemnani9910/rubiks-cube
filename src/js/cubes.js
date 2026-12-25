@@ -64,6 +64,9 @@ export const CUBE_CONFIG = {
   },
 };
 
+// Layers of the cube on screen; the trainers use a 3x3
+export const getCubeSize = (cubeType) => parseInt(cubeType, 10) || 3;
+
 export const CUBE_TYPES = Object.keys(CUBE_CONFIG).map((id) => ({
   id,
   label: CUBE_CONFIG[id].label,

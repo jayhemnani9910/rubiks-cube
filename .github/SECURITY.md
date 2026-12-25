@@ -14,10 +14,10 @@ You can expect an acknowledgment within 7 days. Fixes will be prioritized based 
 
 ## Scope
 
-This project is a static browser-based PWA. It has no server component and stores data only in the user's browser (`localStorage`). Reports most relevant to us include:
+This project is a static browser-based PWA. It has no server component and stores data only in the user's browser (`localStorage` and IndexedDB). Reports most relevant to us include:
 
 - XSS vectors in the visualizer, timer, or import/export flows
-- Malicious payloads in `data/leaderboard.json` or JSON imports
+- Malicious payloads in imported files
 - Service-worker cache-poisoning scenarios
 - Dependency vulnerabilities (Three.js, Chart.js, Vite)
 

@@ -1,6 +1,4 @@
 dist/
 node_modules/
-src/wasm/solver.js
-src/wasm/solver.wasm
 public/sw.js
 package-lock.json

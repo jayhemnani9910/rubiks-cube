@@ -1,6 +1,6 @@
 import { EMPTY_SCRAMBLE } from "./utils.js";
-import { syncPreview } from "./preview.js";
-import { getCubeSize, resetCubeState, applyMoveToState } from "./dynamic-cube.js";
+import { getCubeSize } from "./cubes.js";
+import { getState } from "./storage.js";
 import { initThreeCube, rotateFace as threeRotateFace, resetCube as threeResetCube, rotateCubeView, dragCubeView, applyScramble as threeApplyScramble, showMoves, rebuildCube } from "./three-cube/ThreeCube.js";
 
 let threeCube = null;
@@ -57,7 +57,7 @@ export const initCube = async () => {
   }
 
   try {
-    const size = getCubeSize();
+    const size = getCubeSize(getState().settings.cubeType);
     const initSize = pendingRebuildSize ?? size;
     pendingRebuildSize = null;
     threeCube = await initThreeCube(container, initSize);
@@ -72,16 +72,12 @@ export const rotateFace = (key) => {
   if (threeCube) {
     threeRotateFace(key.toLowerCase(), false);
   }
-  applyMoveToState(key.toUpperCase());
-  syncPreview();
 };
 
 export const rotateFacePrime = (key) => {
   if (threeCube) {
     threeRotateFace(key.toLowerCase(), true);
   }
-  applyMoveToState(`${key.toUpperCase()}'`);
-  syncPreview();
 };
 
 export const rotateCube = (directionIndex) => {
@@ -101,9 +97,6 @@ export const resetCube = () => {
   if (threeCube) {
     threeResetCube();
   }
-
-  resetCubeState();
-  syncPreview();
 };
 
 export const applyScrambleToThreeCube = (sequence) => {
@@ -120,7 +113,7 @@ export const showOnThreeCube = (sequence) => {
 };
 
 export const rebuildThreeCube = () => {
-  const size = getCubeSize();
+  const size = getCubeSize(getState().settings.cubeType);
   if (threeCube) {
     rebuildCube(size);
   } else {

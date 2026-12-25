@@ -3,7 +3,7 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['dist/', 'node_modules/', 'src/wasm/solver.js', 'public/sw.js'],
+    ignores: ['dist/', 'node_modules/', 'public/sw.js'],
   },
   js.configs.recommended,
   {
