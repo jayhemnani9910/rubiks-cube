@@ -99,7 +99,7 @@ export const importSolves = (db, solves, head, { replace }) =>
     if (replace) {
       store.clear();
     }
-    solves.toReversed().forEach((solve) => {
+    [...solves].reverse().forEach((solve) => {
       const request = store.index("id").getKey(solve.id);
       request.onsuccess = () => {
         if (request.result === undefined) {

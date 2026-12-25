@@ -20,7 +20,7 @@ const readPacket = (bytes) => {
     digits.length < 5 ||
     !STATUSES.includes(String.fromCharCode(status)) ||
     !digits.every(isDigit) ||
-    end.toSorted((a, b) => a - b).join() !== "10,13"
+    [...end].sort((a, b) => a - b).join() !== "10,13"
   ) {
     return null;
   }

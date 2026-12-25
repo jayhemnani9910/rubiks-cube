@@ -706,7 +706,9 @@ export const deleteSolve = (id) => {
     updateState(
       (state) => {
         const place = state.solves.findIndex((other) => other.id === newer) + 1;
-        return { ...state, solves: state.solves.toSpliced(place, 0, solve).sort(newestFirst) };
+        const solves = [...state.solves];
+        solves.splice(place, 0, solve);
+        return { ...state, solves: solves.sort(newestFirst) };
       },
       // Without a key another tab had deleted it too
       (solveDb) =>
