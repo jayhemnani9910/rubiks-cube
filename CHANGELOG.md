@@ -6,6 +6,26 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Added
 
+- Random-state scrambles for 2x2 and 3x3, like the ones used in competition, from a solver that runs in a web worker.
+- Import a csTimer export: its sessions are added next to yours.
+- Export a file for csTimer, so you can go back.
+- Mean of 3, the average used for 6x6 and 7x7.
+- The shortest cross on each colour for any 3x3 solve in the history.
+- Type times in instead of using the timer.
+- Keyboard shortcuts window, from the menu, Settings or the `?` key.
+- A CSV export button in Settings.
+- Drag the cube with a finger or the mouse to look at any side.
+- While timing, a touch anywhere or any letter, number, Enter, Tab, Shift or Backspace key stops the clock, and the phone screen stays on.
+- Best Ao5, Ao12, Ao50, Ao100 and Ao1000 next to the current ones, and the standard deviation. Click an average to see and copy its solves.
+- Ao5 and Ao12 lines on the trend chart, for the last 100, last 1,000 or all solves.
+- +2, DNF and Delete buttons under the timer for the solve just made.
+- Inspection calls at 8 and 12 seconds.
+- Last-layer trainer: all 21 PLL and 57 OLL cases, with times per case.
+- Step through a scramble by clicking a move, or with `,` and `.`.
+- Practice by day: solves, mean, best and minutes.
+- A reminder to export, and a note about Safari deleting old site data on iPhones.
+- Type or paste your own scramble.
+- A layout for phones held sideways.
 - Demo GIF, changelog, and tests for scrambles and time formatting, which now run in CI.
 - Delete a single solve from the history list.
 - A new scramble appears after every solve.
@@ -14,11 +34,36 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Changed
 
-- Each cube and session keeps up to 10000 solves, up from 1000.
+- New demo GIF and diagrams.
+- Solves are kept in IndexedDB, so a session has no 10,000 limit and long csTimer histories fit. Saved solves move over on the first visit; the old copy stays as a backup.
+- Importing this app's own export adds the solves you do not have yet. It used to replace everything.
+- The app works offline after one visit instead of two, on slow connections too.
+- Panels draw only what is on screen, and long histories load 100 at a time. Stopping the timer with 10,000 solves saved went from about 330 ms to 25 ms.
+- The histogram uses round time steps.
+- The cube shows its top, front and right faces, with rounded pieces, brighter colours, and an orange that is easy to tell from red.
+- The left and right arrow keys turn the cube the way they point.
 - The Pages deploy runs lint and tests first, on Node 24.
 
 ### Fixed
 
+- The Best, Ao5 and Ao12 bar opens the statistics, as it always looked like it would.
+- Small grey text is easier to read in both themes.
+- A palm on Ctrl or Alt no longer keeps the clock running, and two thumbs landing together count as one touch.
+- CSV export includes comments, and text in it cannot run as a spreadsheet formula.
+- The cube is no longer cut off after turning a phone or resizing the window.
+- The tutorial demo shows the cube turning, then puts your scramble back.
+- With the keyboard or a screen reader, an open panel keeps the focus and says what it is.
+- Right after a stop, the other hand or thumb no longer turns the cube, clears the scramble or presses +2 or DNF.
+- When the browser closes its database under an open page, the timer opens it again and saves the solve.
+- Solves made in a tab that still runs the old version are picked up.
+- Two solves can no longer get the same id.
+- A scramble solver that hangs no longer blocks the timer for good.
+- Small orange and red text is easier to read in the light theme.
+- `z` also stops a scramble that is still being made.
+- Chart labels no longer run out of their card.
+- A second hand or a bouncing key right after a stop no longer starts the next solve.
+- Icons sit in the middle of their buttons, and the digits of the timer no longer overlap.
+- Screen readers no longer read out the running timer.
 - The service worker removed every cache on the origin, including other GitHub Pages projects'. It now removes only its own.
 - A solve is saved with the scramble, cube and session it started with, and its PB is judged there.
 - Solves in one tab no longer overwrite solves from another tab.

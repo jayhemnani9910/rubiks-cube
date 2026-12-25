@@ -7,11 +7,15 @@ import {
   EMPTY_SCRAMBLE,
 } from "./utils.js";
 import { getCubeConfig } from "./cubes.js";
-import { playStartSound, playStopSound } from "./sound.js";
+import { isScrambleReady, showWholeScramble } from "./scramble.js";
+import { keepScreenOn, letScreenSleep } from "./wake-lock.js";
+import { playInspectionCall, playStartSound, playStopSound } from "./sound.js";
 
 let timerRunning = false;
 let timerStart = 0;
 let elapsed = 0;
+// Of the solve on the clock
+let shownPenalty = "ok";
 let timerFrame = null;
 let lastDisplayUpdate = 0;
 const DISPLAY_INTERVAL = 33; // ~30fps throttle for timer text updates
@@ -20,6 +24,13 @@ let inspectionActive = false;
 let inspectionStart = 0;
 let inspectionFrame = null;
 let inspectionPenalty = "ok";
+const INSPECTION_CALLS = [8, 12];
+let lastCall = 0;
+
+// Two hands or a bouncing key right after a stop must not start the next solve
+const RESTART_DELAY = 500;
+let stoppedAt = -Infinity;
+let stoppedByTouch = false;
 
 let onSolveCallback = null;
 
@@ -28,12 +39,15 @@ let onSolveCallback = null;
 let solveContext = null;
 
 const readSolveContext = () => {
-  const scramble = document.getElementById("seq")?.textContent?.trim();
+  const sequence = document.getElementById("seq");
+  const scramble = sequence?.textContent?.trim();
+  const caseId = sequence?.dataset.caseId;
   const { cubeType, sessionId } = getState().settings;
   return {
     scramble: scramble && scramble !== EMPTY_SCRAMBLE ? scramble : "",
     cubeType,
     sessionId,
+    ...(caseId && { caseId }),
   };
 };
 
@@ -47,11 +61,13 @@ const updateTimerDisplay = () => {
     return;
   }
 
+  shownPenalty = "ok";
   const precision = getState().settings.precision;
   display.textContent = formatTime(elapsed, precision);
 };
 
 const updateTimerDisplayWithPenalty = (penalty) => {
+  shownPenalty = penalty;
   const display = timerDisplay();
   if (!display) {
     return;
@@ -78,8 +94,15 @@ const updateInspectionDisplay = () => {
     getCubeConfig(getState().settings.cubeType).inspectionSeconds ?? 15;
   const remaining = inspectionSeconds - elapsedSeconds;
 
+  // The calls a judge makes in competition
+  const call = INSPECTION_CALLS.findLast((seconds) => elapsedSeconds >= seconds) ?? 0;
+  if (call > lastCall && remaining >= 0) {
+    lastCall = call;
+    playInspectionCall();
+  }
+
   if (remaining >= 0) {
-    display.textContent = `Inspection ${remaining.toFixed(1)}s`;
+    display.textContent = `Inspection ${remaining.toFixed(1)}s${call ? ` (${call} seconds!)` : ""}`;
     display.classList.remove("inspection-over");
   } else if (elapsedSeconds < inspectionSeconds + 2) {
     display.textContent = `+2 (${Math.abs(remaining).toFixed(1)}s)`;
@@ -116,6 +139,7 @@ const stopInspection = () => {
   inspectionPenalty = inspectionPenaltyFor(elapsedSeconds, inspectionSeconds);
 
   inspectionActive = false;
+  document.body.classList.remove("inspecting");
   if (inspectionFrame) {
     cancelAnimationFrame(inspectionFrame);
   }
@@ -135,28 +159,19 @@ export const startTimer = () => {
   lastDisplayUpdate = 0;
   timerFrame = requestAnimationFrame(animateTimer);
   document.body.classList.add("timing");
+  keepScreenOn();
   playStartSound();
 };
 
-export const stopTimer = () => {
-  elapsed = performance.now() - timerStart;
-  timerRunning = false;
-  document.body.classList.remove("timing");
-  if (timerFrame) {
-    cancelAnimationFrame(timerFrame);
-  }
-  updateTimerDisplayWithPenalty(inspectionPenalty);
-  playStopSound();
-
-  const solveTime = Math.round(elapsed);
+// Saves a solve and shows whether it is a personal best
+const recordSolve = (timeMs, penalty, context) => {
   const solve = {
     id: createId(),
-    timeMs: solveTime,
-    penalty: inspectionPenalty,
-    ...solveContext,
+    timeMs,
+    penalty,
+    ...context,
     createdAt: new Date().toISOString(),
   };
-  solveContext = null;
 
   // Its session was deleted mid-solve: file it under the one now selected
   const { sessions, settings } = getState();
@@ -168,10 +183,10 @@ export const stopTimer = () => {
   const existingSolves = getState().solves.filter(
     (s) => (s.cubeType ?? "3x3") === solve.cubeType && s.sessionId === solve.sessionId
   );
-  const existingTimes = existingSolves
+  const currentBest = existingSolves
     .map((s) => applyPenalty(s))
-    .filter((v) => v !== null);
-  const currentBest = existingTimes.length ? Math.min(...existingTimes) : Infinity;
+    .filter((v) => v !== null)
+    .reduce((best, value) => Math.min(best, value), Infinity);
   const solveAdjusted = applyPenalty(solve);
 
   addSolve(solve);
@@ -191,15 +206,40 @@ export const stopTimer = () => {
   if (typeof onSolveCallback === "function") {
     onSolveCallback(solve);
   }
+};
+
+export const stopTimer = () => {
+  stoppedAt = performance.now();
+  elapsed = stoppedAt - timerStart;
+  timerRunning = false;
+  letScreenSleep();
+  document.body.classList.remove("timing");
+  if (timerFrame) {
+    cancelAnimationFrame(timerFrame);
+  }
+  updateTimerDisplayWithPenalty(inspectionPenalty);
+  playStopSound();
+
+  const context = solveContext;
+  solveContext = null;
+  recordSolve(Math.round(elapsed), inspectionPenalty, context);
 
   inspectionPenalty = "ok";
+};
+
+// A time from another timer, typed in, for the scramble on screen
+export const addTypedSolve = ({ timeMs, penalty }) => {
+  elapsed = timeMs;
+  updateTimerDisplayWithPenalty(penalty);
+  recordSolve(timeMs, penalty, readSolveContext());
 };
 
 export const resetTimer = () => {
   timerRunning = false;
   elapsed = 0;
   inspectionPenalty = "ok";
-  document.body.classList.remove("timing");
+  letScreenSleep();
+  document.body.classList.remove("timing", "inspecting");
 
   if (timerFrame) {
     cancelAnimationFrame(timerFrame);
@@ -217,19 +257,34 @@ export const resetTimer = () => {
   }
 };
 
-export const toggleTimer = () => {
+// `at` is the time of the event, as a busy page can hear of it late
+export const toggleTimer = (at) => {
   if (timerRunning) {
     stopTimer();
     return;
   }
 
-  const { inspectionEnabled } = getState().settings;
+  const { inspectionEnabled, entryMode } = getState().settings;
+  // Times are typed in, so nothing should start the clock
+  if (entryMode === "typing") {
+    return;
+  }
+  if (hasJustStopped(at)) {
+    return;
+  }
+  if (!isScrambleReady()) {
+    return;
+  }
+  showWholeScramble();
   if (inspectionEnabled) {
     if (!inspectionActive) {
       elapsed = 0;
       inspectionActive = true;
       inspectionPenalty = "ok";
       inspectionStart = performance.now();
+      lastCall = 0;
+      document.body.classList.add("inspecting");
+      keepScreenOn();
       const display = inspectionDisplay();
       if (display) {
         display.classList.remove("hide");
@@ -247,6 +302,10 @@ export const toggleTimer = () => {
   startTimer();
 };
 
+// The other hand often lands a moment after the one that stopped the clock. `at` is when
+// it did: a busy page can hear of it much later.
+export const hasJustStopped = (at = performance.now()) => at - stoppedAt < RESTART_DELAY;
+
 export const isTimerActive = () => timerRunning || inspectionActive;
 
 export const isTimerRunning = () => timerRunning;
@@ -255,11 +314,21 @@ export const setInspectionEnabled = (enabled) => {
   updateSettings({ inspectionEnabled: enabled });
   if (!enabled && inspectionActive) {
     stopInspection();
+    letScreenSleep();
   }
 };
 
+// Puts a saved solve back on the clock, for example after its penalty changed
+export const showSolve = ({ timeMs, penalty }) => {
+  if (isTimerActive()) {
+    return;
+  }
+  elapsed = timeMs;
+  updateTimerDisplayWithPenalty(penalty);
+};
+
 export const refreshTimer = () => {
-  updateTimerDisplay();
+  updateTimerDisplayWithPenalty(shownPenalty);
 };
 
 export const initTimer = ({ onSolve } = {}) => {
@@ -267,5 +336,41 @@ export const initTimer = ({ onSolve } = {}) => {
   updateTimerDisplay();
 
   // Touch devices have no Space key, so tapping the timer toggles it
-  timerArea()?.addEventListener("pointerdown", toggleTimer);
+  timerArea()?.addEventListener("pointerdown", (event) => {
+    // Two thumbs landing together are one touch
+    if (event.isPrimary) {
+      toggleTimer(event.timeStamp);
+    }
+  });
+
+  // While timing, a touch anywhere stops the clock and does nothing else
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (timerRunning && event.pointerType !== "mouse") {
+        event.stopPropagation();
+        // The second finger of the touch that started the clock does not stop it
+        if (event.isPrimary) {
+          stoppedByTouch = true;
+          stopTimer();
+        }
+      } else {
+        stoppedByTouch = false;
+      }
+    },
+    true
+  );
+  document.addEventListener(
+    "click",
+    (event) => {
+      // Only the click that belongs to that touch; one from the keyboard has no detail
+      const secondThumb = hasJustStopped(event.timeStamp) && event.pointerType !== "mouse";
+      if ((stoppedByTouch || secondThumb) && event.detail) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      stoppedByTouch = false;
+    },
+    true
+  );
 };

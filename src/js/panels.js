@@ -15,13 +15,40 @@ export const isAnyPanelOpen = () =>
   panels().some((p) => !p.classList.contains("hide"));
 
 const dialogs = () =>
-  [document.getElementById("onboarding"), document.getElementById("tutorial-modal")].filter(Boolean);
+  ["onboarding", "tutorial-modal", "shortcuts-modal", "average-modal"]
+    .map((id) => document.getElementById(id))
+    .filter(Boolean);
 
 // A panel, the onboarding or the tutorial is covering the timer
 export const isOverlayOpen = () =>
   isAnyPanelOpen() || dialogs().some((d) => !d.classList.contains("hide"));
 
+// The panels only draw what can be seen, so tell them when that changes
+const VIEW_EVENT = "panel-view-changed";
+const viewChanged = () => document.dispatchEvent(new Event(VIEW_EVENT));
+
+export const onPanelView = (callback) => document.addEventListener(VIEW_EVENT, callback);
+
+// The page behind an open panel must not take the Tab key or be read out
+const setPageInert = (inert) => {
+  document.querySelectorAll(".header, .hero").forEach((element) => {
+    element.inert = inert;
+  });
+};
+
+// Where the keyboard was before a panel opened; null when it was opened with a pointer
+let focusBeforePanel = null;
+
 const closeAllPanels = () => {
+  if (isAnyPanelOpen()) {
+    setPageInert(false);
+    // After a click, Space belongs to the timer again
+    if (focusBeforePanel) {
+      focusBeforePanel.focus();
+    } else {
+      document.activeElement?.blur();
+    }
+  }
   panels().forEach((panel) => panel.classList.add("hide"));
   const o = overlay();
   if (o) {
@@ -34,11 +61,16 @@ const openPanel = (panel) => {
     return;
   }
   closeAllPanels();
+  const { activeElement } = document;
+  focusBeforePanel = activeElement?.matches(":focus-visible") ? activeElement : null;
   panel.classList.remove("hide");
+  setPageInert(true);
+  panel.focus();
   const o = overlay();
   if (o) {
     o.classList.remove("hide");
   }
+  viewChanged();
 };
 
 const togglePanel = (panel) => {
@@ -53,6 +85,33 @@ const togglePanel = (panel) => {
   }
 };
 
+const shortcutsModal = () => document.getElementById("shortcuts-modal");
+let focusBeforeShortcuts = null;
+
+export const openShortcuts = () => {
+  focusBeforeShortcuts = document.activeElement;
+  closeAllPanels();
+  shortcutsModal()?.classList.remove("hide");
+  document.getElementById("shortcuts-close")?.focus();
+};
+
+const closeShortcuts = () => {
+  shortcutsModal()?.classList.add("hide");
+  // Falls through to the page when the button that opened it is now hidden
+  focusBeforeShortcuts?.focus();
+};
+
+const initShortcuts = () => {
+  document.getElementById("menu-keyboard")?.addEventListener("click", openShortcuts);
+  document.getElementById("shortcuts-open")?.addEventListener("click", openShortcuts);
+  document.getElementById("shortcuts-close")?.addEventListener("click", closeShortcuts);
+  shortcutsModal()?.addEventListener("click", (event) => {
+    if (event.target === shortcutsModal()) {
+      closeShortcuts();
+    }
+  });
+};
+
 const initTabs = () => {
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -65,6 +124,7 @@ const initTabs = () => {
       // Update tab buttons
       panel.querySelectorAll(".tab-btn").forEach((b) => {
         b.classList.toggle("active", b === btn);
+        b.setAttribute("aria-selected", String(b === btn));
       });
 
       // Update tab content
@@ -73,11 +133,14 @@ const initTabs = () => {
         content.classList.toggle("active", isTarget);
         content.classList.toggle("hide", !isTarget);
       });
+      viewChanged();
     });
   });
 };
 
 export const initPanels = () => {
+  // Also opened by tutorial.js; the panel must not hide the demo
+  document.getElementById("tutorial-open")?.addEventListener("click", closeAllPanels);
   // Settings toggle
   const settingsToggle = document.getElementById("settings-toggle");
   if (settingsToggle) {
@@ -90,10 +153,9 @@ export const initPanels = () => {
     statsToggle.addEventListener("click", () => togglePanel(statsPanel()));
   }
 
-  const statsMore = document.getElementById("stats-more");
-  if (statsMore) {
-    statsMore.addEventListener("click", () => togglePanel(statsPanel()));
-  }
+  document
+    .getElementById("stats-bar")
+    ?.addEventListener("click", () => togglePanel(statsPanel()));
 
   // Menu toggle (mobile)
   const menuToggle = document.getElementById("menu-toggle");
@@ -124,6 +186,10 @@ export const initPanels = () => {
   // Escape key to close panels
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      if (!shortcutsModal()?.classList.contains("hide")) {
+        closeShortcuts();
+        return;
+      }
       const anyOpen = panels().some((p) => !p.classList.contains("hide"));
       if (anyOpen) {
         closeAllPanels();
@@ -131,6 +197,8 @@ export const initPanels = () => {
       }
     }
   });
+
+  initShortcuts();
 
   // Initialize tabs
   initTabs();

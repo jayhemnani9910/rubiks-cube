@@ -1,3 +1,6 @@
+// False while the element, or anything around it, is hidden
+export const isShown = (element) => Boolean(element) && element.offsetParent !== null;
+
 export const formatTime = (milliseconds, precision = 3) => {
   const safePrecision = Number.isFinite(precision) ? precision : 3;
   // Round once to the shown precision so seconds never display as 60
@@ -17,8 +20,52 @@ export const formatTime = (milliseconds, precision = 3) => {
   return paddedSeconds;
 };
 
+// Reads a typed time: 12.34, .85, 1:02.50, 1234 (12.34), 12.34+ (a +2 already counted in),
+// DNF or DNF(12.34). Returns { timeMs, penalty }, or null when it is not a time.
+export const parseTypedTime = (text) => {
+  const typed = text.trim().toLowerCase().replace(",", ".").replace(/^(dnf\()?\./, "$10.");
+  if (typed === "dnf") {
+    return { timeMs: 0, penalty: "dnf" };
+  }
+  const match = /^(dnf\()?(?:(\d{1,3}):)?(\d+)(?:\.(\d{1,3}))?(\+)?(\))?$/.exec(typed);
+  if (!match) {
+    return null;
+  }
+  const [, dnf, minutes, whole, fraction, plus, close] = match;
+  if (Boolean(dnf) !== Boolean(close) || (dnf && plus)) {
+    return null;
+  }
+
+  let timeMs;
+  if (minutes === undefined && fraction === undefined && whole.length > 2) {
+    // Digits only: the last two are hundredths, the two before them seconds
+    const seconds = Number(whole.slice(-4, -2));
+    if (seconds > 59 || whole.length > 7) {
+      return null;
+    }
+    timeMs = Number(whole.slice(0, -4)) * 60000 + seconds * 1000 + Number(whole.slice(-2)) * 10;
+  } else {
+    if (minutes !== undefined && (whole.length > 2 || Number(whole) > 59)) {
+      return null;
+    }
+    timeMs =
+      Number(minutes ?? 0) * 60000 +
+      Number(whole) * 1000 +
+      Number((fraction ?? "").padEnd(3, "0"));
+  }
+  if (plus) {
+    timeMs -= 2000;
+  }
+  // Hundreds of pasted digits are not a time either
+  if (timeMs <= 0 || !Number.isSafeInteger(timeMs)) {
+    return null;
+  }
+  return { timeMs, penalty: dnf ? "dnf" : plus ? "plus2" : "ok" };
+};
+
+// Not crypto.randomUUID(), which is missing on a page opened over plain http
 export const createId = () =>
-  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  Array.from(crypto.getRandomValues(new Uint32Array(4)), (part) => part.toString(36)).join("-");
 
 export const EMPTY_SCRAMBLE = "\u00A0";
 
@@ -88,6 +135,12 @@ export const computeAverage = (values) => {
   return total / values.length;
 };
 
+// How many of the best and of the worst times an average leaves out: 5%, so 1 for
+// Ao5 and Ao12, 5 for Ao100. A mean of 3 counts them all.
+const trimOf = (count) => (count === 3 ? 0 : Math.ceil(count * 0.05));
+
+export const averageName = (count) => (count === 3 ? "Mo3" : `Ao${count}`);
+
 export const computeAverageOf = (solves, count) => {
   if (solves.length < count) {
     return null;
@@ -96,8 +149,7 @@ export const computeAverageOf = (solves, count) => {
   const recent = solves.slice(0, count);
   const numeric = recent.map((solve) => applyPenalty(solve));
   const dnfCount = numeric.filter((value) => value === null).length;
-  // Trim 5% from each end: 1 for ao5/ao12, 5 for ao100
-  const trim = Math.ceil(count * 0.05);
+  const trim = trimOf(count);
 
   if (dnfCount > trim) {
     return "DNF";
@@ -105,12 +157,122 @@ export const computeAverageOf = (solves, count) => {
 
   const sortable = numeric.map((value) => (value === null ? Infinity : value));
   sortable.sort((a, b) => a - b);
-  const trimmed = sortable.slice(trim, -trim);
+  const trimmed = sortable.slice(trim, count - trim);
   if (!trimmed.length || trimmed.some((value) => !Number.isFinite(value))) {
     return "DNF";
   }
 
   return computeAverage(trimmed);
+};
+
+// Average of `count` ending at every solve: result[i] covers solves[i] and the
+// count - 1 before it. Same rules as computeAverageOf, without sorting each time.
+export const rollingAverages = (solves, count) => {
+  const values = solves.map((solve) => applyPenalty(solve) ?? Infinity);
+  const result = new Array(solves.length).fill(null);
+  const trim = trimOf(count);
+  const sorted = [];
+
+  // Where `value` is, or belongs, in the sorted window
+  const position = (value) => {
+    let low = 0;
+    let high = sorted.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (sorted[middle] < value) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    return low;
+  };
+
+  for (let i = solves.length - 1; i >= 0; i -= 1) {
+    if (sorted.length === count) {
+      sorted.splice(position(values[i + count]), 1);
+    }
+    sorted.splice(position(values[i]), 0, values[i]);
+    if (sorted.length === count) {
+      let total = 0;
+      for (let k = trim; k < count - trim; k += 1) {
+        total += sorted[k];
+      }
+      result[i] = Number.isFinite(total) ? total / (count - 2 * trim) : "DNF";
+    }
+  }
+  return result;
+};
+
+// The lowest average of `count` and where it starts in the list, or null
+export const bestAverageOf = (solves, count) =>
+  rollingAverages(solves, count).reduce(
+    (best, value, index) =>
+      typeof value === "number" && (best === null || value < best.value) ? { value, index } : best,
+    null
+  );
+
+export const standardDeviation = (values) => {
+  if (values.length < 2) {
+    return null;
+  }
+  const mean = computeAverage(values);
+  const squares = values.reduce((sum, value) => sum + (value - mean) ** 2, 0);
+  return Math.sqrt(squares / (values.length - 1));
+};
+
+// The time as cubers write it: 12.34, 14.34+ or DNF(12.34)
+export const formatSolve = (solve, precision) => {
+  const time = formatTime(solve.timeMs, precision);
+  if (solve.penalty === "dnf") {
+    return solve.timeMs ? `DNF(${time})` : "DNF";
+  }
+  return solve.penalty === "plus2" ? `${formatTime(solve.timeMs + 2000, precision)}+` : time;
+};
+
+// An average written out to share, first solve first, dropped times in brackets.
+// `solves` holds just the solves of this average, newest first.
+export const describeAverage = (solves, precision) => {
+  const count = solves.length;
+  const average = computeAverageOf(solves, count);
+  const trim = trimOf(count);
+  const byTime = solves
+    .map((solve, index) => ({ index, value: applyPenalty(solve) ?? Infinity }))
+    .sort((a, b) => (a.value === b.value ? 0 : a.value - b.value));
+  const dropped = new Set(
+    [...byTime.slice(0, trim), ...byTime.slice(count - trim)].map(({ index }) => index)
+  );
+  const lines = solves
+    .map((solve, index) => {
+      const time = formatSolve(solve, precision);
+      return { time: dropped.has(index) ? `(${time})` : time, scramble: solve.scramble ?? "" };
+    })
+    .reverse();
+  const value = average === "DNF" ? "DNF" : formatTime(average, precision);
+  return { title: `${averageName(count)}: ${value}`, lines };
+};
+
+const BIN_SIZES = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600];
+
+// Counts solves per time bin. Seconds in, bins on round numbers out.
+export const buildHistogram = (seconds) => {
+  if (!seconds.length) {
+    return { size: 1, bins: [] };
+  }
+  const min = seconds.reduce((a, b) => Math.min(a, b));
+  const max = seconds.reduce((a, b) => Math.max(a, b));
+  const size = BIN_SIZES.find((step) => (max - min) / step <= 11) ?? Math.ceil((max - min) / 11);
+  // Whole bin numbers, so 0.1 steps do not drift
+  const first = Math.floor(min / size + 1e-9);
+  const last = Math.floor(max / size + 1e-9);
+  const bins = Array.from({ length: last - first + 1 }, (_, i) => ({
+    start: Number(((first + i) * size).toFixed(1)),
+    count: 0,
+  }));
+  seconds.forEach((value) => {
+    bins[Math.floor(value / size + 1e-9) - first].count += 1;
+  });
+  return { size, bins };
 };
 
 // WCA inspection: over the limit is +2, more than 2 seconds over is DNF

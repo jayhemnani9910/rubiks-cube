@@ -49,6 +49,19 @@ export const CUBE_CONFIG = {
     inspectionSeconds: 15,
     moves: [...BASE_MOVES, ...WIDE_MOVES, ...TRIPLE_WIDE_MOVES],
   },
+  // Last-layer training on a 3x3; kept apart so its times never mix with full solves
+  PLL: {
+    label: "3x3 PLL",
+    scrambleLength: 20,
+    inspectionSeconds: 15,
+    moves: BASE_MOVES,
+  },
+  OLL: {
+    label: "3x3 OLL",
+    scrambleLength: 20,
+    inspectionSeconds: 15,
+    moves: BASE_MOVES,
+  },
 };
 
 export const CUBE_TYPES = Object.keys(CUBE_CONFIG).map((id) => ({
@@ -87,4 +100,25 @@ export const buildScramble = (cubeType) => {
   }
 
   return sequence;
+};
+
+// Reads a typed or pasted scramble. Returns its moves, or null when any of them is
+// not a turn this cube can make.
+export const parseScramble = (text, cubeType) => {
+  const size = Number.parseInt(cubeType, 10) || 3;
+  const tokens = text.replace(/[\u2018\u2019\u2032`]/g, "'").trim().split(/\s+/).filter(Boolean);
+  const moves = tokens.map((token) => {
+    const match = /^(\d)?([RLUDFB])(w)?(2'|2|')?$/.exec(token);
+    if (!match) {
+      return null;
+    }
+    const [, count, face, wide, turn = ""] = match;
+    const layers = wide ? Number(count ?? 2) : 1;
+    // A number only goes with a wide move, and a turn never takes the whole cube along
+    if ((count && !wide) || layers < 1 || layers >= size) {
+      return null;
+    }
+    return `${count ?? ""}${face}${wide ?? ""}${turn === "2'" ? "2" : turn}`;
+  });
+  return moves.length && !moves.includes(null) ? moves : null;
 };

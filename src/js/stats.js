@@ -1,5 +1,20 @@
 import { getState, getActiveSolves } from "./storage.js";
-import { formatTime, applyPenalty, computeAverage, computeAverageOf } from "./utils.js";
+import {
+  formatTime,
+  applyPenalty,
+  averageName,
+  bestAverageOf,
+  computeAverage,
+  computeAverageOf,
+  isShown,
+  standardDeviation,
+} from "./utils.js";
+import { renderLastSolve } from "./last-solve.js";
+import { renderTrainer } from "./trainer/trainer.js";
+import { practiceByDay } from "./practice.js";
+import { openAverage } from "./average-view.js";
+
+const AVERAGES = [3, 5, 12, 50, 100, 1000];
 
 const statValue = (id) => document.getElementById(id);
 const pbList = () => document.getElementById("pb-list");
@@ -90,42 +105,124 @@ const renderPbHistory = (solves, precision) => {
     });
 };
 
-export const renderStats = () => {
-  const { settings } = getState();
-  const filteredSolves = getActiveSolves();
+const averageCell = (id, text, solves) => {
+  const cell = document.createElement("td");
+  if (!solves) {
+    cell.id = id;
+    cell.textContent = text;
+    return cell;
+  }
+  const button = document.createElement("button");
+  button.type = "button";
+  button.id = id;
+  button.className = "average-button";
+  button.textContent = text;
+  button.title = "Show these solves";
+  button.addEventListener("click", () => openAverage(solves));
+  cell.append(button);
+  return cell;
+};
 
-  const times = filteredSolves
-    .map((solve) => applyPenalty(solve))
-    .filter((value) => value !== null);
+const renderAverages = (solves, precision) => {
+  const body = document.getElementById("average-rows");
+  if (!body) {
+    return;
+  }
+  body.replaceChildren(
+    ...AVERAGES.map((count) => {
+      const now = computeAverageOf(solves, count);
+      const best = bestAverageOf(solves, count);
+      const row = document.createElement("tr");
+      const name = document.createElement("th");
+      name.scope = "row";
+      name.textContent = averageName(count);
+      row.append(
+        name,
+        averageCell(
+          `stat-ao${count}-full`,
+          formatStat(now, precision),
+          now === null ? null : solves.slice(0, count)
+        ),
+        averageCell(
+          `stat-ao${count}-best`,
+          formatStat(best?.value, precision),
+          best && solves.slice(best.index, best.index + count)
+        )
+      );
+      return row;
+    })
+  );
+};
 
-  const best = times.length ? Math.min(...times) : null;
-  const worst = times.length ? Math.max(...times) : null;
-  const mean = computeAverage(times);
-  const ao5 = computeAverageOf(filteredSolves, 5);
-  const ao12 = computeAverageOf(filteredSolves, 12);
-  const ao100 = computeAverageOf(filteredSolves, 100);
+const SHOWN_DAYS = 14;
 
-  const precision = settings.precision;
-  const values = {
-    // Compact stats bar
-    "stat-best": formatStat(best, precision),
-    "stat-ao5": formatStat(ao5, precision),
-    "stat-ao12": formatStat(ao12, precision),
-    // Full stats panel
-    "stat-best-full": formatStat(best, precision),
-    "stat-worst": formatStat(worst, precision),
-    "stat-mean": formatStat(mean, precision),
-    "stat-ao5-full": formatStat(ao5, precision),
-    "stat-ao12-full": formatStat(ao12, precision),
-    "stat-ao100": formatStat(ao100, precision),
-  };
+const renderDays = (solves, precision) => {
+  const days = practiceByDay(solves).slice(0, SHOWN_DAYS);
+  document.getElementById("day-empty")?.classList.toggle("hide", days.length > 0);
+  document.getElementById("day-table")?.classList.toggle("hide", !days.length);
+  document.getElementById("day-rows")?.replaceChildren(
+    ...days.map(({ date, count, mean, best, spentMs }) => {
+      const row = document.createElement("tr");
+      const name = document.createElement("th");
+      name.scope = "row";
+      name.textContent = formatDate(date);
+      const cells = [
+        count.toLocaleString(),
+        formatStat(mean, precision),
+        formatStat(best, precision),
+        (spentMs / 60000).toFixed(1),
+      ].map((text) => {
+        const cell = document.createElement("td");
+        cell.textContent = text;
+        return cell;
+      });
+      row.append(name, ...cells);
+      return row;
+    })
+  );
+};
 
-  Object.entries(values).forEach(([id, value]) => {
+const setTexts = (texts) =>
+  Object.entries(texts).forEach(([id, text]) => {
     const element = statValue(id);
     if (element) {
-      element.textContent = value;
+      element.textContent = text;
     }
   });
 
-  renderPbHistory(filteredSolves, precision);
+export const renderStats = () => {
+  const { precision } = getState().settings;
+  const solves = getActiveSolves();
+  const times = solves.map((solve) => applyPenalty(solve)).filter((value) => value !== null);
+  const best = times.length ? times.reduce((a, b) => Math.min(a, b)) : null;
+
+  // Compact stats bar
+  setTexts({
+    "stat-best": formatStat(best, precision),
+    "stat-ao5": formatStat(computeAverageOf(solves, 5), precision),
+    "stat-ao12": formatStat(computeAverageOf(solves, 12), precision),
+  });
+
+  renderLastSolve();
+  renderTrainer();
+
+  if (!isShown(document.getElementById("tab-stats"))) {
+    return;
+  }
+
+  // Full stats panel
+  const worst = times.length ? times.reduce((a, b) => Math.max(a, b)) : null;
+  const dnfs = solves.length - times.length;
+  setTexts({
+    "stat-best-full": formatStat(best, precision),
+    "stat-worst": formatStat(worst, precision),
+    "stat-mean": formatStat(computeAverage(times), precision),
+    "stat-deviation": formatStat(standardDeviation(times), precision),
+    "stat-count": `${solves.length.toLocaleString()} solve${solves.length === 1 ? "" : "s"}${
+      dnfs ? `, ${dnfs.toLocaleString()} DNF` : ""
+    }`,
+  });
+  renderAverages(solves, precision);
+  renderDays(solves, precision);
+  renderPbHistory(solves, precision);
 };

@@ -55,13 +55,14 @@ body::after {
 }
 
 a {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   text-decoration: none;
 }
 
 /* ===== Header — Floating Glass Bar ===== */
 .header {
   height: var(--header-height);
+  flex-shrink: 0;
   padding: 0 var(--space-5);
   display: flex;
   align-items: center;
@@ -98,6 +99,7 @@ a {
 .header-btn {
   width: 40px;
   height: 40px;
+  padding: 0;
   display: grid;
   place-items: center;
   background: transparent;
@@ -161,16 +163,45 @@ a {
 
 /* ===== Hero Area ===== */
 .hero {
-  flex: 1;
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: var(--space-5);
   gap: var(--space-5);
-  min-height: 0;
   position: relative;
   z-index: 1;
+}
+
+@media (max-height: 740px) {
+  .hero {
+    padding: var(--space-3) var(--space-4);
+    gap: var(--space-3);
+  }
+}
+
+/* A phone on its side: cube on the left, the rest next to it */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hero {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    justify-items: center;
+    column-gap: var(--space-6);
+  }
+
+  .cube-area {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    align-self: center;
+  }
+
+  .scramble-bar,
+  .timer-area,
+  .last-solve,
+  .stats-bar { grid-column: 2; }
+
 }
 
 /* ===== Scramble Bar ===== */
@@ -187,6 +218,7 @@ a {
   flex-shrink: 0;
   width: 38px;
   height: 38px;
+  padding: 0;
   display: grid;
   place-items: center;
   background: var(--glass-bg);
@@ -200,7 +232,7 @@ a {
 }
 
 .scramble-btn:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   border-color: var(--color-accent-dim);
   box-shadow: var(--glow-amber-sm), var(--shadow-inset);
   transform: rotate(180deg);
@@ -209,6 +241,9 @@ a {
 .scramble-btn:active {
   transform: rotate(180deg) scale(0.92);
 }
+
+/* Only the reload icon spins */
+.scramble-edit:hover { transform: none; }
 
 .scramble-text {
   font-family: var(--font-mono);
@@ -222,15 +257,33 @@ a {
   flex: 1;
 }
 
+.scramble-move { cursor: pointer; }
+.scramble-move:hover { color: var(--color-accent-text); }
+.scramble-ahead { opacity: 0.35; }
+
+.scramble-failed::after {
+  content: "No scramble. Press G or the button to try again.";
+  color: var(--color-text-secondary);
+}
+
+.scramble-loading::after {
+  content: "Making a scramble…";
+  color: var(--color-text-tertiary);
+}
+
 /* ===== Cube Area — Ember Halo ===== */
 .cube-area {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: clamp(220px, 40vw, 320px);
-  height: clamp(220px, 40vw, 320px);
+  width: clamp(200px, min(80vw, 40vh), 400px);
+  aspect-ratio: 1;
   position: relative;
   transition: opacity var(--duration-slow) var(--ease-out);
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .cube-area { width: min(40vw, 75vh); }
 }
 
 /* Warm ambient ring behind the cube */
@@ -250,12 +303,17 @@ a {
 }
 
 .three-cube-container {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  background: transparent;
-  position: relative;
+  /* Out of the flow, so an old canvas size cannot stretch the box */
+  position: absolute;
+  inset: 0;
   z-index: 1;
+  cursor: grab;
+  /* Dragging turns the cube instead of scrolling the page */
+  touch-action: none;
+}
+
+.three-cube-container[data-dragging] {
+  cursor: grabbing;
 }
 
 .three-cube-container canvas {
@@ -271,6 +329,7 @@ a {
   align-items: center;
   gap: var(--space-2);
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
   touch-action: manipulation;
 }
@@ -279,12 +338,16 @@ a {
   font-family: var(--font-display);
   font-size: clamp(4rem, 18vw, 7rem);
   font-weight: 800;
-  letter-spacing: -0.03em;
+  letter-spacing: 0.03em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--color-text);
   text-shadow: var(--glow-amber-text);
   transition: color var(--duration-slow), text-shadow var(--duration-slow);
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .timer-display { font-size: 4rem; }
 }
 
 .timer-hint {
@@ -305,8 +368,102 @@ a {
 }
 
 .inspection-display.inspection-over {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   text-shadow: var(--glow-amber-md);
+}
+
+/* ===== Trainer ===== */
+.case-note {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.case-note:not(.hide) ~ .timer-hint { display: none; }
+
+.timing .case-note,
+.inspecting .case-note { visibility: hidden; }
+
+.case-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.case-tools span { margin-right: auto; }
+
+.case-table label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.case-picture {
+  width: 44px;
+  height: 44px;
+  stroke: #111;
+  stroke-width: 0.06;
+}
+
+/* ===== Last Solve ===== */
+.last-solve {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* Keeps its place, so nothing jumps when it shows up */
+.last-solve-empty,
+.timing .last-solve,
+.inspecting .last-solve {
+  visibility: hidden;
+}
+
+.last-solve button { min-height: 40px; }
+
+.last-solve button[aria-pressed="true"] {
+  color: var(--color-accent-text);
+  border-color: var(--color-accent);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ===== Typed Times ===== */
+.typing-times .timer-hint { display: none; }
+.typing-times .timer-area { cursor: default; }
+
+.typed-entry {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.typed-time {
+  /* Undoes the timer around it, so a time can be selected and pasted */
+  -webkit-user-select: text;
+  user-select: text;
+  width: 11rem;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  padding: 0.5rem 0.75rem;
+  /* 16px or more, or iOS zooms the page on focus */
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  text-align: center;
+}
+
+.typed-preview {
+  flex-basis: 100%;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
 }
 
 /* ===== Timer Feedback States ===== */
@@ -314,12 +471,12 @@ body.timing .scramble-bar,
 body.timing .cube-area {
   opacity: 0.2;
   transform: scale(0.98);
-  transition: all var(--duration-normal) var(--ease-out);
+  transition: opacity var(--duration-normal) var(--ease-out), transform var(--duration-normal) var(--ease-out);
 }
 
 body:not(.timing) .scramble-bar,
 body:not(.timing) .cube-area {
-  transition: all var(--duration-slow) var(--ease-out);
+  transition: opacity var(--duration-slow) var(--ease-out), transform var(--duration-slow) var(--ease-out);
 }
 
 body.timing .timer-display {
@@ -327,7 +484,7 @@ body.timing .timer-display {
 }
 
 .timer-flash {
-  color: var(--color-accent) !important;
+  color: var(--color-accent-text) !important;
   text-shadow: 0 0 60px rgba(245, 158, 11, 0.5), 0 0 120px rgba(245, 158, 11, 0.2) !important;
 }
 
@@ -400,22 +557,6 @@ body.timing .timer-display {
   color: var(--color-text);
 }
 
-.stat-more {
-  background: transparent;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-sm);
-  color: var(--color-text-secondary);
-  padding: var(--space-1) var(--space-3);
-  font-size: 0.75rem;
-  cursor: pointer;
-  transition: all var(--duration-fast);
-}
-
-.stat-more:hover {
-  background: var(--color-accent-subtle);
-  box-shadow: var(--glow-amber-sm);
-}
-
 /* ===== Slide Panels — Deep Glass ===== */
 .slide-panel {
   position: fixed;
@@ -467,6 +608,7 @@ body.timing .timer-display {
 .panel-close {
   width: 36px;
   height: 36px;
+  padding: 0;
   display: grid;
   place-items: center;
   background: transparent;
@@ -513,7 +655,7 @@ body.timing .timer-display {
 }
 
 .tab-btn.active {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   border-bottom-color: var(--color-accent);
   text-shadow: 0 0 12px var(--color-accent-glow);
 }
@@ -634,6 +776,15 @@ body.timing .timer-display {
 .io-actions { display: flex; gap: var(--space-2); }
 .io-actions button { flex: 1; }
 .btn-full { width: 100%; }
+.btn-full + .btn-full { margin-top: var(--space-2); }
+
+.setting-note {
+  margin-top: var(--space-2);
+  font-size: 0.75rem;
+  color: var(--color-text-tertiary);
+}
+
+.setting-warning { color: var(--color-accent-text); }
 
 /* ===== Stats Panel — Glass Cards ===== */
 .stats-grid-full {
@@ -679,6 +830,52 @@ body.timing .timer-display {
   color: var(--color-text);
 }
 
+.average-table {
+  width: 100%;
+  margin-bottom: var(--space-6);
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.average-table th,
+.average-table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--glass-border);
+  text-align: right;
+}
+
+.average-table th {
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.average-table th:first-child { text-align: left; }
+
+.average-button {
+  padding: 0.25rem 0.625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.average-card {
+  width: min(480px, 92vw);
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.average-list {
+  margin: var(--space-4) 0;
+  padding-left: 2rem;
+  overflow-y: auto;
+  text-align: left;
+}
+
+.average-list li {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--glass-border);
+}
+
 .section-title {
   font-family: var(--font-display);
   font-size: 0.6875rem;
@@ -715,7 +912,7 @@ body.timing .timer-display {
 .pb-time {
   font-family: var(--font-mono);
   font-weight: 600;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .pb-meta {
@@ -786,6 +983,13 @@ body.timing .timer-display {
   color: var(--color-text);
 }
 
+.solve-delete,
+.solve-cross,
+.solve-penalty { min-height: 28px; }
+
+.slide-panel:focus { outline: none; }
+
+.solve-cross,
 .solve-delete {
   background: transparent;
   border: 1px solid var(--glass-border);
@@ -811,12 +1015,23 @@ body.timing .timer-display {
   word-break: break-word;
 }
 
+.solve-cross { font-size: 0.6875rem; }
+
+.solve-crosses {
+  margin-top: var(--space-2);
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
 .btn-danger {
   width: 100%;
   margin-top: var(--space-4);
   background: transparent;
   border: 1px solid rgba(239, 68, 68, 0.3);
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   transition: all var(--duration-fast);
 }
 
@@ -860,9 +1075,13 @@ body.timing .timer-display {
   margin-bottom: var(--space-3);
 }
 
-.chart-card canvas {
+.chart-card-tall { height: 280px; }
+
+/* Chart.js sizes the canvas to this box */
+.chart-canvas {
   flex: 1;
-  width: 100%;
+  min-height: 0;
+  position: relative;
 }
 
 /* ===== Menu Panel ===== */
@@ -903,7 +1122,7 @@ body.timing .timer-display {
 }
 
 .menu-item:hover svg {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .menu-footer {
@@ -1030,6 +1249,39 @@ input:focus-visible {
   justify-content: center;
 }
 
+/* ===== Keyboard Shortcuts ===== */
+.shortcuts-card { width: min(440px, 90vw); }
+
+.shortcuts-list {
+  margin: var(--space-5) 0;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.shortcuts-list div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.shortcuts-list dt { white-space: nowrap; }
+.shortcuts-list dd { color: var(--color-text-secondary); text-align: right; }
+
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0.1em 0.45em;
+  border: 1px solid var(--glass-border-hover);
+  border-radius: var(--radius-sm);
+  background: var(--glass-bg);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
 /* ===== Tutorial Modal — Glass ===== */
 .tutorial-modal {
   position: fixed;
@@ -1121,7 +1373,7 @@ input:focus-visible {
 
 .tutorial-item.active {
   background: var(--color-accent-dim);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   border-color: rgba(245, 158, 11, 0.2);
 }
 
@@ -1173,7 +1425,7 @@ input:focus-visible {
 .tutorial-moves-text {
   font-family: var(--font-mono);
   font-weight: 600;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .tutorial-play { margin-left: auto; }
@@ -1185,6 +1437,29 @@ input:focus-visible {
   padding: var(--space-3) var(--space-5);
   border-top: 1px solid var(--glass-border);
   flex-shrink: 0;
+}
+
+/* While a demo plays only its moves stay, below the cube */
+.tutorial-watching {
+  background: none;
+  backdrop-filter: none;
+  place-items: end center;
+}
+
+.tutorial-watching .tutorial-card { width: auto; }
+.tutorial-watching .tutorial-body { display: block; }
+
+.tutorial-watching :is(
+  .tutorial-header,
+  .tutorial-sidebar,
+  .tutorial-footer,
+  .tutorial-step-title,
+  .tutorial-step-text
+) { display: none; }
+
+.tutorial-watching .tutorial-moves {
+  padding: 0;
+  border: none;
 }
 
 @media (max-width: 700px) {
@@ -1256,9 +1531,6 @@ input:focus-visible {
 
 /* ===== Legacy Compat (keep for JS) ===== */
 .cube, .plane-cube { display: none; }
-table, th, td { border: 1px solid var(--color-border); border-collapse: collapse; text-align: center; }
-table { width: 100%; font-size: 0.8125rem; display: none; }
-th, td { padding: 0.375rem; }
 
 .leaderboard-controls { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
 .leaderboard-list { list-style: none; display: flex; flex-direction: column; gap: 0.375rem; max-height: 220px; overflow-y: auto; }

@@ -1,0 +1,130 @@
+// Hands out random-state scrambles, always keeping the next one ready
+
+export const RANDOM_STATE_CUBES = new Set(["2x2", "3x3"]);
+
+let worker = null;
+let broken = false;
+const waiting = new Map(); // cubeType -> callbacks, oldest first
+const ready = new Map(); // cubeType -> the next scramble, as a promise
+
+// Setting up takes a second or two, on a slow phone several
+const WORKER_TIMEOUT = 20000;
+
+const giveUp = () => {
+  broken = true;
+  worker?.terminate();
+  waiting.forEach((queue) => queue.forEach(({ reject }) => reject(new Error("Scramble worker failed"))));
+  waiting.clear();
+  ready.clear();
+};
+
+const ask = (cubeType, caseId) =>
+  new Promise((resolve, reject) => {
+    if (broken) {
+      reject(new Error("The scramble worker is not available"));
+      return;
+    }
+    const queue = waiting.get(cubeType) ?? [];
+    const timer = setTimeout(giveUp, WORKER_TIMEOUT);
+    const settle = (done) => (value) => {
+      clearTimeout(timer);
+      done(value);
+    };
+    queue.push({ resolve: settle(resolve), reject: settle(reject) });
+    waiting.set(cubeType, queue);
+    worker.postMessage({ cubeType, caseId });
+  });
+
+const startWorker = () => {
+  try {
+    worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+  } catch {
+    broken = true;
+    return;
+  }
+  worker.addEventListener("message", ({ data }) => {
+    waiting.get(data.cubeType)?.shift()?.resolve(data.sequence);
+  });
+  worker.addEventListener("error", giveUp);
+};
+
+// The prepared scramble is also saved, so the next visit does not wait for the solver
+const SAVED_KEY = "rubiksCubeNextScrambles";
+
+const readSaved = () => {
+  try {
+    return JSON.parse(localStorage.getItem(SAVED_KEY)) ?? {};
+  } catch {
+    return {};
+  }
+};
+
+const writeSaved = (cubeType, sequence) => {
+  try {
+    localStorage.setItem(SAVED_KEY, JSON.stringify({ ...readSaved(), [cubeType]: sequence }));
+  } catch {
+    // Storage full or blocked: the next visit just waits for the solver
+  }
+};
+
+const isSequence = (sequence) =>
+  Array.isArray(sequence) &&
+  sequence.length > 0 &&
+  sequence.every((token) => /^[URFDLB][2']?$/.test(token));
+
+const prepare = (cubeType) => {
+  const next = ask(cubeType);
+  // A failure is dealt with by whoever asks for this scramble
+  next.then((sequence) => writeSaved(cubeType, sequence)).catch(() => {});
+  ready.set(cubeType, next);
+  return next;
+};
+
+const ensureWorker = () => {
+  if (!worker && !broken) {
+    startWorker();
+  }
+};
+
+// Starts on the first scramble before the page needs it
+export const warmUp = (cubeType) => {
+  if (!RANDOM_STATE_CUBES.has(cubeType)) {
+    return;
+  }
+  ensureWorker();
+  if (ready.has(cubeType)) {
+    return;
+  }
+  const saved = readSaved()[cubeType];
+  if (isSequence(saved)) {
+    ready.set(cubeType, Promise.resolve(saved));
+  } else {
+    prepare(cubeType);
+  }
+};
+
+// Rejects when the worker cannot run; the caller then uses random moves
+export const nextRandomState = async (cubeType) => {
+  warmUp(cubeType);
+  const next = ready.get(cubeType);
+  const sequence = await next;
+  // Used up, so make another. Of several requests while it was being made only the last
+  // one shows it, and one new scramble is enough.
+  if (ready.get(cubeType) === next) {
+    writeSaved(cubeType, null);
+    prepare(cubeType);
+  }
+  return sequence;
+};
+
+// A scramble that ends in one last-layer case
+export const nextCaseScramble = async (type, caseId) => {
+  ensureWorker();
+  try {
+    return await ask(type, caseId);
+  } catch {
+    // No worker: a short freeze is better than a scramble for another case
+    const { caseScramble } = await import("../trainer/case-scramble.js");
+    return caseScramble(type, caseId);
+  }
+};

@@ -4,6 +4,7 @@
  */
 
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 let scene, camera, renderer, cubeGroup;
 let pieces = [];
 let isAnimating = false;
@@ -19,21 +20,22 @@ let reusableMatrix2 = null;
 let sharedMaterials = null;
 // Shared geometry to avoid O(n³) allocations
 let sharedGeometry = null;
-let sharedEdgeGeometry = null;
 
 // Configuration
 const CONFIG = {
-  pieceSize: 0.88,       // Slightly smaller for more visible gaps
-  pieceGap: 0.12,        // Gap between pieces
-  cornerRadius: 0.06,    // Subtle rounded corners
+  pieceSize: 0.96,       // Slightly smaller than its cell, so the gaps show
+  cornerRadius: 0.11,    // Rounded like a real speedcube
   animationDuration: 180, // Crisp animations
-  baseCameraDistance: 5,
+  fieldOfView: 40,
 };
+
+// Top, front and right face in view, like holding the cube to read a scramble
+const DEFAULT_VIEW = { x: 0.5, y: -0.6 };
 
 // Face colors (saturated, classic Rubik's cube palette)
 const COLORS = {
   right: 0xdc2626,   // Red (classic)
-  left: 0xea580c,    // Orange (warm)
+  left: 0xff7a1a,    // Orange (light enough to tell from red)
   up: 0xfafafa,      // White (slightly off-white)
   down: 0xfbbf24,    // Yellow (golden)
   front: 0x16a34a,   // Green (rich)
@@ -54,48 +56,6 @@ const getFaceConfig = (size) => {
     f: { axis: 'z', layer: half, direction: -1 },
     b: { axis: 'z', layer: -half, direction: 1 },
   };
-};
-
-/**
- * Create a rounded box geometry for better visuals
- */
-const createRoundedBox = (size, radius, segments = 3) => {
-  const geometry = new THREE.BoxGeometry(size, size, size, segments, segments, segments);
-  const positions = geometry.attributes.position;
-  const vector = new THREE.Vector3();
-  const halfSize = size / 2;
-
-  for (let i = 0; i < positions.count; i++) {
-    vector.fromBufferAttribute(positions, i);
-
-    const x = Math.abs(vector.x);
-    const y = Math.abs(vector.y);
-    const z = Math.abs(vector.z);
-
-    // Round corners where all three coordinates are near the edge
-    if (x > halfSize - radius && y > halfSize - radius && z > halfSize - radius) {
-      const cornerX = Math.sign(vector.x) * (halfSize - radius);
-      const cornerY = Math.sign(vector.y) * (halfSize - radius);
-      const cornerZ = Math.sign(vector.z) * (halfSize - radius);
-
-      const dx = vector.x - cornerX;
-      const dy = vector.y - cornerY;
-      const dz = vector.z - cornerZ;
-      const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-
-      if (len > 0) {
-        const scale = radius / len;
-        positions.setXYZ(i,
-          cornerX + dx * scale,
-          cornerY + dy * scale,
-          cornerZ + dz * scale
-        );
-      }
-    }
-  }
-
-  geometry.computeVertexNormals();
-  return geometry;
 };
 
 /**
@@ -120,37 +80,31 @@ const getSharedMaterials = () => {
     front: createMaterial(COLORS.front, true),
     back: createMaterial(COLORS.back, true),
     inner: createMaterial(COLORS.inner, false),
-    edge: new THREE.LineBasicMaterial({
-      color: 0x111111,
-      linewidth: 1,
-      transparent: true,
-      opacity: 0.6,
-    }),
   };
 
   return sharedMaterials;
 };
 
-/**
- * Create a single cubie with colored faces and white edges
- */
 const getSharedGeometry = () => {
-  if (!sharedGeometry) {
-    sharedGeometry = createRoundedBox(CONFIG.pieceSize, CONFIG.cornerRadius);
-    sharedEdgeGeometry = new THREE.EdgesGeometry(sharedGeometry, 20);
-  }
-  return { geometry: sharedGeometry, edgeGeometry: sharedEdgeGeometry };
+  sharedGeometry ??= new RoundedBoxGeometry(
+    CONFIG.pieceSize,
+    CONFIG.pieceSize,
+    CONFIG.pieceSize,
+    3,
+    CONFIG.cornerRadius
+  );
+  return sharedGeometry;
 };
 
 const disposeSharedGeometry = () => {
   if (sharedGeometry) { sharedGeometry.dispose(); sharedGeometry = null; }
-  if (sharedEdgeGeometry) { sharedEdgeGeometry.dispose(); sharedEdgeGeometry = null; }
 };
 
+/**
+ * Create a single cubie with colored faces
+ */
 const createCubie = (x, y, z, size) => {
   const half = (size - 1) / 2;
-
-  const { geometry, edgeGeometry } = getSharedGeometry();
 
   const isRightFace = Math.abs(x - half) < 0.01;
   const isLeftFace = Math.abs(x + half) < 0.01;
@@ -170,22 +124,16 @@ const createCubie = (x, y, z, size) => {
     isBackFace ? mats.back : mats.inner,
   ];
 
-  const mesh = new THREE.Mesh(geometry, materials);
-  const edges = new THREE.LineSegments(edgeGeometry, mats.edge);
-
-  // Create a group to hold both mesh and edges
-  const cubieGroup = new THREE.Group();
-  cubieGroup.add(mesh);
-  cubieGroup.add(edges);
-  cubieGroup.position.set(x, y, z);
+  const cubie = new THREE.Mesh(getSharedGeometry(), materials);
+  cubie.position.set(x, y, z);
 
   // Store logical position for rotation tracking
-  cubieGroup.userData = {
+  cubie.userData = {
     cubePos: { x, y, z },
     originalPos: { x, y, z }
   };
 
-  return cubieGroup;
+  return cubie;
 };
 
 /**
@@ -236,8 +184,10 @@ const createCube = (size = 3) => {
 const updateCameraForSize = (size) => {
   if (!camera) return;
 
-  const distance = CONFIG.baseCameraDistance + (size - 3) * 1.2;
-  camera.position.set(distance * 0.8, distance * 0.8, distance);
+  // Far enough that no corner is cut off, whichever way the cube is turned
+  const radius = (size * Math.sqrt(3)) / 2;
+  const halfAngle = THREE.MathUtils.degToRad(CONFIG.fieldOfView / 2);
+  camera.position.set(0, 0, radius / Math.sin(halfAngle));
   camera.lookAt(0, 0, 0);
 };
 
@@ -395,6 +345,7 @@ const finishRotation = (rotationGroup, facePieces, config, clockwise) => {
  * Reset cube to solved state
  */
 const resetCube = () => {
+  cancelViewAnimation();
   if (cubeGroup) {
     scene.remove(cubeGroup);
   }
@@ -405,9 +356,18 @@ const resetCube = () => {
   needsRender = true;
   createCube(currentSize);
 
-  // Reset view angle
-  cubeGroup.rotation.x = 0.4;
-  cubeGroup.rotation.y = 0.6;
+  setView(DEFAULT_VIEW.x, DEFAULT_VIEW.y);
+};
+
+/**
+ * Show a solved cube with these moves done, seen from where it is seen now
+ */
+export const showMoves = (sequence) => {
+  if (!cubeGroup) return;
+  const { x, y } = cubeGroup.rotation;
+  resetCube();
+  setView(x, y);
+  applyScramble(sequence);
 };
 
 /**
@@ -418,22 +378,48 @@ export const rebuildCube = (newSize) => {
   resetCube();
 };
 
+const MAX_TILT = Math.PI / 2;
+
+/**
+ * Turn the whole cube: y spins it, x tilts it at most to straight above or below
+ */
+const setView = (x, y) => {
+  cubeGroup.rotation.x = THREE.MathUtils.clamp(x, -MAX_TILT, MAX_TILT);
+  cubeGroup.rotation.y = y;
+  needsRender = true;
+};
+
+const cancelViewAnimation = () => {
+  if (viewAnimationFrameId) {
+    cancelAnimationFrame(viewAnimationFrameId);
+    viewAnimationFrameId = null;
+  }
+};
+
+/**
+ * Turn the view by hand, right away
+ */
+export const dragCubeView = (deltaX, deltaY) => {
+  if (!cubeGroup) return;
+  cancelViewAnimation();
+  setView(cubeGroup.rotation.x + deltaX, cubeGroup.rotation.y + deltaY);
+};
+
 /**
  * Rotate entire cube view
  */
 const rotateCubeView = (axis, angle) => {
   if (!cubeGroup) return;
 
-  // Cancel any in-progress view rotation
-  if (viewAnimationFrameId) {
-    cancelAnimationFrame(viewAnimationFrameId);
-    viewAnimationFrameId = null;
-  }
+  cancelViewAnimation();
 
   const duration = 150;
   const startTime = performance.now();
   const startRotation = cubeGroup.rotation[axis];
-  const targetRotation = startRotation + angle;
+  const targetRotation =
+    axis === 'x'
+      ? THREE.MathUtils.clamp(startRotation + angle, -MAX_TILT, MAX_TILT)
+      : startRotation + angle;
 
   needsRender = true;
 
@@ -471,7 +457,7 @@ export const initThreeCube = async (container, size = 3) => {
 
   // Camera
   const aspect = container.clientWidth / container.clientHeight;
-  camera = new THREE.PerspectiveCamera(40, aspect, 0.1, 1000);
+  camera = new THREE.PerspectiveCamera(CONFIG.fieldOfView, aspect, 0.1, 1000);
 
   // Renderer with better quality
   renderer = new THREE.WebGLRenderer({
@@ -482,17 +468,15 @@ export const initThreeCube = async (container, size = 3) => {
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.2;
   container.appendChild(renderer.domElement);
 
   // Enhanced lighting for better visuals
-  const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+  const ambientLight = new THREE.AmbientLight(0xffffff, 1.7);
   scene.add(ambientLight);
 
   // Key light (main)
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.0);
-  keyLight.position.set(5, 8, 6);
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.6);
+  keyLight.position.set(2, 6, 8);
   scene.add(keyLight);
 
   // Fill light (softer, from opposite side)
@@ -508,9 +492,7 @@ export const initThreeCube = async (container, size = 3) => {
   // Create cube with specified size
   createCube(size);
 
-  // Initial rotation for nice view angle
-  cubeGroup.rotation.x = 0.4;
-  cubeGroup.rotation.y = 0.6;
+  setView(DEFAULT_VIEW.x, DEFAULT_VIEW.y);
 
   // Animation loop — only renders when dirty
   const renderLoop = () => {
@@ -526,12 +508,15 @@ export const initThreeCube = async (container, size = 3) => {
   const handleResize = () => {
     const width = container.clientWidth;
     const height = container.clientHeight;
+    if (!width || !height) return;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height);
-    needsRender = true;
+    // Resizing clears the canvas; draw now so it does not blink
+    renderer.render(scene, camera);
   };
-  window.addEventListener('resize', handleResize);
+  // Also catches layout changes that are not window resizes
+  new ResizeObserver(handleResize).observe(container);
 
   return {
     rotateFace: animateFace,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CUBE_CONFIG, buildScramble } from "../src/js/cubes.js";
+import { CUBE_CONFIG, buildScramble, parseScramble } from "../src/js/cubes.js";
 import { validateScramble } from "../src/js/utils.js";
 
 const AXIS = { R: "x", L: "x", U: "y", D: "y", F: "z", B: "z" };
@@ -29,4 +29,15 @@ test("validateScramble rejects a short or unknown scramble", () => {
   const { moves, scrambleLength } = CUBE_CONFIG["3x3"];
   assert.equal(validateScramble("R U", moves, scrambleLength), false);
   assert.equal(validateScramble(Array(20).fill("X").join(" "), moves, scrambleLength), false);
+});
+
+test("a pasted scramble is cleaned up", () => {
+  assert.deepEqual(parseScramble("  R U2'  F\u2019\nD2 ", "3x3"), ["R", "U2", "F'", "D2"]);
+  assert.deepEqual(parseScramble("Rw 3Uw2 F'", "6x6"), ["Rw", "3Uw2", "F'"]);
+});
+
+test("a pasted scramble with moves this cube cannot make is refused", () => {
+  for (const [text, cube] of [["", "3x3"], ["R Q", "3x3"], ["r u", "3x3"], ["3R", "7x7"], ["Rw", "2x2"], ["3Rw", "3x3"], ["R3", "3x3"], ["0Rw", "4x4"]]) {
+    assert.equal(parseScramble(text, cube), null, `${cube}: ${text}`);
+  }
 });

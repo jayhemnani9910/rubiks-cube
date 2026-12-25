@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { computeAverageOf } from "../src/js/utils.js";
+import {
+  bestAverageOf,
+  buildHistogram,
+  computeAverageOf,
+  describeAverage,
+  rollingAverages,
+  standardDeviation,
+} from "../src/js/utils.js";
 
 const solves = (times) =>
   times.map((t) =>
@@ -45,4 +52,74 @@ test("Ao100 trims five from each end and allows five DNFs", () => {
 test("an average needs enough solves and uses only the most recent ones", () => {
   assert.equal(computeAverageOf(solves([1000, 2000, 3000, 4000]), 5), null);
   assert.equal(computeAverageOf(solves([1000, 2000, 3000, 4000, 5000, 99000]), 5), 3000);
+});
+
+test("rolling averages match the plain average at every solve", () => {
+  const list = Array.from({ length: 300 }, (_, i) =>
+    i % 17 === 0 ? "dnf" : i % 11 === 0 ? "+2" : 8000 + ((i * 7919) % 6000)
+  );
+  for (const count of [5, 12, 100]) {
+    const all = solves(list);
+    rollingAverages(all, count).forEach((value, i) => {
+      const expected = computeAverageOf(all.slice(i), count);
+      if (typeof expected === "number") {
+        assert.ok(Math.abs(value - expected) < 1e-6, `Ao${count} at ${i}`);
+      } else {
+        assert.equal(value, expected, `Ao${count} at ${i}`);
+      }
+    });
+  }
+});
+
+test("the best average is found with its place, and DNF averages never win", () => {
+  const list = solves([9000, 9000, 9000, 9000, 9000, 5000, 5000, 5000, 5000, 5000, "dnf", "dnf"]);
+  assert.deepEqual(bestAverageOf(list, 5), { value: 5000, index: 4 });
+  assert.equal(bestAverageOf(solves(["dnf", "dnf", 1000, 1000, 1000]), 5), null);
+  assert.equal(bestAverageOf(solves([1000]), 5), null);
+});
+
+test("a shared average lists the first solve first and brackets the dropped times", () => {
+  const list = [
+    { timeMs: 12000, penalty: "ok", scramble: "U" },
+    { timeMs: 9000, penalty: "ok" },
+    { timeMs: 10000, penalty: "plus2" },
+    { timeMs: 11000, penalty: "dnf" },
+    { timeMs: 12000, penalty: "ok" },
+  ];
+  const { title, lines } = describeAverage(list, 2);
+  assert.equal(title, "Ao5: 12.00");
+  assert.deepEqual(
+    lines.map((l) => l.time),
+    ["12.00", "(DNF(11.00))", "12.00+", "(09.00)", "12.00"]
+  );
+  assert.equal(lines[4].scramble, "U");
+});
+
+test("the histogram uses round bins and counts every solve once", () => {
+  const { size, bins } = buildHistogram([12, 12.5, 13, 16.9, 17]);
+  assert.equal(size, 0.5);
+  assert.deepEqual([bins[0].start, bins.at(-1).start], [12, 17]);
+  assert.equal(bins.reduce((sum, bin) => sum + bin.count, 0), 5);
+  assert.equal(bins[1].count, 1);
+  assert.deepEqual(buildHistogram([]).bins, []);
+  assert.equal(buildHistogram([7]).bins.length, 1);
+  const tenths = buildHistogram([0.1, 0.2, 0.3, 0.7]);
+  assert.deepEqual(tenths.bins.map((b) => b.count), [1, 1, 1, 0, 0, 0, 1]);
+});
+
+test("the deviation needs two solves", () => {
+  assert.equal(standardDeviation([1000]), null);
+  assert.equal(standardDeviation([1000, 3000]), Math.SQRT2 * 1000);
+});
+
+test("a mean of 3 counts all three solves", () => {
+  const list = [9000, 12000, 15000, 30000].map((timeMs) => ({ timeMs, penalty: "ok" }));
+  assert.equal(computeAverageOf(list, 3), 12000);
+  assert.deepEqual(bestAverageOf(list, 3), { value: 12000, index: 0 });
+  const { title, lines } = describeAverage(list.slice(0, 3), 2);
+  assert.equal(title, "Mo3: 12.00");
+  assert.ok(lines.every(({ time }) => !time.startsWith("(")));
+  list[1].penalty = "dnf";
+  assert.equal(computeAverageOf(list, 3), "DNF");
+  assert.equal(rollingAverages(list, 3)[0], "DNF");
 });

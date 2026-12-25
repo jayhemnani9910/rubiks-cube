@@ -1,6 +1,6 @@
 # Rubik's Cube Visualizer + Timer
 
-![The app turning faces, scrambling a 5x5, timing a solve and showing stats](./docs/demo.gif)
+![Stepping through a scramble, timing a solve, training a PLL case and looking at the stats](./docs/demo.gif)
 
 A speedcubing timer in your browser that shows each scramble on a 3D cube, from 2x2 to 7x7.
 
@@ -17,7 +17,7 @@ The times in the GIF come from a script pressing Space, not from a person solvin
 
 ## Usage
 
-Press `g` for a scramble, `Space` to start inspection, `Space` again to start the timer, and `Space` to stop. A new scramble appears after each solve. On a touch screen, tap the timer instead.
+Press `g` for a scramble, `Space` to start inspection, `Space` again to start the timer, and any key to stop. A new scramble appears after each solve. On a touch screen, tap the timer to start and tap anywhere to stop; the screen stays on during a solve. Right after a solve you can mark it +2 or DNF, or delete it, under the timer. Drag the cube to look at it from any side.
 
 | Key | Action |
 | --- | --- |
@@ -25,35 +25,47 @@ Press `g` for a scramble, `Space` to start inspection, `Space` again to start th
 | `Shift` + face key | Turn it counter-clockwise |
 | Arrow keys | Rotate the view |
 | `g` | New scramble |
+| `,` `.` | Step back and forward through the scramble |
 | `z` | Reset the cube and clear the scramble |
-| `Space` | Inspection, start, stop |
+| `Space` | Inspection, start, stop (any letter or number also stops) |
 | `Escape` | Reset the timer, or close an open panel |
+| `?` | Show the shortcuts |
 
-Pick the cube size at the top of the page. Everything else is in the two panels on the right:
+Pick the cube size at the top of the page. Pick **3x3 PLL** or **3x3 OLL** from the cube menu to train last-layer cases. You get scrambles that end in one case, see its name and an algorithm after each try, and slow cases come up more often. The Cases tab in the stats panel shows your times per case and lets you switch cases off. These times stay out of your 3x3 stats.
 
-- **Stats:** best, worst, mean, Ao5, Ao12, Ao100, your last 10 personal bests, solve history (set +2 or DNF, or delete a solve), a trend chart and a histogram. Each cube size and session has its own numbers, and Clear Session wipes only the ones you're looking at.
-- **Settings:** inspection, sounds, dark or light theme, 2 or 3 decimals, sessions (new, rename, delete), the tutorial, and JSON export and import. Import replaces the data in your browser.
+Not sure you scrambled it right? Click a move in the scramble and the cube shows how it should look at that point.
+
+The pencil next to the scramble lets you type or paste your own. Everything else is in the two panels on the right:
+
+- **Stats:** best, worst, mean and deviation, current and best Mo3, Ao5, Ao12, Ao50, Ao100 and Ao1000 (click one to see its solves and copy them), your practice per day (solves, mean, best, minutes), your last 10 personal bests, solve history (set +2 or DNF, delete a solve, or see the shortest cross on each colour for a 3x3 scramble), a trend chart with Ao5 and Ao12 lines, and a histogram. Each cube size and session has its own numbers, and Clear Session wipes only the ones you're looking at.
+- **Settings:** timer or typed times, inspection, sounds, dark or light theme, 2 or 3 decimals, sessions (new, rename, delete), the tutorial, export as JSON (everything), CSV (the solves you're looking at) or a file for csTimer, and import.
+
+**Using a Stackmat or another timer?** Set "Enter times by" to Typing and type each time: `12.34`, `1234` and `1:02.50` all work, `12.34+` is a time with the +2 already in it, and `DNF` is a DNF.
+
+**Moving from csTimer?** In csTimer pick Export, then Export to file. Here, open Settings and Import that file. Each csTimer session becomes a session here, with its times, penalties, scrambles, comments and dates. Your own solves stay, and importing the same file again only adds what is new. Puzzles other than 2x2 to 7x7 cubes are left out. **Two devices?** Import this app's own JSON export to add the solves that are missing. Sessions with the same name are joined. In a browser without solves it brings the settings too.
+
+**Going back?** "For csTimer" in Settings makes a file csTimer can import. csTimer replaces everything it has with that file, so import your csTimer solves here first.
 
 ## How it works
 
 It's a static Vite app with no backend. Three.js draws the cube and Chart.js draws the charts.
 
-**Scrambles** are random moves from a list for each size. Two moves in a row never share an axis.
+**Scrambles** for 2x2 and 3x3 are random-state, the way competitions do it: the app picks any reachable position with equal chance, solves it (Kociemba's two-phase method for 3x3), and shows the solution backwards. The solver is plain JavaScript in `src/js/random-state/` and runs in a web worker. Bigger cubes get random moves, and two moves in a row never share an axis.
 
 | Cube | Moves | Move set |
 | --- | --- | --- |
 | 2x2 | 11 | R U F |
-| 3x3 | 20 | R L U D F B |
+| 3x3 | up to 21, mostly 20 or 21 | R L U D F B |
 | 4x4, 5x5 | 40, 60 | adds wide moves (Rw) |
 | 6x6, 7x7 | 80, 100 | adds triple-wide moves (3Rw) |
 
-**Inspection** follows WCA timing: 15 seconds, then +2 up to 17 seconds, then DNF.
+**Inspection** follows WCA timing: 15 seconds, then +2 up to 17 seconds, then DNF. The timer calls out 8 and 12 seconds like a judge does, with a beep if sounds are on.
 
-**Averages** drop the top and bottom 5%, rounded up. That's one solve from each end for Ao5 and Ao12, five for Ao100. Too many DNFs makes the average a DNF.
+**Averages** drop the top and bottom 5%, rounded up. That's one solve from each end for Ao5 and Ao12, five for Ao100, fifty for Ao1000. Mo3 is a plain mean of three, used for 6x6 and 7x7, so one DNF is enough. Too many DNFs makes the average a DNF.
 
-**Your data** stays in `localStorage`. There's no account, and your times don't leave your browser unless you export them.
+**Your data** stays in your browser: solves in IndexedDB, with no limit on how many, and settings in `localStorage`. There's no account, and your times don't leave your browser unless you export them. Settings reminds you when 100 or more solves are in no export yet.
 
-**Offline:** a service worker caches the app, and you can install it as a PWA. Offline only works from your second visit on, because the worker caches the JS and CSS when it sees them requested.
+**Offline:** a service worker caches the app, and you can install it as a PWA. Offline works once the first visit has finished loading.
 
 Diagrams: [architecture](./docs/architecture.svg), [data flow](./docs/data-flow.svg), [modules](./docs/modules.svg). The D2 sources sit next to them.
 

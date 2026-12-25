@@ -1,234 +1,188 @@
 import { getState, getActiveSolves } from "./storage.js";
-import { formatTime, applyPenalty } from "./utils.js";
+import { formatTime, applyPenalty, buildHistogram, isShown, rollingAverages } from "./utils.js";
 
 let ChartClass = null;
 let trendChart = null;
 let histogramChart = null;
-let chartsReady = false;
-let pendingRender = false;
 
 const trendCanvas = () => document.getElementById("chart-trend");
 const histogramCanvas = () => document.getElementById("chart-histogram");
-const fallbackMessage = () => document.getElementById("chart-fallback");
+const rangeSelect = () => document.getElementById("chart-range");
 
 const loadChartModule = async () => {
-  if (ChartClass) {
-    return ChartClass;
-  }
-
   try {
     const module = await import("chart.js/auto");
     ChartClass = module.default ?? module.Chart;
-    return ChartClass;
   } catch (error) {
     console.warn("Charts unavailable without Chart.js.", error);
-    return null;
+    document.getElementById("chart-fallback")?.classList.remove("hide");
   }
 };
-
 
 const getChartColors = () => {
   const styles = getComputedStyle(document.documentElement);
+  const read = (name) => styles.getPropertyValue(name).trim();
   return {
-    text: styles.getPropertyValue("--color-text").trim() || "#ffffff",
-    muted: styles.getPropertyValue("--color-muted").trim() || "#a0a0a0",
-    border: styles.getPropertyValue("--color-border").trim() || "#ffffff",
-    panel: styles.getPropertyValue("--color-panel-bg-soft").trim() || "rgba(0, 0, 0, 0.2)",
+    text: read("--color-text"),
+    muted: read("--color-muted"),
+    border: read("--color-border"),
+    surface: read("--color-surface-solid"),
+    ao5: read("--chart-ao5"),
+    ao12: read("--chart-ao12"),
   };
 };
 
-const buildTrendData = (solves) => {
-  const chronological = solves.slice().reverse();
-  const labels = chronological.map((_, index) => `${index + 1}`);
-  const data = chronological.map((solve) => {
-    const value = applyPenalty(solve);
-    return value === null ? null : value / 1000;
-  });
+const toSeconds = (value) => (typeof value === "number" ? value / 1000 : null);
 
-  return { labels, data };
+// Whole seconds on the axis, decimals only when the steps need them
+const axisTime = (value, _index, ticks) => {
+  const step = ticks.length > 1 ? Math.abs(ticks[1].value - ticks[0].value) : 1;
+  return formatTime(value * 1000, step >= 1 ? 0 : step >= 0.1 ? 1 : 2);
 };
 
-const buildHistogramData = (solves) => {
-  const numeric = solves
-    .map((solve) => applyPenalty(solve))
-    .filter((value) => value !== null)
-    .map((value) => value / 1000);
+const buildTrend = (solves, colors) => {
+  const total = solves.length;
+  const range = Number(rangeSelect()?.value) || total;
+  const count = Math.min(range, total);
+  // Averages come from all solves, so the first one shown already has its Ao5 and Ao12
+  const latest = (values) => values.slice(0, count).reverse();
+  const line = (label, size, color) => ({
+    label,
+    data: latest(rollingAverages(solves, size).map(toSeconds)),
+    borderColor: color,
+    backgroundColor: color,
+    borderWidth: 2,
+    pointRadius: 0,
+    pointHitRadius: 0,
+    spanGaps: true,
+  });
+  return {
+    labels: Array.from({ length: count }, (_, i) => total - count + i + 1),
+    datasets: [
+      line("Ao12", 12, colors.ao12),
+      line("Ao5", 5, colors.ao5),
+      {
+        label: "Single",
+        data: latest(solves.map((solve) => toSeconds(applyPenalty(solve)))),
+        borderColor: colors.muted,
+        backgroundColor: colors.muted,
+        // Dots only: a line through every single hides the averages
+        showLine: false,
+        pointRadius: count > 300 ? 1 : 2,
+        pointHoverRadius: 4,
+      },
+    ],
+  };
+};
 
-  if (!numeric.length) {
-    return { labels: [], data: [] };
+const buildBars = (solves, colors) => {
+  const { size, bins } = buildHistogram(
+    solves.map((solve) => toSeconds(applyPenalty(solve))).filter((value) => value !== null)
+  );
+  const digits = size < 1 ? 1 : 0;
+  const label = (seconds) => formatTime(seconds * 1000, digits);
+  return {
+    labels: bins.map(({ start }) => label(start)),
+    ranges: bins.map(({ start }) => `${label(start)} to ${label(start + size)}`),
+    datasets: [
+      {
+        label: "Solves",
+        data: bins.map(({ count }) => count),
+        backgroundColor: colors.muted,
+        borderRadius: { topLeft: 4, topRight: 4 },
+        categoryPercentage: 1,
+        barPercentage: 0.92,
+      },
+    ],
+  };
+};
+
+const baseOptions = (colors) => ({
+  responsive: true,
+  maintainAspectRatio: false,
+  animation: false,
+  scales: {
+    x: {
+      ticks: { color: colors.muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 },
+      grid: { display: false },
+    },
+    y: { ticks: { color: colors.muted, maxTicksLimit: 6 }, grid: { color: colors.border } },
+  },
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      backgroundColor: colors.surface,
+      titleColor: colors.text,
+      bodyColor: colors.text,
+      borderColor: colors.border,
+      borderWidth: 1,
+    },
+  },
+});
+
+const trendOptions = (colors, precision) => {
+  const options = baseOptions(colors);
+  options.interaction = { mode: "index", intersect: false };
+  options.scales.y.ticks.callback = axisTime;
+  options.plugins.legend = {
+    display: true,
+    align: "end",
+    reverse: true,
+    labels: { color: colors.muted, usePointStyle: true, pointStyle: "circle", boxHeight: 6 },
+  };
+  options.plugins.tooltip.reverse = true;
+  options.plugins.tooltip.callbacks = {
+    title: ([item]) => `Solve ${item.label}`,
+    label: (item) => ` ${item.dataset.label}  ${formatTime(item.parsed.y * 1000, precision)}`,
+  };
+  return options;
+};
+
+const histogramOptions = (colors) => {
+  const options = baseOptions(colors);
+  options.scales.y.ticks.precision = 0;
+  options.plugins.tooltip.callbacks = {
+    title: ([item]) => item.chart.data.ranges[item.dataIndex],
+  };
+  return options;
+};
+
+const draw = (chart, canvas, type, data, options) => {
+  if (!chart) {
+    return new ChartClass(canvas, { type, data, options });
   }
-
-  const min = Math.min(...numeric);
-  const max = Math.max(...numeric);
-  const binCount = Math.min(10, Math.max(5, Math.ceil(Math.sqrt(numeric.length))));
-  const range = Math.max(0.5, max - min);
-  const binSize = range / binCount;
-  const bins = new Array(binCount).fill(0);
-
-  numeric.forEach((value) => {
-    const index = Math.min(binCount - 1, Math.floor((value - min) / binSize));
-    bins[index] += 1;
-  });
-
-  const labels = bins.map((_, index) => {
-    const start = min + index * binSize;
-    const end = start + binSize;
-    return `${formatTime(start * 1000, 2)}–${formatTime(end * 1000, 2)}`;
-  });
-
-  return { labels, data: bins };
-};
-
-const updateChartTheme = (chart) => {
-  const colors = getChartColors();
-  chart.options.scales.x.ticks.color = colors.muted;
-  chart.options.scales.y.ticks.color = colors.muted;
-  chart.options.scales.x.grid.color = colors.border;
-  chart.options.scales.y.grid.color = colors.border;
-  chart.options.plugins.legend.labels.color = colors.text;
-  chart.data.datasets.forEach((dataset) => {
-    dataset.borderColor = colors.text;
-    // Bars have no border, so they need a fill that shows on the panel
-    dataset.backgroundColor = chart.config.type === "bar" ? colors.muted : colors.panel;
-    dataset.pointBackgroundColor = colors.text;
-  });
-};
-
-const createTrendChart = (ctx, data, precision) => {
-  const colors = getChartColors();
-  return new ChartClass(ctx, {
-    type: "line",
-    data: {
-      labels: data.labels,
-      datasets: [
-        {
-          label: "Solve time (s)",
-          data: data.data,
-          borderColor: colors.text,
-          backgroundColor: colors.panel,
-          tension: 0.25,
-          pointRadius: 3,
-          pointHoverRadius: 4,
-          pointBackgroundColor: colors.text,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false, labels: { color: colors.text } },
-      },
-      scales: {
-        x: {
-          ticks: { color: colors.muted },
-          grid: { color: colors.border },
-        },
-        y: {
-          ticks: {
-            color: colors.muted,
-            callback: (value) => formatTime(value * 1000, precision),
-          },
-          grid: { color: colors.border },
-        },
-      },
-    },
-  });
-};
-
-const createHistogramChart = (ctx, data) => {
-  const colors = getChartColors();
-  return new ChartClass(ctx, {
-    type: "bar",
-    data: {
-      labels: data.labels,
-      datasets: [
-        {
-          label: "Solve count",
-          data: data.data,
-          borderColor: colors.text,
-          backgroundColor: colors.muted,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false, labels: { color: colors.text } },
-      },
-      scales: {
-        x: {
-          ticks: { color: colors.muted, maxRotation: 0, autoSkip: true },
-          grid: { color: colors.border },
-        },
-        y: {
-          ticks: { color: colors.muted, precision: 0 },
-          grid: { color: colors.border },
-        },
-      },
-    },
-  });
+  chart.data = data;
+  chart.options = options;
+  chart.update();
+  return chart;
 };
 
 export const renderCharts = () => {
-  if (!chartsReady) {
-    pendingRender = true;
+  if (!ChartClass || !isShown(trendCanvas()) || !histogramCanvas()) {
     return;
   }
 
   const solves = getActiveSolves();
-  const precision = getState().settings.precision;
-  const trendData = buildTrendData(solves);
-  const histogramData = buildHistogramData(solves);
-
-  if (trendChart) {
-    trendChart.data.labels = trendData.labels;
-    trendChart.data.datasets[0].data = trendData.data;
-    updateChartTheme(trendChart);
-    trendChart.options.scales.y.ticks.callback = (value) =>
-      formatTime(value * 1000, precision);
-    trendChart.update();
-  }
-
-  if (histogramChart) {
-    histogramChart.data.labels = histogramData.labels;
-    histogramChart.data.datasets[0].data = histogramData.data;
-    updateChartTheme(histogramChart);
-    histogramChart.update();
-  }
+  const { precision } = getState().settings;
+  const colors = getChartColors();
+  trendChart = draw(
+    trendChart,
+    trendCanvas(),
+    "line",
+    buildTrend(solves, colors),
+    trendOptions(colors, precision)
+  );
+  histogramChart = draw(
+    histogramChart,
+    histogramCanvas(),
+    "bar",
+    buildBars(solves, colors),
+    histogramOptions(colors)
+  );
 };
 
 export const initCharts = async () => {
-  const fallback = fallbackMessage();
-  const Trend = trendCanvas();
-  const Histogram = histogramCanvas();
-
-  if (!Trend || !Histogram) {
-    return;
-  }
-
-  const ChartLib = await loadChartModule();
-  if (!ChartLib) {
-    if (fallback) {
-      fallback.classList.remove("hide");
-    }
-    return;
-  }
-
-  chartsReady = true;
-  if (fallback) {
-    fallback.classList.add("hide");
-  }
-
-  trendChart = createTrendChart(Trend.getContext("2d"), buildTrendData(getActiveSolves()), getState().settings.precision);
-  histogramChart = createHistogramChart(
-    Histogram.getContext("2d"),
-    buildHistogramData(getActiveSolves())
-  );
-
-  if (pendingRender) {
-    pendingRender = false;
-    renderCharts();
-  }
+  rangeSelect()?.addEventListener("change", renderCharts);
+  await loadChartModule();
+  renderCharts();
 };

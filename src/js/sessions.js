@@ -15,7 +15,7 @@ const newButton = () => document.getElementById("session-new");
 const renameButton = () => document.getElementById("session-rename");
 const deleteButton = () => document.getElementById("session-delete");
 
-const refreshSessionOptions = () => {
+export const refreshSessionOptions = () => {
   const select = sessionSelect();
   if (!select) {
     return;
@@ -47,6 +47,7 @@ export const initSessions = () => {
   if (select) {
     select.addEventListener("change", (event) => {
       setActiveSession(event.target.value);
+      refreshSessionOptions();
       renderAll();
     });
   }

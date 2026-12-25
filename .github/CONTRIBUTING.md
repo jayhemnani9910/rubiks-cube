@@ -20,7 +20,7 @@ Open the URL Vite prints. Edits hot-reload. Opening `index.html` directly won't 
 - `src/js/`: ES modules for the cube, input, timer, scrambles, stats, storage and PWA
 - `src/css/`: theme variables and styles
 - `public/`: files shipped as they are (manifest, service worker, icons, data)
-- `test/`: tests for the pure functions
+- `test/`: tests, run with `node --test`
 - `docs/`: diagrams (D2 sources and SVGs) and the demo GIF
 
 ## Checks
@@ -33,7 +33,7 @@ npm test
 npm run build
 ```
 
-The tests only cover scrambles and time formatting. For anything else, try it in a browser and say what you checked in the PR.
+The tests cover scrambles, the trainer cases, averages, typed times, imports and saving. They do not open a page, so for anything you can see or touch, try it in a browser and say what you checked in the PR.
 
 ## Style
 

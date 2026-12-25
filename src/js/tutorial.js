@@ -1,5 +1,6 @@
 import { updateTutorial, getState } from "./storage.js";
 import { rotateFace, rotateFacePrime, resetCube } from "./cube.js";
+import { keepingScramble } from "./scramble.js";
 
 const modal = () => document.getElementById("tutorial-modal");
 const openButton = () => document.getElementById("tutorial-open");
@@ -20,12 +21,16 @@ let lessons = [];
 let lessonIndex = 0;
 let stepIndex = 0;
 let demoRunning = false;
+const MOVE_PAUSE = 500;
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const setPlayState = (running) => {
   const button = playButton();
   if (!button) {
     return;
   }
+  // The window steps aside so the cube can be seen
+  modal()?.classList.toggle("tutorial-watching", running);
   button.disabled = running;
   button.textContent = running ? "Playing..." : "Play demo";
 };
@@ -85,11 +90,17 @@ const playMoves = async () => {
 
   demoRunning = true;
   setPlayState(true);
-  const tokens = parseMoves(moves);
-  for (const token of tokens) {
-    runMove(token);
-    await new Promise((resolve) => setTimeout(resolve, 350));
-  }
+  await keepingScramble(async () => {
+    await wait(MOVE_PAUSE);
+    for (const token of parseMoves(moves)) {
+      if (modal()?.classList.contains("hide")) {
+        return;
+      }
+      runMove(token);
+      await wait(MOVE_PAUSE);
+    }
+    await wait(MOVE_PAUSE);
+  });
   demoRunning = false;
   setPlayState(false);
 };

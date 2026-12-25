@@ -1,4 +1,6 @@
-import { getState, getActiveSolves, replaceState } from "./storage.js";
+import { solvesToBackUp } from "./practice.js";
+import { getState, getActiveSolves, updateSettings, replaceState, addFromExport, addImportedSessions } from "./storage.js";
+import { isCsTimerExport, readCsTimer, writeCsTimer } from "./cstimer.js";
 import { formatTime, applyPenalty } from "./utils.js";
 
 const exportJsonButton = () => document.getElementById("export-json");
@@ -18,17 +20,42 @@ const downloadFile = (content, filename, type) => {
   URL.revokeObjectURL(url);
 };
 
+// These solves are only in this browser, and browsers do clear old data
+export const renderBackupNote = () => {
+  const note = document.getElementById("backup-note");
+  const { solves, settings } = getState();
+  const count = solvesToBackUp(solves, settings.lastExportAt);
+  note?.classList.toggle("hide", !count);
+  if (note && count) {
+    note.textContent = `${count.toLocaleString()} solves are only in this browser. Export them to keep a copy.`;
+  }
+};
+
 const exportJson = () => {
+  // First, so the file itself also says when it was made
+  updateSettings({ lastExportAt: new Date().toISOString() });
   const data = JSON.stringify(getState(), null, 2);
   downloadFile(data, "rubiks-cube-data.json", "application/json");
+  renderBackupNote();
+};
+
+const exportCsTimer = () => {
+  const confirmed = window.confirm(
+    "Make a file for csTimer?\n\ncsTimer replaces all of its own solves and settings with the file you import there. If you have solves in csTimer, import those here first."
+  );
+  if (confirmed) {
+    downloadFile(JSON.stringify(writeCsTimer(getState())), "cstimer-import.txt", "text/plain");
+  }
 };
 
 const escapeCsv = (value) => {
   if (value === null || value === undefined) {
     return "";
   }
-  // Normalize line endings and escape double quotes
+  // Normalize line endings and escape double quotes. A leading = + - or @ would make
+  // a spreadsheet run the text as a formula, so it gets a quote mark in front.
   const text = String(value)
+    .replace(/^[=+\-@\t]/, "'$&")
     .replace(/\r\n/g, "\n")
     .replace(/\r/g, "\n")
     .replace(/"/g, '""');
@@ -60,6 +87,8 @@ const exportCsv = () => {
     "penalty",
     "scramble",
     "created_at",
+    "comment",
+    "case",
   ];
 
   const rows = filtered.map((solve) => [
@@ -70,6 +99,8 @@ const exportCsv = () => {
     solve.penalty ?? "ok",
     solve.scramble ?? "",
     solve.createdAt ?? "",
+    solve.comment ?? "",
+    solve.caseId ?? "",
   ]);
 
   const csv = [header, ...rows]
@@ -79,25 +110,86 @@ const exportCsv = () => {
   downloadFile(csv, "rubiks-cube-solves.csv", "text/csv");
 };
 
-const importJson = (file) => {
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const parsed = JSON.parse(reader.result);
-      if (!Array.isArray(parsed?.solves)) {
-        throw new Error("Not a solves export");
-      }
-      if (!replaceState(parsed)) {
-        window.alert("Import failed: there is not enough browser storage for this file.");
-        return;
-      }
-      window.location.reload();
-    } catch (error) {
-      console.error("Import failed.", error);
-      window.alert("Import failed. Please select a valid JSON export.");
+const plural = (count, word) => `${count.toLocaleString()} ${word}${count === 1 ? "" : "s"}`;
+
+const NO_ROOM = "Import failed: there is not enough browser storage for this file.";
+
+// Returns whether anything was imported
+const importCsTimer = async (data) => {
+  const { sessions, skipped } = readCsTimer(data);
+  const skippedText = skipped.length
+    ? `\n\nLeft out, because this app only has 2x2 to 7x7 cubes: ${skipped
+        .map(({ name, count }) => `${name} (${plural(count, "solve")})`)
+        .join(", ")}.`
+    : "";
+  if (!sessions.length) {
+    window.alert(`No solves to import from this csTimer file.${skippedText}`);
+    return false;
+  }
+
+  const total = sessions.reduce((sum, session) => sum + session.solves.length, 0);
+  const names = sessions.map(({ name, solves }) => `${name}: ${plural(solves.length, "solve")}`);
+  const confirmed = window.confirm(
+    `Add ${plural(total, "solve")} from csTimer? Your own solves stay.\n\n${names.join("\n")}${skippedText}`
+  );
+  if (!confirmed) {
+    return false;
+  }
+
+  const result = await addImportedSessions(sessions);
+  if (!result) {
+    window.alert(NO_ROOM);
+    return false;
+  }
+  if (!result.added) {
+    window.alert("Nothing new: these solves are already here.");
+    return false;
+  }
+  const overLimit = result.overLimit
+    ? ` The oldest ${plural(result.overLimit, "solve")} did not fit the 10,000 per cube and session.`
+    : "";
+  window.alert(`Added ${plural(result.added, "solve")}.${overLimit}`);
+  return true;
+};
+
+const importOwn = async (data) => {
+  // Nothing to lose here, so take the settings and sessions too
+  if (!getState().solves.length) {
+    if (!window.confirm(`Import ${plural(data.solves.length, "solve")} and the settings from this file?`)) {
+      return false;
     }
-  };
-  reader.readAsText(file);
+    if (!(await replaceState(data))) {
+      window.alert(NO_ROOM);
+      return false;
+    }
+    return true;
+  }
+  if (!window.confirm("Add the solves from this file that are not here yet? Your own solves and settings stay.")) {
+    return false;
+  }
+  const added = await addFromExport(data);
+  if (added === null) {
+    window.alert(NO_ROOM);
+    return false;
+  }
+  window.alert(added ? `Added ${plural(added, "solve")}.` : "Nothing new: these solves are already here.");
+  return added > 0;
+};
+
+const importFrom = async (file) => {
+  try {
+    const parsed = JSON.parse(await file.text());
+    const isCsTimer = isCsTimerExport(parsed);
+    if (!isCsTimer && !Array.isArray(parsed?.solves)) {
+      throw new Error("Not a solves export");
+    }
+    if (await (isCsTimer ? importCsTimer(parsed) : importOwn(parsed))) {
+      window.location.reload();
+    }
+  } catch (error) {
+    console.error("Import failed.", error);
+    window.alert("Import failed. Please pick an export from this app or from csTimer.");
+  }
 };
 
 export const initIO = () => {
@@ -111,24 +203,21 @@ export const initIO = () => {
     csvButton.addEventListener("click", exportCsv);
   }
 
+  document.getElementById("export-cstimer")?.addEventListener("click", exportCsTimer);
+
   const importTrigger = importButton();
   const fileInput = importFile();
 
   if (importTrigger && fileInput) {
     importTrigger.addEventListener("click", () => fileInput.click());
-    fileInput.addEventListener("change", (event) => {
+    fileInput.addEventListener("change", async (event) => {
       const file = event.target.files?.[0];
       if (!file) {
         return;
       }
-      const confirmed = window.confirm(
-        "Importing will overwrite your current local data. Continue?"
-      );
-      if (!confirmed) {
-        fileInput.value = "";
-        return;
-      }
-      importJson(file);
+      await importFrom(file);
+      // So the same file can be picked again
+      fileInput.value = "";
     });
   }
 };

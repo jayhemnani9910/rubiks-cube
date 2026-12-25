@@ -33,3 +33,4 @@ const playTone = (frequency, duration = 0.12) => {
 
 export const playStartSound = () => playTone(660);
 export const playStopSound = () => playTone(440, 0.2);
+export const playInspectionCall = () => playTone(880, 0.25);

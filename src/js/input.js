@@ -2,11 +2,10 @@ import {
   rotateFace,
   rotateFacePrime,
   rotateCube,
-  resetCube,
 } from "./cube.js";
-import { generateScramble } from "./scramble.js";
+import { clearScramble, generateScramble, stepScramble } from "./scramble.js";
 import { toggleTimer, resetTimer, isTimerActive } from "./timer.js";
-import { isAnyPanelOpen } from "./panels.js";
+import { isAnyPanelOpen, openShortcuts } from "./panels.js";
 
 const CUBE_ROTATION_KEYS = {
   ArrowLeft: 0,
@@ -15,9 +14,9 @@ const CUBE_ROTATION_KEYS = {
   ArrowDown: 3,
 };
 
-export const handleInput = (eventKey) => {
+export const handleInput = (eventKey, at) => {
   if (eventKey === " " || eventKey === "Spacebar") {
-    toggleTimer();
+    toggleTimer(at);
     return;
   }
 
@@ -58,7 +57,16 @@ export const handleInput = (eventKey) => {
       generateScramble();
       break;
     case "z":
-      resetCube();
+      clearScramble();
+      break;
+    case ",":
+      stepScramble(-1);
+      break;
+    case ".":
+      stepScramble(1);
+      break;
+    case "?":
+      openShortcuts();
       break;
     default:
       break;
