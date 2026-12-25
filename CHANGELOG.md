@@ -67,6 +67,11 @@ All notable changes to this project are written down here. The format follows [K
 - The left and right arrow keys turn the cube the way they point.
 - The clock starts when you let go of Space or the timer, after holding for a moment, like a real timer.
 - The Pages deploy runs lint and tests first, on Node 24.
+- three 0.187, chart.js 4.6, vite 8.4, eslint 10.16. `npm audit`: 0 vulnerabilities.
+- CI runs on Node 24 with checkout and setup-node v7.
+- Removed the leftover custom theme colours; a saved custom theme shows as dark.
+- Rewrote the README and contributing guide. Removed features the app no longer has.
+- `.gitignore` now covers every `.env*` file except `.env.example`.
 
 ### Fixed
 
@@ -124,14 +129,6 @@ All notable changes to this project are written down here. The format follows [K
 - Chart gridlines and histogram bars show.
 - The app and install banner work when `localStorage` is blocked.
 - Leaderboard and tutorial data load fresh, and offline requests never get the HTML page back for an image.
-
-### Changed
-
-- three 0.187, chart.js 4.6, vite 8.4, eslint 10.16. `npm audit`: 0 vulnerabilities.
-- CI runs on Node 24 with checkout and setup-node v7.
-- Removed the leftover custom theme colours; a saved custom theme shows as dark.
-- Rewrote the README and contributing guide. Removed features the app no longer has.
-- `.gitignore` now covers every `.env*` file except `.env.example`.
 
 ## [0.1.0] - 2026-10-06
 
