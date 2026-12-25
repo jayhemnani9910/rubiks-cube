@@ -627,3 +627,16 @@ test("a solve is saved with sounds on in a browser that cannot play them", async
   await expectSaved(page, 1);
   expect(errors).toEqual([]);
 });
+
+test("a personal best opens its solve", async ({ page }) => {
+  await openApp(page, {
+    solves: [solve("b", { timeMs: 9000, scramble: "L2 D F" }), solve("a", { scramble: "R U F2" })],
+  });
+  await page.click("#stats-toggle");
+  await page.locator("#pb-list button").first().click();
+  await expect(page.locator("#average-title")).toHaveText("Single: 9.000");
+  await expect(page.locator("#average-list")).toContainText("L2 D F");
+  await page.click("#average-close");
+  await expect(page.locator("#average-modal")).toBeHidden();
+  await expect(page.locator("#pb-list button").first()).toBeFocused();
+});

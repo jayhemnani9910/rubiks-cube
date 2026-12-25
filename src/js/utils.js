@@ -136,7 +136,7 @@ export const computeAverage = (values) => {
 
 // How many of the best and of the worst times an average leaves out: 5%, so 1 for
 // Ao5 and Ao12, 5 for Ao100. A mean of 3 counts them all.
-const trimOf = (count) => (count === 3 ? 0 : Math.ceil(count * 0.05));
+const trimOf = (count) => (count <= 3 ? 0 : Math.ceil(count * 0.05));
 
 // Picked with the mouse or a tap: give the keyboard back to the timer, or Space just
 // reopens the list. Arrow keys on the list keep their focus.
@@ -284,7 +284,7 @@ export const lastTimes = (solves, precision) =>
     ? solves.map((solve) => formatSolve(solve, precision)).reverse()
     : describeAverage(solves.slice(0, 5), precision).lines.map(({ time }) => time);
 
-// An average written out to share, first solve first, dropped times in brackets.
+// An average, or a single, written out to share, first solve first, dropped times in brackets.
 // `solves` holds just the solves of this average, newest first.
 export const describeAverage = (solves, precision) => {
   const count = solves.length;
@@ -302,6 +302,9 @@ export const describeAverage = (solves, precision) => {
       return { time: dropped.has(index) ? `(${time})` : time, scramble: solve.scramble ?? "" };
     })
     .reverse();
+  if (count === 1) {
+    return { title: `Single: ${lines[0].time}`, lines };
+  }
   const value = average === "DNF" ? "DNF" : formatAverage(average, precision);
   return { title: `${averageName(count)}: ${value}`, lines };
 };

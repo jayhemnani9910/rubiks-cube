@@ -163,3 +163,9 @@ test("the last times come oldest first, with the best and worst of five in brack
   assert.deepEqual(lastTimes(list, 2), ["11.00", "15.00", "(10.00)", "12.00", "(DNF(9.00))"]);
   assert.deepEqual(lastTimes([], 2), []);
 });
+
+test("a single is written out as a single", () => {
+  const { title, lines } = describeAverage([{ timeMs: 9870, penalty: "plus2", scramble: "R U" }], 2);
+  assert.equal(title, "Single: 11.87+");
+  assert.deepEqual(lines, [{ time: "11.87+", scramble: "R U" }]);
+});

@@ -76,7 +76,7 @@ const renderPbHistory = (solves, precision) => {
       best = value;
       history.push({
         time: value,
-        createdAt: solve.createdAt,
+        solve,
       });
     }
   });
@@ -99,13 +99,16 @@ const renderPbHistory = (solves, precision) => {
       const item = document.createElement("li");
       item.className = "pb-item";
 
-      const time = document.createElement("span");
-      time.className = "pb-time";
+      const time = document.createElement("button");
+      time.type = "button";
+      time.className = "average-button pb-time";
+      time.title = "Show this solve";
+      time.addEventListener("click", () => openAverage([entry.solve]));
       time.textContent = formatTime(entry.time, precision);
 
       const meta = document.createElement("span");
       meta.className = "pb-meta";
-      meta.textContent = formatDate(entry.createdAt);
+      meta.textContent = formatDate(entry.solve.createdAt);
 
       item.append(time, meta);
       list.append(item);

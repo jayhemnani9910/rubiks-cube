@@ -6,6 +6,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Added
 
+- Click a personal best in the Stats tab to see that solve and its scramble.
 - The Cases tab says how to train the last layer with yellow on top.
 - 6x6 and 7x7 show their Mo3 under the timer, in place of the Ao12.
 - Deleting a session, or adding an export of this app, first says which sessions, cubes and how many solves.
@@ -79,6 +80,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- A 3x3 scramble no longer takes seconds now and then: the slowest of 1,500 went from 4.3 to 0.14 seconds, still with at most 21 moves.
 - With sounds on, a browser that cannot play sounds (like Tor Browser) lost every solve.
 - Adding one device's export to another doubled the solves that both had imported from the same csTimer file.
 - The browser is asked to keep your solves after the first solve of each visit, once there are 50 or more. It was asked only at solve 50, so never for those who already had more.
