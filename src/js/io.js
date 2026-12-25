@@ -1,5 +1,5 @@
 import { solvesToBackUp } from "./practice.js";
-import { getState, getActiveSolves, updateSettings, replaceState, addImportedSessions } from "./storage.js";
+import { getState, getActiveSolves, updateSettings, replaceState, addFromExport, addImportedSessions } from "./storage.js";
 import { isCsTimerExport, readCsTimer, writeCsTimer } from "./cstimer.js";
 import { formatTime, applyPenalty } from "./utils.js";
 
@@ -153,17 +153,27 @@ const importCsTimer = async (data) => {
 };
 
 const importOwn = async (data) => {
-  const confirmed = window.confirm(
-    "Importing will overwrite your current local data. Continue?"
-  );
-  if (!confirmed) {
+  // Nothing to lose here, so take the settings and sessions too
+  if (!getState().solves.length) {
+    if (!window.confirm(`Import ${plural(data.solves.length, "solve")} and the settings from this file?`)) {
+      return false;
+    }
+    if (!(await replaceState(data))) {
+      window.alert(NO_ROOM);
+      return false;
+    }
+    return true;
+  }
+  if (!window.confirm("Add the solves from this file that are not here yet? Your own solves and settings stay.")) {
     return false;
   }
-  if (!(await replaceState(data))) {
+  const added = await addFromExport(data);
+  if (added === null) {
     window.alert(NO_ROOM);
     return false;
   }
-  return true;
+  window.alert(added ? `Added ${plural(added, "solve")}.` : "Nothing new: these solves are already here.");
+  return added > 0;
 };
 
 const importFrom = async (file) => {

@@ -42,7 +42,7 @@ The pencil next to the scramble lets you type or paste your own. Everything else
 
 **Using a Stackmat or another timer?** Set "Enter times by" to Typing and type each time: `12.34`, `1234` and `1:02.50` all work, `12.34+` is a time with the +2 already in it, and `DNF` is a DNF.
 
-**Moving from csTimer?** In csTimer pick Export, then Export to file. Here, open Settings and Import that file. Each csTimer session becomes a session here, with its times, penalties, scrambles, comments and dates. Your own solves stay, and importing the same file again only adds what is new. Puzzles other than 2x2 to 7x7 cubes are left out. Importing this app's own JSON export replaces the data in your browser.
+**Moving from csTimer?** In csTimer pick Export, then Export to file. Here, open Settings and Import that file. Each csTimer session becomes a session here, with its times, penalties, scrambles, comments and dates. Your own solves stay, and importing the same file again only adds what is new. Puzzles other than 2x2 to 7x7 cubes are left out. **Two devices?** Import this app's own JSON export to add the solves that are missing. Sessions with the same name are joined. In a browser without solves it brings the settings too.
 
 **Going back?** "For csTimer" in Settings makes a file csTimer can import. csTimer replaces everything it has with that file, so import your csTimer solves here first.
 

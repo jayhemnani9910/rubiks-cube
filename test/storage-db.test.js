@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
 // Just enough of IndexedDB for solve-db.js: a store with counting keys and one for
-// settings. Transactions
-// run one after another, each on a copy that replaces the records only when it succeeds.
+// settings. Transactions run one after another, each on a copy that replaces the records
+// only when it succeeds.
 let records;
 let meta;
 let nextKey;
 let openFails;
 let writeFails;
+let closed;
 let lastTransaction = Promise.resolve();
 const runTransaction = (transaction, steps) => {
   const draft = new Map(records);
@@ -28,6 +29,9 @@ const runTransaction = (transaction, steps) => {
 const fakeDb = {
   close: () => {},
   transaction: () => {
+    if (closed) {
+      throw new DOMException("closing", "InvalidStateError");
+    }
     const steps = [];
     const request = (work) => {
       const pending = {};
@@ -67,6 +71,7 @@ globalThis.indexedDB = {
       throw new Error("blocked");
     }
     const request = { result: fakeDb };
+    closed = closed === "for good" ? closed : false;
     queueMicrotask(() => request.onsuccess());
     return request;
   },
@@ -121,6 +126,7 @@ beforeEach(() => {
   nextKey = 0;
   openFails = false;
   writeFails = false;
+  closed = false;
   local = new Map();
   quota = Infinity;
   alerts = [];
@@ -279,6 +285,7 @@ test("an import cut off before the settings were saved is finished on the next v
     sessions: [{ id: "new", name: "New" }],
     solves: [solve("x", { sessionId: "new" })],
   });
+  await settled();
   // As if the page closed right after the database was done
   local = before;
   meta.set("head", { settings: { sessionId: "new" }, sessions: [{ id: "new", name: "New" }] });
@@ -313,4 +320,54 @@ test("a session that another tab deleted cannot be picked", async () => {
   const { sessionId } = storage.getState().settings;
   storage.setActiveSession("deleted");
   assert.equal(storage.getState().settings.sessionId, sessionId);
+});
+
+test("a solve is saved after the browser closed the database", async () => {
+  const storage = await load();
+  closed = true;
+  storage.addSolve(solve("a"));
+  storage.updateSolvePenalty("a", "dnf");
+  await settled();
+  assert.deepEqual([...records.values()].map(({ id, penalty }) => id + penalty), ["adnf"]);
+  assert.equal(alerts.length, 0);
+});
+
+test("a database that stays closed says to export and reload", async () => {
+  const storage = await load();
+  closed = "for good";
+  storage.addSolve(solve("a"));
+  await settled();
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0], /reload/);
+});
+
+test("solves the old version saved after the move are added once", async () => {
+  oldSave([solve("a", { createdAt: "2026-01-01T00:00:00.000Z" })]);
+  const first = await load();
+  first.deleteSolve("a");
+  await settled();
+  const later = new Date(Date.now() + 60000).toISOString();
+  oldSave([solve("late", { createdAt: later }), solve("a", { createdAt: "2026-01-01T00:00:00.000Z" })]);
+  const second = await load();
+  assert.deepEqual(ids(second), ["late"]);
+  await settled();
+  assert.deepEqual(ids(await load()), ["late"]);
+});
+
+test("importing an export of this app adds only what is missing", async () => {
+  oldSave([solve("b", { createdAt: "2026-01-02" }), solve("a", { createdAt: "2026-01-01" })]);
+  const storage = await load();
+  const file = {
+    settings: { sessionId: "p", theme: "light" },
+    sessions: [{ id: "p", name: "Main" }],
+    solves: [
+      solve("c", { sessionId: "p", createdAt: "2026-01-03" }),
+      solve("b", { sessionId: "p", createdAt: "2026-01-02" }),
+    ],
+  };
+  assert.equal(await storage.addFromExport(file), 1);
+  assert.equal(await storage.addFromExport(file), 0);
+  assert.deepEqual(storage.getActiveSolves().map(({ id }) => id), ["c", "b", "a"]);
+  assert.equal(storage.getState().settings.theme, "dark");
+  assert.deepEqual(ids(await load()), ["c", "b", "a"]);
 });

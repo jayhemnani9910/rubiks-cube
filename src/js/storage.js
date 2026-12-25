@@ -137,6 +137,7 @@ const readKey = (key) => {
   }
 };
 
+const loadedAt = new Date().toISOString();
 let cachedState = mergeState(readKey(HEAD_KEY) ?? readKey(STORAGE_KEY) ?? {});
 
 // null until loadSolves() has opened it, and for good when the browser has none
@@ -147,6 +148,22 @@ let solvesMissing = false;
 let changes = 0;
 
 export const getState = () => cachedState;
+
+// Writes run one after another. Browsers can close a database under an open page, mostly
+// on phones; then open it again and repeat. A write that failed has saved nothing.
+let lastWrite = Promise.resolve();
+const useDb = (work) => {
+  const run = lastWrite
+    .then(() => work(db))
+    .catch(async () => {
+      const reopened = await openSolveDb();
+      db.close();
+      db = reopened;
+      return work(db);
+    });
+  lastWrite = run.catch(() => {});
+  return run;
+};
 
 const headOf = (state) => {
   const head = { ...state };
@@ -210,7 +227,7 @@ const moveIntoDb = async (opened, stored) => {
   const ids = new Set(stored.map((solve) => solve.id));
   const missing = cachedState.solves.filter((solve) => !ids.has(solve.id));
   const solves = [...stored, ...missing].sort(newestFirst);
-  const state = withRecoveredSessions(mergeState({ ...cachedState, solves }));
+  const state = withRecoveredSessions(mergeState({ ...cachedState, solves, movedAt: loadedAt }));
   if (missing.length) {
     await importSolves(opened, missing, headOf(state), { replace: false });
     if ((await readDb(opened)).solves.length !== solves.length) {
@@ -220,6 +237,30 @@ const moveIntoDb = async (opened, stored) => {
   saveFirstHead(state);
   await forgetHead(opened);
   return state;
+};
+
+// A tab still on the old version, or that version put back for a while, saves to the old
+// key. Take the solves made there since the move, once.
+const takeLateSolves = async (state) => {
+  const old = readKey(STORAGE_KEY);
+  const known = new Set(state.solves.map((solve) => solve.id));
+  const late = (old?.solves ?? []).filter(
+    (solve) => solve?.createdAt > state.movedAt && !known.has(solve.id)
+  );
+  if (!late.length) {
+    return state;
+  }
+  const { solves } = mergeState({ ...state, solves: late });
+  const used = new Set(solves.map((solve) => solve.sessionId));
+  const here = new Set(state.sessions.map((session) => session.id));
+  const sessions = (old.sessions ?? []).filter(({ id }) => used.has(id) && !here.has(id));
+  const next = withRecoveredSessions({
+    ...state,
+    movedAt: loadedAt,
+    sessions: [...state.sessions, ...sessions],
+    solves: [...solves, ...state.solves].sort(newestFirst),
+  });
+  return (await importIntoDb(next, solves, { replace: false })) ? next : state;
 };
 
 // Opens the solve database, and moves the solves of older versions into it
@@ -235,6 +276,7 @@ export const loadSolves = async () => {
       if (head) {
         finishImport();
       }
+      cachedState = await takeLateSolves(cachedState);
     } else {
       cachedState = await moveIntoDb(opened, solves);
       db = opened;
@@ -274,7 +316,7 @@ export const onExternalChange = (callback) => {
       do {
         // A solve made here while reading would be missing from what was read
         before = changes;
-        ({ solves } = await readDb(db));
+        ({ solves } = await useDb(readDb));
       } while (before !== changes);
     }
     take({ ...readKey(HEAD_KEY), solves });
@@ -289,7 +331,9 @@ const saveFailed = (error, warn = true) => {
   if (warn && !warnedSaveFailed) {
     warnedSaveFailed = true;
     globalThis.alert?.(
-      "Browser storage is full or blocked, so new solves are not being saved. Export your data from Settings to keep it."
+      error?.name === "InvalidStateError"
+        ? "The browser closed its storage, so new solves are not being saved. Export your data from Settings, then reload this page."
+        : "Browser storage is full or blocked, so new solves are not being saved. Export your data from Settings to keep it."
     );
   }
 };
@@ -320,14 +364,14 @@ const tellOtherTabs = () => {
 // The solves of an import are in; now localStorage gets the settings and sessions
 const finishImport = () => {
   if (saveState({ warn: false })) {
-    forgetHead(db).catch(() => {});
+    useDb(forgetHead).catch(() => {});
   }
   tellOtherTabs();
 };
 
 const importIntoDb = async (state, solves, options) => {
   try {
-    await importSolves(db, solves, headOf(state), options);
+    await useDb((solveDb) => importSolves(solveDb, solves, headOf(state), options));
   } catch (error) {
     saveFailed(error, false);
     return false;
@@ -342,7 +386,7 @@ const importIntoDb = async (state, solves, options) => {
 // Replaces everything with imported data. Nothing changes if it cannot be saved.
 // Answers with a promise when the solves go to the database.
 export const replaceState = (state) => {
-  const next = mergeState(state);
+  const next = mergeState({ ...state, movedAt: cachedState.movedAt });
   if (solvesMissing) {
     return false;
   }
@@ -358,13 +402,53 @@ export const replaceState = (state) => {
   return true;
 };
 
+// Adds the solves of another copy of this app that are not here yet. A session with the
+// same name counts as the same one. Answers with how many were added, or null.
+export const addFromExport = async (data) => {
+  const theirs = mergeState(data);
+  const mine = cachedState;
+  if (solvesMissing) {
+    return null;
+  }
+  const known = new Set(mine.solves.map((solve) => solve.id));
+  const fresh = theirs.solves.filter((solve) => !known.has(solve.id));
+  const used = new Set(fresh.map((solve) => solve.sessionId));
+  const sessions = [...mine.sessions];
+  const place = new Map();
+  theirs.sessions
+    .filter(({ id }) => used.has(id))
+    .forEach((session) => {
+      const same =
+        sessions.find(({ id }) => id === session.id) ??
+        sessions.find(({ name }) => name === session.name);
+      place.set(session.id, same?.id ?? session.id);
+      if (!same) {
+        sessions.push(session);
+      }
+    });
+  const added = fresh.map((solve) => ({
+    ...solve,
+    sessionId: place.get(solve.sessionId) ?? solve.sessionId,
+  }));
+  if (!added.length) {
+    return 0;
+  }
+  const state = withRecoveredSessions({
+    ...mine,
+    sessions,
+    solves: [...added, ...mine.solves].sort(newestFirst),
+  });
+  const saved = db ? await importIntoDb(state, added, { replace: false }) : replaceState(state);
+  return saved ? added.length : null;
+};
+
 // `writeSolves` makes the same change in the database; leave it out when no solve changes
 export const updateState = (updater, writeSolves) => {
   cachedState = updater(cachedState);
   changes += 1;
   saveState();
   if (db && writeSolves) {
-    writeSolves(db).then(tellOtherTabs, saveFailed);
+    useDb(writeSolves).then(tellOtherTabs, saveFailed);
   }
   return cachedState;
 };
