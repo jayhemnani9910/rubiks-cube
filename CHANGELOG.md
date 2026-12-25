@@ -9,6 +9,8 @@ All notable changes to this project are written down here. The format follows [K
 - Random-state scrambles for 2x2 and 3x3, like the ones used in competition, from a solver that runs in a web worker.
 - Import a csTimer export: its sessions are added next to yours.
 - Type times in instead of using the timer.
+- Keyboard shortcuts window, from the menu, Settings or the `?` key.
+- A CSV export button in Settings.
 - Demo GIF, changelog, and tests for scrambles and time formatting, which now run in CI.
 - Delete a single solve from the history list.
 - A new scramble appears after every solve.

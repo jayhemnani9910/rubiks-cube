@@ -670,6 +670,7 @@ body.timing .timer-display {
 .io-actions { display: flex; gap: var(--space-2); }
 .io-actions button { flex: 1; }
 .btn-full { width: 100%; }
+.btn-full + .btn-full { margin-top: var(--space-2); }
 
 .setting-note {
   margin-top: var(--space-2);
@@ -1070,6 +1071,39 @@ input:focus-visible {
   display: flex;
   gap: var(--space-3);
   justify-content: center;
+}
+
+/* ===== Keyboard Shortcuts ===== */
+.shortcuts-card { width: min(440px, 90vw); }
+
+.shortcuts-list {
+  margin: var(--space-5) 0;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.shortcuts-list div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.shortcuts-list dt { white-space: nowrap; }
+.shortcuts-list dd { color: var(--color-text-secondary); text-align: right; }
+
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0.1em 0.45em;
+  border: 1px solid var(--glass-border-hover);
+  border-radius: var(--radius-sm);
+  background: var(--glass-bg);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  text-align: center;
 }
 
 /* ===== Tutorial Modal — Glass ===== */

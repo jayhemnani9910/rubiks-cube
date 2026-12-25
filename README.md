@@ -28,11 +28,12 @@ Press `g` for a scramble, `Space` to start inspection, `Space` again to start th
 | `z` | Reset the cube and clear the scramble |
 | `Space` | Inspection, start, stop |
 | `Escape` | Reset the timer, or close an open panel |
+| `?` | Show the shortcuts |
 
 Pick the cube size at the top of the page. Everything else is in the two panels on the right:
 
 - **Stats:** best, worst, mean, Ao5, Ao12, Ao100, your last 10 personal bests, solve history (set +2 or DNF, or delete a solve), a trend chart and a histogram. Each cube size and session has its own numbers, and Clear Session wipes only the ones you're looking at.
-- **Settings:** timer or typed times, inspection, sounds, dark or light theme, 2 or 3 decimals, sessions (new, rename, delete), the tutorial, and data export and import.
+- **Settings:** timer or typed times, inspection, sounds, dark or light theme, 2 or 3 decimals, sessions (new, rename, delete), the tutorial, export as JSON (everything) or CSV (the solves you're looking at), and import.
 
 **Using a Stackmat or another timer?** Set "Enter times by" to Typing and type each time: `12.34`, `1234` and `1:02.50` all work, `12.34+` is a time with the +2 already in it, and `DNF` is a DNF.
 

@@ -6,7 +6,7 @@ import {
 } from "./cube.js";
 import { generateScramble } from "./scramble.js";
 import { toggleTimer, resetTimer, isTimerActive } from "./timer.js";
-import { isAnyPanelOpen } from "./panels.js";
+import { isAnyPanelOpen, openShortcuts } from "./panels.js";
 
 const CUBE_ROTATION_KEYS = {
   ArrowLeft: 0,
@@ -59,6 +59,9 @@ export const handleInput = (eventKey) => {
       break;
     case "z":
       resetCube();
+      break;
+    case "?":
+      openShortcuts();
       break;
     default:
       break;

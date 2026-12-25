@@ -15,7 +15,9 @@ export const isAnyPanelOpen = () =>
   panels().some((p) => !p.classList.contains("hide"));
 
 const dialogs = () =>
-  [document.getElementById("onboarding"), document.getElementById("tutorial-modal")].filter(Boolean);
+  ["onboarding", "tutorial-modal", "shortcuts-modal"]
+    .map((id) => document.getElementById(id))
+    .filter(Boolean);
 
 // A panel, the onboarding or the tutorial is covering the timer
 export const isOverlayOpen = () =>
@@ -51,6 +53,33 @@ const togglePanel = (panel) => {
   } else {
     openPanel(panel);
   }
+};
+
+const shortcutsModal = () => document.getElementById("shortcuts-modal");
+let focusBeforeShortcuts = null;
+
+export const openShortcuts = () => {
+  focusBeforeShortcuts = document.activeElement;
+  closeAllPanels();
+  shortcutsModal()?.classList.remove("hide");
+  document.getElementById("shortcuts-close")?.focus();
+};
+
+const closeShortcuts = () => {
+  shortcutsModal()?.classList.add("hide");
+  // Falls through to the page when the button that opened it is now hidden
+  focusBeforeShortcuts?.focus();
+};
+
+const initShortcuts = () => {
+  document.getElementById("menu-keyboard")?.addEventListener("click", openShortcuts);
+  document.getElementById("shortcuts-open")?.addEventListener("click", openShortcuts);
+  document.getElementById("shortcuts-close")?.addEventListener("click", closeShortcuts);
+  shortcutsModal()?.addEventListener("click", (event) => {
+    if (event.target === shortcutsModal()) {
+      closeShortcuts();
+    }
+  });
 };
 
 const initTabs = () => {
@@ -124,6 +153,10 @@ export const initPanels = () => {
   // Escape key to close panels
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      if (!shortcutsModal()?.classList.contains("hide")) {
+        closeShortcuts();
+        return;
+      }
       const anyOpen = panels().some((p) => !p.classList.contains("hide"));
       if (anyOpen) {
         closeAllPanels();
@@ -131,6 +164,8 @@ export const initPanels = () => {
       }
     }
   });
+
+  initShortcuts();
 
   // Initialize tabs
   initTabs();

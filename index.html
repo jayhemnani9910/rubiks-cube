@@ -141,11 +141,13 @@
             </div>
             <div class="setting-group">
                 <button type="button" id="tutorial-open" class="btn-full">Open Tutorial</button>
+                <button type="button" id="shortcuts-open" class="btn-full">Keyboard Shortcuts</button>
             </div>
             <div class="setting-group">
                 <div class="setting-label">Data</div>
                 <div class="io-actions">
                     <button type="button" id="export-json">Export</button>
+                    <button type="button" id="export-csv">Export CSV</button>
                     <button type="button" id="import-json">Import</button>
                     <input type="file" id="import-file" class="hide" accept=".json,.txt,application/json,text/plain">
                 </div>
@@ -262,7 +264,6 @@
             <div class="preview-face preview-back"><span data-piece="b1"></span><span data-piece="b2"></span><span data-piece="b3"></span><span data-piece="b4"></span><span data-piece="b5"></span><span data-piece="b6"></span><span data-piece="b7"></span><span data-piece="b8"></span><span data-piece="b9"></span></div>
             <div class="preview-face preview-down"><span data-piece="d1"></span><span data-piece="d2"></span><span data-piece="d3"></span><span data-piece="d4"></span><span data-piece="d5"></span><span data-piece="d6"></span><span data-piece="d7"></span><span data-piece="d8"></span><span data-piece="d9"></span></div>
         </div>
-        <button type="button" id="export-csv"></button>
         <select id="leaderboard-cube"></select>
         <button type="button" id="leaderboard-submit"></button>
         <ol id="leaderboard-list"></ol>
@@ -289,6 +290,24 @@
                 <button type="button" id="onboarding-skip">Skip</button>
                 <button type="button" id="onboarding-next">Next</button>
             </div>
+        </div>
+    </div>
+
+    <!-- Keyboard Shortcuts -->
+    <div id="shortcuts-modal" class="onboarding hide" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
+        <div class="onboarding-card shortcuts-card">
+            <h2 id="shortcuts-title" class="panel-title">Keyboard Shortcuts</h2>
+            <dl class="shortcuts-list">
+                <div><dt><kbd>Space</kbd></dt><dd>Inspection, start, stop</dd></div>
+                <div><dt><kbd>Esc</kbd></dt><dd>Reset the timer, or close a panel</dd></div>
+                <div><dt><kbd>G</kbd></dt><dd>New scramble</dd></div>
+                <div><dt><kbd>Z</kbd></dt><dd>Reset the cube</dd></div>
+                <div><dt><kbd>R</kbd> <kbd>L</kbd> <kbd>U</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>B</kbd></dt><dd>Turn a face clockwise</dd></div>
+                <div><dt><kbd>Shift</kbd> + face key</dt><dd>Turn it counter-clockwise</dd></div>
+                <div><dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></dt><dd>Rotate the view</dd></div>
+                <div><dt><kbd>?</kbd></dt><dd>Show this list</dd></div>
+            </dl>
+            <button type="button" id="shortcuts-close">Close</button>
         </div>
     </div>
 
