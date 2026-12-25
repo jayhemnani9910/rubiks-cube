@@ -10,13 +10,17 @@ const fakeMicrophone = () => {
     window.askedFor = wanted;
     const context = new AudioContext({ sampleRate: 48000 });
     const out = context.createMediaStreamDestination();
+    let free = 0;
+    // One after the other: two at once would be noise
     window.playSignal = (samples) => {
       const buffer = context.createBuffer(1, samples.length, 48000);
       buffer.copyToChannel(Float32Array.from(samples), 0);
       const source = context.createBufferSource();
       source.buffer = buffer;
       source.connect(out);
-      source.start();
+      const at = Math.max(free, context.currentTime);
+      source.start(at);
+      free = at + buffer.duration;
     };
     window.microphone = out.stream.getTracks()[0];
     return out.stream;

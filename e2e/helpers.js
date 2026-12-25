@@ -27,11 +27,12 @@ export const openApp = async (
     localStorage.rubiksCubeState ??= state;
   }, JSON.stringify(saved));
   await page.goto("./");
-  await expectScramble(page);
+  await expectScramble(page, ["PLL", "OLL"].includes(settings?.cubeType) ? 6 : 10);
 };
 
-export const expectScramble = (page) =>
-  expect(page.locator("#seq")).toHaveText(/^([URFDLB]\S* ?){10,}$/);
+// The shortest last-layer cases take fewer moves than a whole scramble
+export const expectScramble = (page, least = 10) =>
+  expect(page.locator("#seq")).toHaveText(new RegExp(`^([URFDLB]\\S* ?){${least},}$`));
 
 export const startTimer = async (page) => {
   await page.keyboard.down("Space");
