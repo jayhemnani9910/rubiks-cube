@@ -33,7 +33,9 @@ export const nextTraining = async () => {
   const chosen = activeIds(type);
   // With all of them off there is nothing to pick from, so use every case
   const ids = chosen.length ? chosen : CASES[type].map(({ id }) => id);
-  const caseId = pickCase(ids, caseStats(getActiveSolves()), lastId, randomInt(2 ** 30) / 2 ** 30);
+  // A long cross is slower without being known less well, so there each length is as likely
+  const stats = caseStats(type === "CROSS" ? [] : getActiveSolves());
+  const caseId = pickCase(ids, stats, lastId, randomInt(2 ** 30) / 2 ** 30);
   lastId = caseId;
   const sequence = await nextCaseScramble(type, caseId, crossColor);
   if (type === "CROSS") {
@@ -97,7 +99,7 @@ export const renderTrainer = () => {
   document.getElementById("cross-color").value = crossColor;
   const stats = caseStats(getActiveSolves());
   const slowness = ({ id }) => stats.get(id)?.average ?? 0;
-  const slowestFirst = CASES[type].toSorted((a, b) => slowness(b) - slowness(a));
+  const slowestFirst = [...CASES[type]].sort((a, b) => slowness(b) - slowness(a));
   rows.replaceChildren(...slowestFirst.map((item) => caseRow(type, item, stats.get(item.id), precision)));
   document.getElementById("case-count").textContent =
     `${activeIds(type).length} of ${CASES[type].length} on`;
