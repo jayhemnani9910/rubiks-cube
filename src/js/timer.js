@@ -14,6 +14,8 @@ import { playInspectionCall, playStartSound, playStopSound } from "./sound.js";
 let timerRunning = false;
 let timerStart = 0;
 let elapsed = 0;
+// Of the solve on the clock
+let shownPenalty = "ok";
 let timerFrame = null;
 let lastDisplayUpdate = 0;
 const DISPLAY_INTERVAL = 33; // ~30fps throttle for timer text updates
@@ -59,11 +61,13 @@ const updateTimerDisplay = () => {
     return;
   }
 
+  shownPenalty = "ok";
   const precision = getState().settings.precision;
   display.textContent = formatTime(elapsed, precision);
 };
 
 const updateTimerDisplayWithPenalty = (penalty) => {
+  shownPenalty = penalty;
   const display = timerDisplay();
   if (!display) {
     return;
@@ -324,7 +328,7 @@ export const showSolve = ({ timeMs, penalty }) => {
 };
 
 export const refreshTimer = () => {
-  updateTimerDisplay();
+  updateTimerDisplayWithPenalty(shownPenalty);
 };
 
 export const initTimer = ({ onSolve } = {}) => {

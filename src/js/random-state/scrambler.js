@@ -106,10 +106,14 @@ export const warmUp = (cubeType) => {
 // Rejects when the worker cannot run; the caller then uses random moves
 export const nextRandomState = async (cubeType) => {
   warmUp(cubeType);
-  const sequence = await ready.get(cubeType);
-  // Used up: never hand out the same scramble twice
-  writeSaved(cubeType, null);
-  prepare(cubeType);
+  const next = ready.get(cubeType);
+  const sequence = await next;
+  // Used up, so make another. Of several requests while it was being made only the last
+  // one shows it, and one new scramble is enough.
+  if (ready.get(cubeType) === next) {
+    writeSaved(cubeType, null);
+    prepare(cubeType);
+  }
   return sequence;
 };
 

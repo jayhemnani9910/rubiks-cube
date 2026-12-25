@@ -444,6 +444,9 @@ button:disabled {
 }
 
 .typed-time {
+  /* Undoes the timer around it, so a time can be selected and pasted */
+  -webkit-user-select: text;
+  user-select: text;
   width: 11rem;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
