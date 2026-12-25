@@ -203,3 +203,29 @@ test("the keyboard keeps its place in the history after a change", async ({ page
   await expectSaved(page, 2);
   expect(await at()).toBe("a solve-delete");
 });
+
+test("an app left open offers the new version, and only when there is one", async ({ page, context }) => {
+  await page.clock.install();
+  await openApp(page);
+  const comeBack = () =>
+    page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  const looked = () => page.waitForResponse(/index\.html/);
+  await page.clock.fastForward(61 * 60_000);
+  let answer = looked();
+  await comeBack();
+  await answer;
+  await expect(page.locator("#toast")).toBeHidden();
+
+  await context.route(/index\.html/, (route) =>
+    route.fulfill({ contentType: "text/html", body: '<script type="module" src="./new.js"></script>' })
+  );
+  await page.clock.fastForward(61 * 60_000);
+  answer = looked();
+  await comeBack();
+  await answer;
+  await expect(page.locator("#toast")).toContainText("A new version is ready");
+  await page.clock.fastForward(60_000);
+  await expect(page.locator("#toast")).toBeVisible();
+  await page.getByRole("button", { name: "Later" }).click();
+  await expect(page.locator("#toast")).toBeHidden();
+});

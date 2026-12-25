@@ -6,6 +6,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Added
 
+- An app left open says when a new version is ready.
 - Your last five times and the number of solves on the main screen, with the best and worst in brackets.
 - The scramble before this one: press `P`, or "Same scramble" after you delete a false start.
 - A phone screen stays on between solves too, until five minutes after the last touch.

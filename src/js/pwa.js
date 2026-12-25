@@ -1,3 +1,29 @@
+import { showToast } from "./toast.js";
+
+const HOUR = 60 * 60 * 1000;
+
+// An open app keeps running the version it started with, and the server no longer has the
+// files of that one
+const offerNewVersion = async () => {
+  const running = document.querySelector("script[type=module][src]")?.getAttribute("src");
+  try {
+    const response = await fetch("./index.html", {
+      cache: "no-cache",
+      headers: { accept: "text/html" },
+    });
+    if (response.ok && !(await response.text()).includes(running)) {
+      showToast(
+        "A new version is ready",
+        ["Reload", () => location.reload()],
+        ["Later", () => {}],
+        { stays: true }
+      );
+    }
+  } catch {
+    // Offline: next time
+  }
+};
+
 export const initPwa = () => {
   if (!("serviceWorker" in navigator)) {
     return;
@@ -100,8 +126,20 @@ export const initPwa = () => {
     }).observe({ type: "resource", buffered: true });
   };
 
+  // An installed app can stay open for weeks
+  let lookedAt = Date.now();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && Date.now() - lookedAt > HOUR) {
+      lookedAt = Date.now();
+      offerNewVersion();
+    }
+  });
+
   window.addEventListener("load", () => {
-    navigator.serviceWorker.addEventListener("controllerchange", cacheThisVisit);
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      cacheThisVisit();
+      offerNewVersion();
+    });
     navigator.serviceWorker.register("./sw.js").catch((error) => {
       console.warn("Service worker registration failed", error);
     });
