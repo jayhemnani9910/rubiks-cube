@@ -115,6 +115,8 @@ const initTabs = () => {
 };
 
 export const initPanels = () => {
+  // Also opened by tutorial.js; the panel must not hide the demo
+  document.getElementById("tutorial-open")?.addEventListener("click", closeAllPanels);
   // Settings toggle
   const settingsToggle = document.getElementById("settings-toggle");
   if (settingsToggle) {

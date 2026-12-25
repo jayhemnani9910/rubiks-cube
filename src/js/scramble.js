@@ -76,6 +76,19 @@ export const generateScramble = async () => {
   showScramble(sequence, cubeType);
 };
 
+// Runs something that turns the cube, then puts the scramble on screen back
+export const keepingScramble = async (action) => {
+  const { cubeType } = getState().settings;
+  const before = document.getElementById("seq")?.textContent.trim();
+  const request = latestRequest;
+  resetCube();
+  await action();
+  // A newer scramble is already on the cube
+  if (before && request === latestRequest) {
+    showScramble(before.split(/\s+/), cubeType);
+  }
+};
+
 // Lets you type or paste a scramble, for example from a competition
 export const editScramble = () => {
   const { cubeType } = getState().settings;

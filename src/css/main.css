@@ -1371,6 +1371,29 @@ kbd {
   flex-shrink: 0;
 }
 
+/* While a demo plays only its moves stay, below the cube */
+.tutorial-watching {
+  background: none;
+  backdrop-filter: none;
+  place-items: end center;
+}
+
+.tutorial-watching .tutorial-card { width: auto; }
+.tutorial-watching .tutorial-body { display: block; }
+
+.tutorial-watching :is(
+  .tutorial-header,
+  .tutorial-sidebar,
+  .tutorial-footer,
+  .tutorial-step-title,
+  .tutorial-step-text
+) { display: none; }
+
+.tutorial-watching .tutorial-moves {
+  padding: 0;
+  border: none;
+}
+
 @media (max-width: 700px) {
   .tutorial-body { grid-template-columns: 1fr; }
   .tutorial-sidebar {
