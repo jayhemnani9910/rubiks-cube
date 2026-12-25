@@ -1,5 +1,14 @@
 import { getState, getActiveSolves } from "./storage.js";
-import { formatAverage, formatTime, applyPenalty, buildHistogram, isShown, rollingAverages } from "./utils.js";
+import {
+  formatAverage,
+  formatTime,
+  applyPenalty,
+  buildHistogram,
+  cutTimes,
+  isShown,
+  outlierLimit,
+  rollingAverages,
+} from "./utils.js";
 
 let ChartClass = null;
 let trendChart = null;
@@ -56,14 +65,21 @@ const buildTrend = (solves, colors) => {
     pointHitRadius: 0,
     spanGaps: true,
   });
+  const singles = latest(solves.map((solve) => toSeconds(applyPenalty(solve))));
+  const limit = outlierLimit(singles.filter((value) => value !== null));
   return {
+    // The axis stops there, and the dots above it sit on the edge
+    limit,
     labels: Array.from({ length: count }, (_, i) => total - count + i + 1),
     datasets: [
       line("Ao12", 12, colors.ao12),
       line("Ao5", 5, colors.ao5),
       {
         label: "Single",
-        data: latest(solves.map((solve) => toSeconds(applyPenalty(solve)))),
+        data: singles.map((value) => (limit && value > limit ? limit : value)),
+        times: singles,
+        // Whole dots on the edge
+        clip: 5,
         borderColor: colors.muted,
         backgroundColor: colors.muted,
         // Dots only: a line through every single hides the averages
@@ -82,8 +98,10 @@ const buildBars = (solves, colors) => {
   const digits = size < 1 ? 1 : 0;
   const label = (seconds) => formatAverage(seconds * 1000, digits);
   return {
-    labels: bins.map(({ start }) => label(start)),
-    ranges: bins.map(({ start }) => `${label(start)} to ${label(start + size)}`),
+    labels: bins.map(({ start, over }) => (over ? `> ${label(start)}` : label(start))),
+    ranges: bins.map(({ start, over }) =>
+      over ? `Over ${label(start)}` : `${label(start)} to ${label(start + size)}`
+    ),
     datasets: [
       {
         label: "Solves",
@@ -120,8 +138,9 @@ const baseOptions = (colors) => ({
   },
 });
 
-const trendOptions = (colors, precision) => {
+const trendOptions = (colors, precision, limit) => {
   const options = baseOptions(colors);
+  options.scales.y.max = limit ?? undefined;
   options.interaction = { mode: "index", intersect: false };
   options.scales.y.ticks.callback = axisTime;
   options.plugins.legend = {
@@ -133,7 +152,12 @@ const trendOptions = (colors, precision) => {
   options.plugins.tooltip.reverse = true;
   options.plugins.tooltip.callbacks = {
     title: ([item]) => `Solve ${item.label}`,
-    label: (item) => ` ${item.dataset.label}  ${(item.dataset.label === "Single" ? formatTime : formatAverage)(item.parsed.y * 1000, precision)}`,
+    label: ({ dataset, dataIndex, parsed }) =>
+      ` ${dataset.label}  ${
+        dataset.times
+          ? formatTime(dataset.times[dataIndex] * 1000, precision)
+          : formatAverage(parsed.y * 1000, precision)
+      }`,
   };
   return options;
 };
@@ -162,15 +186,16 @@ export const renderCharts = () => {
     return;
   }
 
-  const solves = getActiveSolves();
   const { precision } = getState().settings;
+  const solves = cutTimes(getActiveSolves(), precision);
   const colors = getChartColors();
+  const trend = buildTrend(solves, colors);
   trendChart = draw(
     trendChart,
     trendCanvas(),
     "line",
-    buildTrend(solves, colors),
-    trendOptions(colors, precision)
+    trend,
+    trendOptions(colors, precision, trend.limit)
   );
   histogramChart = draw(
     histogramChart,

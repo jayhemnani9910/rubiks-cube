@@ -1,8 +1,8 @@
 import { solvesToBackUp } from "./practice.js";
-import { getState, getActiveSolves, updateSettings, replaceState, addFromExport, addImportedSessions } from "./storage.js";
+import { getState, getActiveSolves, updateSettings, replaceState, addFromExport, addImportedSessions, newInExport } from "./storage.js";
 import { isCsTimerExport, readCsTimer, writeCsTimer } from "./cstimer.js";
 import { isTwistyTimerBackup, readTwistyTimer } from "./twisty-timer.js";
-import { formatTime, applyPenalty } from "./utils.js";
+import { formatTime, applyPenalty, plural } from "./utils.js";
 
 const exportJsonButton = () => document.getElementById("export-json");
 const exportCsvButton = () => document.getElementById("export-csv");
@@ -112,8 +112,7 @@ const exportCsv = () => {
   downloadFile(csv, "rubiks-cube-solves.csv", "text/csv");
 };
 
-const plural = (count, word) => `${count.toLocaleString()} ${word}${count === 1 ? "" : "s"}`;
-
+const NOTHING_NEW = "Nothing new: these solves are already here.";
 const NO_ROOM = "Import failed: there is not enough browser storage for this file.";
 
 // Returns whether anything was imported
@@ -143,7 +142,7 @@ const importSessions = async ({ sessions, skipped }, from) => {
     return false;
   }
   if (!result.added) {
-    window.alert("Nothing new: these solves are already here.");
+    window.alert(NOTHING_NEW);
     return false;
   }
   const overLimit = result.overLimit
@@ -165,7 +164,16 @@ const importOwn = async (data) => {
     }
     return true;
   }
-  if (!window.confirm("Add the solves from this file that are not here yet? Your own solves and settings stay.")) {
+  const { fresh, joins } = newInExport(data);
+  if (!fresh.length) {
+    window.alert(NOTHING_NEW);
+    return false;
+  }
+  const names = joins.map(
+    ({ name, count, into }) =>
+      `${name}: ${plural(count, "solve")}, ${into ? `joins your "${into}"` : "a new session"}`
+  );
+  if (!window.confirm(`Add ${plural(fresh.length, "solve")}? Your own solves and settings stay.\n\n${names.join("\n")}`)) {
     return false;
   }
   const added = await addFromExport(data);
@@ -173,7 +181,7 @@ const importOwn = async (data) => {
     window.alert(NO_ROOM);
     return false;
   }
-  window.alert(added ? `Added ${plural(added, "solve")}.` : "Nothing new: these solves are already here.");
+  window.alert(added ? `Added ${plural(added, "solve")}.` : NOTHING_NEW);
   return added > 0;
 };
 

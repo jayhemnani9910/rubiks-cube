@@ -7,9 +7,12 @@ import {
   bestAverageOf,
   computeAverage,
   computeAverageOf,
+  cutTimes,
+  isBigCube,
   isShown,
   lastTimes,
   nextAo5,
+  plural,
   standardDeviation,
 } from "./utils.js";
 import { renderLastSolve } from "./last-solve.js";
@@ -46,6 +49,7 @@ const formatDate = (isoString) => {
   return date.toLocaleDateString(undefined, {
     month: "short",
     day: "2-digit",
+    year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
   });
 };
 
@@ -203,24 +207,27 @@ const setTexts = (texts) =>
     }
   });
 
-const countText = (count) => `${count.toLocaleString()} solve${count === 1 ? "" : "s"}`;
-
 export const renderStats = () => {
-  const { precision } = getState().settings;
-  const solves = getActiveSolves();
+  const { cubeType, precision } = getState().settings;
+  const solves = cutTimes(getActiveSolves(), precision);
   const times = solves.map((solve) => applyPenalty(solve)).filter((value) => value !== null);
   const best = times.length ? times.reduce((a, b) => Math.min(a, b)) : null;
 
   // Compact stats bar
   setTexts({
     "stat-best": formatStat(best, precision),
+    "stat-mo3": formatStat(computeAverageOf(solves, 3), precision, formatAverage),
     "stat-ao5": formatStat(computeAverageOf(solves, 5), precision, formatAverage),
     "stat-ao12": formatStat(computeAverageOf(solves, 12), precision, formatAverage),
   });
 
+  const big = isBigCube(cubeType);
+  document.getElementById("pill-mo3")?.classList.toggle("hide", !big);
+  document.getElementById("pill-ao12")?.classList.toggle("hide", big);
+
   const last = document.getElementById("last-times");
   last?.classList.toggle("hide", !solves.length);
-  setTexts({ "last-times": `${countText(solves.length)}: ${lastTimes(solves, precision).join("  ")}` });
+  setTexts({ "last-times": `${plural(solves.length, "solve")}: ${lastTimes(solves, precision).join("  ")}` });
 
   renderLastSolve();
   renderTrainer();
@@ -237,7 +244,7 @@ export const renderStats = () => {
     "stat-worst": formatStat(worst, precision),
     "stat-mean": formatStat(computeAverage(times), precision, formatAverage),
     "stat-deviation": formatStat(standardDeviation(times), precision, formatAverage),
-    "stat-count": `${countText(solves.length)}${
+    "stat-count": `${plural(solves.length, "solve")}${
       dnfs ? `, ${dnfs.toLocaleString()} DNF` : ""
     }`,
   });

@@ -3,7 +3,7 @@ import { showCaseNote } from "./trainer/trainer.js";
 import { isTimerActive, showSolve, resetTimer } from "./timer.js";
 import { showAgain } from "./scramble.js";
 import { showToast } from "./toast.js";
-import { newRecords } from "./utils.js";
+import { isBigCube, newRecords } from "./utils.js";
 
 const bar = () => document.getElementById("last-solve");
 
@@ -15,16 +15,14 @@ const lastSolve = () => {
   return newest && newest.id === lastId ? newest : null;
 };
 
-// Mo3 is the average that counts for the big cubes
-const recordCounts = () =>
-  ["6x6", "7x7"].includes(getState().settings.cubeType) ? [3, 5, 12] : [5, 12, 100];
-
 const showRecordNote = (solve) => {
   const note = document.getElementById("case-note");
   if (!note || solve?.caseId) {
     return;
   }
-  const records = solve ? newRecords(getActiveSolves(), recordCounts()) : [];
+  const { cubeType, precision } = getState().settings;
+  const counts = isBigCube(cubeType) ? [3, 5, 12] : [5, 12, 100];
+  const records = solve ? newRecords(getActiveSolves(), counts, precision) : [];
   note.classList.toggle("record-note", records.length > 0);
   if (records.length) {
     note.classList.remove("hide");

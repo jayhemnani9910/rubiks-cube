@@ -533,3 +533,43 @@ test("the timer works before the 3D cube is there, and without it", async ({ pag
   await page.keyboard.press("Space");
   await expectSaved(page, 2);
 });
+
+test("a time typed after a click elsewhere goes into the field", async ({ page }) => {
+  await openApp(page, { settings: { entryMode: "typing" } });
+  await page.fill("#typed-time", "1234");
+  await page.keyboard.press("Enter");
+  await expectSaved(page, 1);
+  await expectScramble(page);
+  await page.click('[data-penalty="plus2"]');
+  await page.keyboard.type("21250");
+  await expect(page.locator("#typed-time")).toHaveValue("21250");
+  await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.press("Backspace");
+  await expect(page.locator("#typed-time")).toHaveValue("2125");
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await savedSolves(page)).map((one) => [one.timeMs, one.penalty])).toEqual([
+    [21250, "ok"],
+    [12340, "plus2"],
+  ]);
+});
+
+test("the big cubes show their Mo3 beside the stats", async ({ page }) => {
+  const list = [60000, 61000, 62000].map((timeMs, i) => solve(`s${i}`, { timeMs, cubeType: "7x7" }));
+  await openApp(page, { solves: list });
+  await page.selectOption("#cube-select", "7x7");
+  await expect(page.locator("#stat-mo3")).toHaveText("1:01.000");
+  await expect(page.locator("#stat-ao12")).toBeHidden();
+  await page.selectOption("#cube-select", "3x3");
+  await expect(page.locator("#stat-mo3")).toBeHidden();
+  await expect(page.locator("#stat-ao12")).toBeVisible();
+});
+
+test("the letter keys work with Caps Lock on, and old records show their year", async ({ page }) => {
+  await openApp(page, { solves: [solve("a", { createdAt: "2020-03-03T12:00:00.000Z" })] });
+  const before = await page.locator("#seq").textContent();
+  await page.keyboard.press("G");
+  await expect(page.locator("#seq")).not.toHaveText(before);
+  await expectScramble(page);
+  await page.click("#stats-toggle");
+  await expect(page.locator("#pb-list")).toContainText("2020");
+});

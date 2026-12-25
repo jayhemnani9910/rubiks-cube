@@ -430,14 +430,11 @@ export const replaceState = (state) => {
   return true;
 };
 
-// Adds the solves of another copy of this app that are not here yet. A session with the
-// same name counts as the same one. Answers with how many were added, or null.
-export const addFromExport = async (data) => {
+// The solves in an export of another copy of this app that are not here yet, and where they
+// go. A session with the same name counts as the same one.
+export const newInExport = (data) => {
   const theirs = mergeState(data);
   const mine = cachedState;
-  if (solvesMissing) {
-    return null;
-  }
   const known = new Set(mine.solves.map((solve) => solve.id));
   const fresh = theirs.solves.filter((solve) => !known.has(solve.id));
   const used = new Set(fresh.map((solve) => solve.sessionId));
@@ -454,10 +451,30 @@ export const addFromExport = async (data) => {
         sessions.push(session);
       }
     });
-  const added = fresh.map((solve) => ({
-    ...solve,
-    sessionId: place.get(solve.sessionId) ?? solve.sessionId,
-  }));
+  const joins = theirs.sessions
+    .filter(({ id }) => used.has(id))
+    .map(({ id, name }) => ({
+      name,
+      count: fresh.filter((solve) => solve.sessionId === id).length,
+      into: mine.sessions.find((session) => session.id === place.get(id))?.name,
+    }));
+  return {
+    sessions,
+    joins,
+    fresh: fresh.map((solve) => ({
+      ...solve,
+      sessionId: place.get(solve.sessionId) ?? solve.sessionId,
+    })),
+  };
+};
+
+// Answers with how many were added, or null
+export const addFromExport = async (data) => {
+  if (solvesMissing) {
+    return null;
+  }
+  const mine = cachedState;
+  const { sessions, fresh: added } = newInExport(data);
   if (!added.length) {
     return 0;
   }
@@ -515,6 +532,12 @@ export const setActiveSession = (sessionId) => {
   if (cachedState.sessions.some((session) => session.id === sessionId)) {
     updateSettings({ sessionId });
   }
+};
+
+export const newestCubeOf = (sessionId) => {
+  const known = (solve) => solve.sessionId === sessionId && Object.hasOwn(CUBE_CONFIG, cubeOf(solve));
+  const newest = cachedState.solves.find(known);
+  return newest ? cubeOf(newest) : null;
 };
 
 export const getSessions = () => getState().sessions;

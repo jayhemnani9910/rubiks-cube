@@ -66,6 +66,8 @@ export const parseTypedTime = (text) => {
   return { timeMs, penalty: dnf ? "dnf" : plus ? "plus2" : "ok" };
 };
 
+export const plural = (count, word) => `${count.toLocaleString()} ${word}${count === 1 ? "" : "s"}`;
+
 // Not crypto.randomUUID(), which is missing on a page opened over plain http
 export const createId = () =>
   Array.from(crypto.getRandomValues(new Uint32Array(4)), (part) => part.toString(36)).join("-");
@@ -79,6 +81,16 @@ export const applyPenalty = (solve) => {
   const base = solve.timeMs ?? 0;
   return solve.penalty === "plus2" ? base + 2000 : base;
 };
+
+// Official results have two decimals, and averages come from those. So with two decimals
+// on screen every time is cut first, or the averages would not match the times shown.
+export const cutTimes = (solves, precision) =>
+  precision >= 3
+    ? solves
+    : solves.map((solve) => ({ ...solve, timeMs: Math.floor(solve.timeMs / 10 + 1e-6) * 10 }));
+
+// Mo3 is the average that counts for the big cubes
+export const isBigCube = (cubeType) => ["6x6", "7x7"].includes(cubeType);
 
 // Adds a solve at the front and keeps at most `limit` solves for its cube and
 // session. Other cubes and sessions are left alone.
@@ -204,10 +216,14 @@ export const nextAo5 = (solves) =>
         computeAverageOf([{ timeMs: 0, penalty }, ...solves.slice(0, 4)], 5)
       );
 
-// What the newest solve just beat: "single", "Ao5" and so on. Nothing to beat, no record.
-export const newRecords = (solves, counts) => {
+// What the newest solve just beat: "single", "Ao5" and so on. Nothing to beat, no record,
+// and neither is a time that looks the same on screen.
+export const newRecords = (allSolves, counts, precision = 3) => {
+  const solves = cutTimes(allSolves, precision);
   const older = solves.slice(1);
-  const beats = (value, best) => typeof value === "number" && best !== null && value < best;
+  const shown = (value) => Math.round((value * 10 ** precision) / 1000);
+  const beats = (value, best) =>
+    typeof value === "number" && best !== null && shown(value) < shown(best);
   const times = older.map((solve) => applyPenalty(solve)).filter((time) => time !== null);
   const bestTime = times.length ? times.reduce((a, b) => Math.min(a, b)) : null;
   return [
@@ -252,7 +268,7 @@ export const lastTimes = (solves, precision) =>
 // `solves` holds just the solves of this average, newest first.
 export const describeAverage = (solves, precision) => {
   const count = solves.length;
-  const average = computeAverageOf(solves, count);
+  const average = computeAverageOf(cutTimes(solves, precision), count);
   const trim = trimOf(count);
   const byTime = solves
     .map((solve, index) => ({ index, value: applyPenalty(solve) ?? Infinity }))
@@ -272,11 +288,27 @@ export const describeAverage = (solves, precision) => {
 
 const BIN_SIZES = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600];
 
-// Counts solves per time bin. Seconds in, bins on round numbers out.
-export const buildHistogram = (seconds) => {
-  if (!seconds.length) {
+// Where times stop being normal, like a clock nobody stopped, in whole seconds. Null when
+// there are none like that, or too few solves to tell.
+export const outlierLimit = (seconds) => {
+  if (seconds.length < 10) {
+    return null;
+  }
+  const sorted = Float64Array.from(seconds).sort();
+  const low = sorted[Math.floor(sorted.length / 4)];
+  const high = sorted[Math.floor((sorted.length * 3) / 4)];
+  const limit = Math.ceil(high + 3 * Math.max(high - low, high / 10));
+  return sorted.at(-1) > limit ? limit : null;
+};
+
+// Counts solves per time bin. Seconds in, bins on round numbers out. Outliers share one
+// last bin, marked `over`, or they would press all others into a bar or two.
+export const buildHistogram = (allSeconds) => {
+  if (!allSeconds.length) {
     return { size: 1, bins: [] };
   }
+  const limit = outlierLimit(allSeconds) ?? Infinity;
+  const seconds = allSeconds.filter((value) => value <= limit);
   const min = seconds.reduce((a, b) => Math.min(a, b));
   const max = seconds.reduce((a, b) => Math.max(a, b));
   const size = BIN_SIZES.find((step) => (max - min) / step <= 11) ?? Math.ceil((max - min) / 11);
@@ -290,6 +322,10 @@ export const buildHistogram = (seconds) => {
   seconds.forEach((value) => {
     bins[Math.floor(value / size + 1e-9) - first].count += 1;
   });
+  if (seconds.length < allSeconds.length) {
+    const start = Number(((last + 1) * size).toFixed(1));
+    bins.push({ start, count: allSeconds.length - seconds.length, over: true });
+  }
   return { size, bins };
 };
 

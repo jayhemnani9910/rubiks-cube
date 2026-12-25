@@ -6,6 +6,8 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Added
 
+- 6x6 and 7x7 show their Mo3 under the timer, in place of the Ao12.
+- Deleting a session, or adding an export of this app, first says which sessions, cubes and how many solves.
 - On an iPhone or iPad, a reminder after ten solves to add the app to the Home Screen, as Safari can delete the data of sites.
 - An app left open says when a new version is ready.
 - Your last five times and the number of solves on the main screen, with the best and worst in brackets.
@@ -76,6 +78,11 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- With two decimals an average is the average of the times on screen, as in official results. It could be 0.01 off, and a time that looked the same could count as a record.
+- Picking a session of another cube size switches to that cube. The session looked empty.
+- With typed times, a digit or Backspace after a click elsewhere goes into the time field. It could change or delete the last solve.
+- One clock nobody stopped no longer flattens both charts.
+- The letter keys work with Caps Lock on, and dates of earlier years show the year.
 - The app starts without a network right after a new version came out. The saved page could name files that were never saved.
 - On wifi that never answers the saved app opens after 3 seconds, not a blank page.
 - The timer no longer waits for the 3D cube: on a slow phone it is ready after 0.6 instead of 1.9 seconds, and it works without the cube too.

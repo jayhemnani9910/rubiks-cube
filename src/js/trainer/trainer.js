@@ -1,5 +1,5 @@
 import { getActiveSolves, getState, updateSettings } from "../storage.js";
-import { formatAverage, formatTime, isShown } from "../utils.js";
+import { cutTimes, formatAverage, formatTime, isShown } from "../utils.js";
 import { randomInt } from "../random-state/cubie.js";
 import { nextCaseScramble } from "../random-state/scrambler.js";
 import { CROSS_COLORS, crossScramble, solveCrosses } from "../cross.js";
@@ -104,7 +104,7 @@ export const renderTrainer = () => {
   document.getElementById("cross-color-row").classList.toggle("hide", type !== "CROSS");
   document.getElementById("cross-color").value = crossColor;
   document.getElementById("case-order").classList.toggle("hide", type === "CROSS");
-  const stats = caseStats(getActiveSolves());
+  const stats = caseStats(cutTimes(getActiveSolves(), precision));
   const slowness = ({ id }) => stats.get(id)?.average ?? 0;
   const slowestFirst = [...CASES[type]].sort((a, b) => slowness(b) - slowness(a));
   rows.replaceChildren(...slowestFirst.map((item) => caseRow(type, item, stats.get(item.id), precision)));

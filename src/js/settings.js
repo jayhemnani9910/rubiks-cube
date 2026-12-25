@@ -18,6 +18,20 @@ const applyTheme = (theme) => {
   document.documentElement.dataset.theme = theme;
 };
 
+export const switchCube = (cubeType) => {
+  // It was for the other cube
+  cancelInspection();
+  updateSettings({ cubeType });
+  cubeSelect().value = cubeType;
+  renderHint();
+  rebuildThreeCube(); // Rebuild 3D cube for new size
+  resetCube();
+  generateScramble();
+  renderSolves();
+  renderStats();
+  renderCharts();
+};
+
 export const initSettings = () => {
   const { settings } = getState();
 
@@ -76,19 +90,7 @@ export const initSettings = () => {
     ).join("");
     cube.value = settings.cubeType ?? "3x3";
     blurAfterPointer(cube);
-    cube.addEventListener("change", (event) => {
-      const value = event.target.value;
-      // It was for the other cube
-      cancelInspection();
-      updateSettings({ cubeType: value });
-      renderHint();
-      rebuildThreeCube(); // Rebuild 3D cube for new size
-      resetCube();
-      generateScramble();
-      renderSolves();
-      renderStats();
-      renderCharts();
-    });
+    cube.addEventListener("change", (event) => switchCube(event.target.value));
   }
 
   applyTheme(settings.theme);

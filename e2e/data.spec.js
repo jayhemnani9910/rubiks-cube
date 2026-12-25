@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import { readFile } from "node:fs/promises";
 import { devices, expect, test } from "@playwright/test";
 import {
@@ -334,4 +335,46 @@ test.describe("on an iPhone", () => {
     await page.click("#install-dismiss");
     await expect(page.locator("#install-banner")).toBeHidden();
   });
+});
+
+test("a session of another cube brings its cube along", async ({ page }) => {
+  await openApp(page, {
+    sessions: [{ id: "s", name: "Main" }, { id: "big", name: "Big" }, { id: "none", name: "New" }],
+    solves: [solve("a"), solve("b", { sessionId: "big", cubeType: "4x4", timeMs: 60000 })],
+  });
+  const cube = page.locator("#cube-select");
+  await page.selectOption("#session-quick", "big");
+  await expect(cube).toHaveValue("4x4");
+  await expect(page.locator("#stat-best")).toHaveText("1:00.000");
+  await expect(page.locator("#seq")).toHaveText(/w/);
+  await page.selectOption("#session-quick", "none");
+  await expect(cube).toHaveValue("4x4");
+  await page.selectOption("#session-quick", "s");
+  await expect(cube).toHaveValue("3x3");
+  await expectScramble(page);
+});
+
+test("deleting a session and adding an export first say what is in them", async ({ page }) => {
+  await openApp(page, { solves: [solve("a"), solve("b", { cubeType: "4x4" })] });
+  const messages = [];
+  page.on("dialog", (dialog) => {
+    messages.push(dialog.message());
+    return dialog.dismiss();
+  });
+  await page.click("#settings-toggle");
+  await page.click("#session-delete");
+  await expect.poll(() => messages[0]).toContain("3x3: 1 solve, 4x4: 1 solve");
+  await page.setInputFiles("#import-file", {
+    name: "export.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        sessions: [{ id: "x", name: "Main" }, { id: "y", name: "Feet" }],
+        solves: [solve("c", { sessionId: "x" }), solve("d", { sessionId: "y" })],
+      })
+    ),
+  });
+  await expect.poll(() => messages[1]).toContain('Main: 1 solve, joins your "Main"');
+  expect(messages[1]).toContain("Feet: 1 solve, a new session");
+  await expectSaved(page, 2);
 });

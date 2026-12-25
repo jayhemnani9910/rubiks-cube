@@ -1,6 +1,8 @@
 import {
   getState,
+  getActiveSolves,
   getSessions,
+  newestCubeOf,
   addSession,
   renameSession,
   deleteSession,
@@ -10,7 +12,8 @@ import { renderSolves } from "./history.js";
 import { renderStats } from "./stats.js";
 import { renderCharts } from "./charts.js";
 import { hideToast } from "./toast.js";
-import { blurAfterPointer } from "./utils.js";
+import { switchCube } from "./settings.js";
+import { blurAfterPointer, plural } from "./utils.js";
 
 // The one in Settings, and the one above the stats
 const quickSelect = () => document.getElementById("session-quick");
@@ -36,6 +39,15 @@ export const refreshSessionOptions = () => {
   quickSelect()?.classList.toggle("hide", sessions.length < 2);
 };
 
+// "3x3: 30 solves, 4x4: 1 solve"
+const cubeCounts = (sessionId) => {
+  const counts = new Map();
+  getState()
+    .solves.filter((solve) => solve.sessionId === sessionId)
+    .forEach(({ cubeType = "3x3" }) => counts.set(cubeType, (counts.get(cubeType) ?? 0) + 1));
+  return [...counts].map(([cube, count]) => `${cube}: ${plural(count, "solve")}`).join(", ");
+};
+
 const renderAll = () => {
   renderSolves();
   renderStats();
@@ -49,7 +61,13 @@ export const initSessions = () => {
     select.addEventListener("change", (event) => {
       setActiveSession(event.target.value);
       refreshSessionOptions();
-      renderAll();
+      // A session of another cube would look empty
+      const cube = getActiveSolves().length ? null : newestCubeOf(getState().settings.sessionId);
+      if (cube) {
+        switchCube(cube);
+      } else {
+        renderAll();
+      }
     })
   );
   blurAfterPointer(quickSelect());
@@ -93,8 +111,11 @@ export const initSessions = () => {
         return;
       }
       const current = getSessions().find((session) => session.id === sessionId);
+      const counts = cubeCounts(sessionId);
       const confirmed = window.confirm(
-        `Delete session "${current?.name ?? "Session"}"? This removes its solves.`
+        `Delete session "${current?.name ?? "Session"}"? ${
+          counts ? `This removes its solves for good:\n\n${counts}` : "It has no solves."
+        }`
       );
       if (!confirmed) {
         return;
