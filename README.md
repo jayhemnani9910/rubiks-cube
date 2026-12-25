@@ -1,6 +1,6 @@
 # Rubik's Cube Visualizer + Timer
 
-![The app turning faces, scrambling a 5x5, timing a solve and showing stats](./docs/demo.gif)
+![Stepping through a scramble, timing a solve, training a PLL case and looking at the stats](./docs/demo.gif)
 
 A speedcubing timer in your browser that shows each scramble on a 3D cube, from 2x2 to 7x7.
 

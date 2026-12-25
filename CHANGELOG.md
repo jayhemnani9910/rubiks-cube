@@ -31,6 +31,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Changed
 
+- New demo GIF and diagrams.
 - Solves are kept in IndexedDB, so a session has no 10,000 limit and long csTimer histories fit. Saved solves move over on the first visit; the old copy stays as a backup.
 - The app works offline after one visit instead of two.
 - Panels draw only what is on screen, and long histories load 100 at a time. Stopping the timer with 10,000 solves saved went from about 330 ms to 25 ms.
