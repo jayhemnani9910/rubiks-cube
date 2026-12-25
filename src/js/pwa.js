@@ -4,10 +4,18 @@ const HOUR = 60 * 60 * 1000;
 
 // An open app keeps running the version it started with, and the server no longer has the
 // files of that one
+let offering = false;
 const offerNewVersion = async () => {
+  if (offering) {
+    return;
+  }
+  offering = true;
   if (isToastOpen()) {
     // Not over an undo
-    setTimeout(offerNewVersion, 10_000);
+    setTimeout(() => {
+      offering = false;
+      offerNewVersion();
+    }, 10_000);
     return;
   }
   const running = document.querySelector("script[type=module][src]")?.getAttribute("src");
@@ -20,13 +28,15 @@ const offerNewVersion = async () => {
       showToast(
         "A new version is ready",
         ["Reload", () => location.reload()],
-        ["Later", () => {}],
+        ["Later", () => (offering = false)],
         { stays: true }
       );
+      return;
     }
   } catch {
     // Offline: next time
   }
+  offering = false;
 };
 
 // iPads say they are a Mac
@@ -64,7 +74,7 @@ export const suggestHomeScreen = (solveCount) => {
     return;
   }
   document.getElementById("install-text").textContent =
-    "Safari can delete your times after a week. Move them to a Home Screen app: Settings says how.";
+    "Safari can delete your times after a week without a visit. Settings says how to move them to the Home Screen.";
   document.getElementById("install-button").classList.add("hide");
   showBanner();
 };

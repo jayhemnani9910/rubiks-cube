@@ -26,7 +26,7 @@ const DISPLAY_INTERVAL = 33; // ~30fps throttle for timer text updates
 
 let inspectionActive = false;
 let inspectionStart = 0;
-// For the clock on screen: in Safari, key times can drift from performance.now()
+// For the clock on screen
 let shownStart = 0;
 let inspectionFrame = null;
 let inspectionPenalty = "ok";
@@ -118,6 +118,13 @@ const updateTimerDisplayWithPenalty = (penalty) => {
   const precision = getState().settings.precision;
   const adjusted = penalty === "plus2" ? elapsed + 2000 : elapsed;
   display.textContent = formatTime(adjusted, precision);
+};
+
+// When a key was pressed, by performance.now(). A busy page hears of a key a little late, but
+// in Safari key times can drift far from that clock.
+const onScreenClock = (at) => {
+  const now = performance.now();
+  return at <= now && now - at < 1000 ? at : now;
 };
 
 const updateInspectionDisplay = () => {
@@ -212,7 +219,7 @@ const startTimer = (at) => {
   timerRunning = true;
   solveContext = readSolveContext();
   timerStart = at;
-  shownStart = performance.now();
+  shownStart = onScreenClock(at);
   lastDisplayUpdate = 0;
   timerFrame = requestAnimationFrame(animateTimer);
   document.body.classList.add("timing");
@@ -293,7 +300,8 @@ export const followStackmat = (timeMs) => {
   }
   if (!following) {
     following = true;
-    inspectionPenalty = stopInspection(performance.now() - timeMs);
+    const inspected = performance.now() - timeMs - shownStart;
+    inspectionPenalty = stopInspection(inspectionStart + inspected);
     document.body.classList.add("timing");
     keepScreenOn();
   }
@@ -397,7 +405,7 @@ const startInspection = (at) => {
   renderHint();
   inspectionPenalty = "ok";
   inspectionStart = at;
-  shownStart = performance.now();
+  shownStart = onScreenClock(at);
   lastCall = 0;
   document.body.classList.add("inspecting");
   keepScreenOn();

@@ -203,7 +203,7 @@ const askToKeepData = () => {
   askedToKeepData = true;
   // It may have said no the last time, but Firefox shows a question for it
   try {
-    if (Date.now() - Number(localStorage.getItem(ASKED_KEY)) < WEEK) {
+    if (Math.abs(Date.now() - Number(localStorage.getItem(ASKED_KEY))) < WEEK) {
       return;
     }
     localStorage.setItem(ASKED_KEY, Date.now());

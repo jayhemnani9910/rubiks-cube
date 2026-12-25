@@ -30,13 +30,19 @@ test("a message that stays comes back after a short one, until it is answered", 
   showToast("Solve deleted", ["Undo", () => (undone += 1)]);
   assert.equal(text(), "Solve deleted");
   t.mock.timers.tick(8000);
+  // A late click on Undo must not hit Reload
+  assert.equal(text(), null);
+  t.mock.timers.tick(1000);
   assert.equal(text(), "New version");
 
   showToast("Solve deleted", ["Undo", () => (undone += 1)]);
   page["toast-action"].onclick();
-  assert.deepEqual([undone, reloads, text()], [1, 0, "New version"]);
+  assert.deepEqual([undone, reloads, text()], [1, 0, null]);
+  t.mock.timers.tick(1000);
+  assert.equal(text(), "New version");
 
   hideToast();
+  t.mock.timers.tick(1000);
   assert.equal(text(), "New version");
   page["toast-other"].onclick();
   assert.equal(text(), null);

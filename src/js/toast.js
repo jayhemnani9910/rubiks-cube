@@ -1,4 +1,5 @@
 const SHOWN_FOR = 8000;
+const BACK_AFTER = 1000;
 
 let hideTimer = null;
 // The message that waits for an answer
@@ -11,8 +12,9 @@ export const isToastOpen = () => !toast()?.classList.contains("hide");
 export const hideToast = () => {
   clearTimeout(hideTimer);
   toast()?.classList.add("hide");
+  // Not at once: it has the same buttons, and a late click was meant for the short one
   if (staying) {
-    showToast(...staying);
+    hideTimer = setTimeout(() => showToast(...staying), BACK_AFTER);
   }
 };
 

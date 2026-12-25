@@ -46,7 +46,9 @@ const cubeCounts = (sessionId) => {
   getState()
     .solves.filter((solve) => solve.sessionId === sessionId)
     .forEach(({ cubeType = "3x3" }) => counts.set(cubeType, (counts.get(cubeType) ?? 0) + 1));
-  return [...counts].map(([cube, count]) => `${CUBE_CONFIG[cube]?.label ?? cube}: ${plural(count, "solve")}`).join(", ");
+  return [...counts]
+    .map(([cube, count]) => `${CUBE_CONFIG[cube]?.label ?? cube}: ${plural(count, "solve")}`)
+    .join(", ");
 };
 
 const renderAll = () => {

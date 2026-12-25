@@ -235,7 +235,11 @@ test("an app left open offers the new version, and only when there is one", asyn
   await expect(page.locator("#toast")).toContainText("A new version is ready");
   await page.clock.fastForward(60_000);
   await expect(page.locator("#toast")).toBeVisible();
+  // Left alone and seen again an hour later, it is still one question
+  await page.clock.fastForward(61 * 60_000);
+  await comeBack();
   await page.getByRole("button", { name: "Later" }).click();
+  await page.clock.runFor(15_000);
   await expect(page.locator("#toast")).toBeHidden();
   // The answer names a file that is not there, so it must not be what opens offline
   await context.setOffline(true);
