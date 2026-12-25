@@ -22,7 +22,6 @@
   --space-6: 24px;
   --space-8: 32px;
   --space-10: 40px;
-  --space-12: 48px;
 
   /* ── Layout ── */
   --header-height: 52px;
@@ -30,31 +29,24 @@
 
   /* ── Motion ── */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --duration-fast: 120ms;
   --duration-normal: 200ms;
   --duration-slow: 350ms;
-  --duration-glow: 600ms;
 
   /* ── Radii ── */
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 18px;
   --radius-xl: 24px;
   --radius-pill: 100px;
 
   /* ── Colors — Dark "Ember" (default) ── */
   --color-bg: #0c0a09;
-  --color-bg-warm: #110e0c;
-  --color-surface: rgba(28, 25, 23, 0.55);
   --color-surface-solid: #1c1917;
   --color-surface-hover: rgba(41, 37, 36, 0.7);
   --color-text: #fafaf9;
   --color-text-secondary: #a8a29e;
   --color-text-tertiary: #958d87;
   --color-border: rgba(255, 255, 255, 0.07);
-  --color-border-hover: rgba(255, 255, 255, 0.14);
   --color-overlay: rgba(5, 3, 2, 0.75);
 
   /* Accent: Amber ember */
@@ -69,7 +61,6 @@
   --chart-ao12: #4a86e8;
 
   /* Semantic */
-  --color-danger: #ef4444;
   --color-danger-text: #f87171;
   --color-success: #22c55e;
   --color-focus: #818cf8;
@@ -87,11 +78,9 @@
   --glow-amber-md: 0 0 24px rgba(245, 158, 11, 0.18);
   --glow-amber-lg: 0 0 48px rgba(245, 158, 11, 0.22);
   --glow-amber-text: 0 0 40px rgba(245, 158, 11, 0.2), 0 0 80px rgba(245, 158, 11, 0.08);
-  --glow-green: 0 0 30px rgba(34, 197, 94, 0.35);
   --glow-green-text: 0 0 40px rgba(34, 197, 94, 0.3), 0 0 80px rgba(34, 197, 94, 0.1);
 
   /* ── Shadows ── */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
   --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.55);
   --shadow-panel: -8px 0 40px rgba(0, 0, 0, 0.6);
@@ -106,30 +95,19 @@
   --face-left: #ea580c;
   --case-other: #57534e;
 
-  /* ── JS-referenced aliases (do not remove) ── */
+  /* Read by the charts */
   --color-muted: var(--color-text-secondary);
-  --color-bg-start: #0c0a09;
-  --color-bg-end: #0c0a09;
-  --color-panel-bg-soft: rgba(28, 25, 23, 0.3);
-  --color-bg-elevated: var(--color-surface-solid);
-  --color-hover: var(--color-surface-hover);
-  --color-panel: var(--color-surface-solid);
-  --color-active: var(--color-surface-hover);
-  --transition-speed: var(--duration-normal);
 }
 
 /* ── Light "Warm Ash" Theme ── */
 :root[data-theme="light"] {
   --color-bg: #faf8f6;
-  --color-bg-warm: #f5f0eb;
-  --color-surface: rgba(255, 255, 255, 0.65);
   --color-surface-solid: #ffffff;
   --color-surface-hover: rgba(245, 240, 235, 0.8);
   --color-text: #1c1917;
   --color-text-secondary: #57534e;
   --color-text-tertiary: #6f6862;
   --color-border: rgba(0, 0, 0, 0.07);
-  --color-border-hover: rgba(0, 0, 0, 0.14);
   --color-overlay: rgba(28, 25, 23, 0.45);
   --color-accent: #d97706;
   /* The accent is too light for text here */
@@ -152,13 +130,6 @@
   --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 
   --color-muted: var(--color-text-secondary);
-  --color-bg-start: #faf8f6;
-  --color-bg-end: #faf8f6;
-  --color-panel-bg-soft: rgba(255, 255, 255, 0.5);
-  --color-bg-elevated: var(--color-surface-solid);
-  --color-hover: var(--color-surface-hover);
-  --color-panel: var(--color-surface-solid);
-  --color-active: var(--color-surface-hover);
 }
 
 /* Force modals hidden by default */

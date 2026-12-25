@@ -156,6 +156,21 @@ test.describe("on a phone", () => {
     await expectSaved(page, 0);
   });
 
+  test("long times and every Settings button fit a 320 px screen", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openApp(page, { settings: { entryMode: "typing" } });
+    await page.fill("#typed-time", "12:34.567");
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#timer")).toHaveText("12:34.567");
+    const tooWide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(tooWide).toBeLessThanOrEqual(0);
+    await page.click("#settings-toggle");
+    const cutOff = await page
+      .locator("#settings-panel button")
+      .evaluateAll((all) => all.filter((b) => b.getBoundingClientRect().right > innerWidth).length);
+    expect(cutOff).toBe(0);
+  });
+
   test("the hint fits on one line and names no keys", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await openApp(page);

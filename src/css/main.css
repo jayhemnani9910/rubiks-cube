@@ -345,7 +345,7 @@ a {
 
 .timer-display {
   font-family: var(--font-display);
-  font-size: clamp(4rem, 18vw, 7rem);
+  font-size: clamp(3rem, 18vw, 7rem);
   font-weight: 800;
   letter-spacing: 0.03em;
   line-height: 1;
@@ -812,8 +812,7 @@ body.timing .timer-display {
 
 .session-actions { display: flex; gap: var(--space-2); }
 .session-actions button { flex: 1; }
-.io-actions { display: flex; gap: var(--space-2); }
-.io-actions button { flex: 1; }
+.io-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 .btn-full { width: 100%; }
 .btn-full + .btn-full { margin-top: var(--space-2); }
 
@@ -965,8 +964,6 @@ body.timing .timer-display {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  max-height: 400px;
-  overflow-y: auto;
 }
 
 .solve-item {
@@ -1530,12 +1527,3 @@ kbd {
 
 /* ===== Utility Classes ===== */
 .hide { display: none !important; }
-
-/* ===== Legacy Compat (keep for JS) ===== */
-.cube, .plane-cube { display: none; }
-
-
-.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 0.5rem; }
-.stat-item { border: 1px solid var(--glass-border); border-radius: var(--radius-md); padding: 0.5rem; background: var(--glass-bg); display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem; text-align: center; }
-.copyright { display: none; }
-.hud, .hud-panel, .panel, .history-panel, .stats-panel, .charts-panel, .io-panel, .buttons, .layout, .cube-stage { display: none; }

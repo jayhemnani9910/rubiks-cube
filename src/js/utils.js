@@ -80,42 +80,6 @@ export const applyPenalty = (solve) => {
   return solve.penalty === "plus2" ? base + 2000 : base;
 };
 
-export const parseTokens = (scramble) =>
-  scramble
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-
-export const normalizeToken = (token) => {
-  const modifier = token.endsWith("'")
-    ? "'"
-    : token.endsWith("2")
-    ? "2"
-    : "";
-  const base = modifier ? token.slice(0, -1) : token;
-  return { base, modifier };
-};
-
-export const validateScramble = (scramble, moves, scrambleLength) => {
-  if (!scramble) {
-    return false;
-  }
-
-  const tokens = parseTokens(scramble);
-  if (tokens.length < scrambleLength) {
-    return false;
-  }
-
-  const moveSet = new Set(moves);
-  return tokens.every((token) => {
-    const { base, modifier } = normalizeToken(token);
-    if (!moveSet.has(base)) {
-      return false;
-    }
-    return modifier === "" || modifier === "2" || modifier === "'";
-  });
-};
-
 // Adds a solve at the front and keeps at most `limit` solves for its cube and
 // session. Other cubes and sessions are left alone.
 export const addSolveCapped = (solves, solve, limit) => {

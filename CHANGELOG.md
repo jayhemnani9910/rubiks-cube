@@ -55,6 +55,8 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- On a 320 px phone the Import button is no longer cut off and long times fit.
+- The history scrolls as one list, not as a box inside the panel.
 - The page uses no processor time while nothing moves. A glow behind the cube kept it redrawing all the time.
 - The cube comes back after a phone took the graphics memory of the page.
 - The inspection calls also sound on the first solve on an iPhone, and 12 seconds is now two beeps.
