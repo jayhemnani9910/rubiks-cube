@@ -17,7 +17,7 @@ The times in the GIF come from a script pressing Space, not from a person solvin
 
 ## Usage
 
-Press `g` for a scramble, `Space` to start inspection, `Space` again to start the timer, and any key to stop. A new scramble appears after each solve. On a touch screen, tap the timer to start and tap anywhere to stop; the screen stays on during a solve. Drag the cube to look at it from any side.
+Press `g` for a scramble, `Space` to start inspection, `Space` again to start the timer, and any key to stop. A new scramble appears after each solve. On a touch screen, tap the timer to start and tap anywhere to stop; the screen stays on during a solve. Right after a solve you can mark it +2 or DNF, or delete it, under the timer. Drag the cube to look at it from any side.
 
 | Key | Action |
 | --- | --- |
@@ -52,7 +52,7 @@ It's a static Vite app with no backend. Three.js draws the cube and Chart.js dra
 | 4x4, 5x5 | 40, 60 | adds wide moves (Rw) |
 | 6x6, 7x7 | 80, 100 | adds triple-wide moves (3Rw) |
 
-**Inspection** follows WCA timing: 15 seconds, then +2 up to 17 seconds, then DNF.
+**Inspection** follows WCA timing: 15 seconds, then +2 up to 17 seconds, then DNF. The timer calls out 8 and 12 seconds like a judge does, with a beep if sounds are on.
 
 **Averages** drop the top and bottom 5%, rounded up. That's one solve from each end for Ao5 and Ao12, five for Ao100, fifty for Ao1000. Too many DNFs makes the average a DNF.
 

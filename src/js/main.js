@@ -2,6 +2,7 @@ import { handleInput } from "./input.js";
 import { initCube } from "./cube.js";
 import { generateScramble } from "./scramble.js";
 import { initTimer, isTimerRunning, stopTimer } from "./timer.js";
+import { initLastSolve, setLastSolve } from "./last-solve.js";
 import { initTypedEntry } from "./typed-entry.js";
 import { initSettings } from "./settings.js";
 import { bindHistory, renderSolves } from "./history.js";
@@ -61,7 +62,8 @@ document.addEventListener("keydown", (event) => {
 document.querySelector(".generate")?.addEventListener("click", generateScramble);
 
 initTimer({
-  onSolve: () => {
+  onSolve: (solve) => {
+    setLastSolve(solve);
     renderSolves();
     renderStats();
     renderCharts();
@@ -96,5 +98,6 @@ const renderAll = () => {
   renderCharts();
 };
 
+initLastSolve({ onChange: renderAll });
 onExternalChange(renderAll);
 onPanelView(renderAll);

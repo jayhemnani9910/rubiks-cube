@@ -15,6 +15,8 @@ All notable changes to this project are written down here. The format follows [K
 - While timing, a touch anywhere or any letter, number, Enter, Tab, Shift or Backspace key stops the clock, and the phone screen stays on.
 - Best Ao5, Ao12, Ao50, Ao100 and Ao1000 next to the current ones, and the standard deviation. Click an average to see and copy its solves.
 - Ao5 and Ao12 lines on the trend chart, for the last 100, last 1,000 or all solves.
+- +2, DNF and Delete buttons under the timer for the solve just made.
+- Inspection calls at 8 and 12 seconds.
 - Demo GIF, changelog, and tests for scrambles and time formatting, which now run in CI.
 - Delete a single solve from the history list.
 - A new scramble appears after every solve.
@@ -33,6 +35,7 @@ All notable changes to this project are written down here. The format follows [K
 ### Fixed
 
 - The Best, Ao5 and Ao12 bar opens the statistics, as it always looked like it would.
+- Small grey text is easier to read in both themes.
 - Chart labels no longer run out of their card.
 - A second hand or a bouncing key right after a stop no longer starts the next solve.
 - Icons sit in the middle of their buttons, and the digits of the timer no longer overlap.

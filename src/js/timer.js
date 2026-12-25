@@ -8,7 +8,7 @@ import {
 } from "./utils.js";
 import { getCubeConfig } from "./cubes.js";
 import { keepScreenOn, letScreenSleep } from "./wake-lock.js";
-import { playStartSound, playStopSound } from "./sound.js";
+import { playInspectionCall, playStartSound, playStopSound } from "./sound.js";
 
 let timerRunning = false;
 let timerStart = 0;
@@ -21,6 +21,8 @@ let inspectionActive = false;
 let inspectionStart = 0;
 let inspectionFrame = null;
 let inspectionPenalty = "ok";
+const INSPECTION_CALLS = [8, 12];
+let lastCall = 0;
 
 // Two hands or a bouncing key right after a stop must not start the next solve
 const RESTART_DELAY = 500;
@@ -84,8 +86,15 @@ const updateInspectionDisplay = () => {
     getCubeConfig(getState().settings.cubeType).inspectionSeconds ?? 15;
   const remaining = inspectionSeconds - elapsedSeconds;
 
+  // The calls a judge makes in competition
+  const call = INSPECTION_CALLS.findLast((seconds) => elapsedSeconds >= seconds) ?? 0;
+  if (call > lastCall && remaining >= 0) {
+    lastCall = call;
+    playInspectionCall();
+  }
+
   if (remaining >= 0) {
-    display.textContent = `Inspection ${remaining.toFixed(1)}s`;
+    display.textContent = `Inspection ${remaining.toFixed(1)}s${call ? ` (${call} seconds!)` : ""}`;
     display.classList.remove("inspection-over");
   } else if (elapsedSeconds < inspectionSeconds + 2) {
     display.textContent = `+2 (${Math.abs(remaining).toFixed(1)}s)`;
@@ -122,6 +131,7 @@ const stopInspection = () => {
   inspectionPenalty = inspectionPenaltyFor(elapsedSeconds, inspectionSeconds);
 
   inspectionActive = false;
+  document.body.classList.remove("inspecting");
   if (inspectionFrame) {
     cancelAnimationFrame(inspectionFrame);
   }
@@ -195,7 +205,7 @@ export const stopTimer = () => {
   elapsed = stoppedAt - timerStart;
   timerRunning = false;
   letScreenSleep();
-  document.body.classList.remove("timing");
+  document.body.classList.remove("timing", "inspecting");
   if (timerFrame) {
     cancelAnimationFrame(timerFrame);
   }
@@ -259,6 +269,8 @@ export const toggleTimer = () => {
       inspectionActive = true;
       inspectionPenalty = "ok";
       inspectionStart = performance.now();
+      lastCall = 0;
+      document.body.classList.add("inspecting");
       keepScreenOn();
       const display = inspectionDisplay();
       if (display) {
@@ -286,6 +298,15 @@ export const setInspectionEnabled = (enabled) => {
   if (!enabled && inspectionActive) {
     stopInspection();
   }
+};
+
+// Puts a saved solve back on the clock, for example after its penalty changed
+export const showSolve = ({ timeMs, penalty }) => {
+  if (isTimerActive()) {
+    return;
+  }
+  elapsed = timeMs;
+  updateTimerDisplayWithPenalty(penalty);
 };
 
 export const refreshTimer = () => {

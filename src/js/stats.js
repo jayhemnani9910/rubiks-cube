@@ -8,6 +8,7 @@ import {
   isShown,
   standardDeviation,
 } from "./utils.js";
+import { renderLastSolve } from "./last-solve.js";
 import { openAverage } from "./average-view.js";
 
 const AVERAGES = [5, 12, 50, 100, 1000];
@@ -170,6 +171,8 @@ export const renderStats = () => {
     "stat-ao5": formatStat(computeAverageOf(solves, 5), precision),
     "stat-ao12": formatStat(computeAverageOf(solves, 12), precision),
   });
+
+  renderLastSolve();
 
   if (!isShown(document.getElementById("tab-stats"))) {
     return;
