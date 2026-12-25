@@ -1,6 +1,7 @@
 import { addSolve, getState, updateSettings } from "./storage.js";
 import {
   createId,
+  cutTimes,
   formatTime,
   applyPenalty,
   inspectionPenaltyFor,
@@ -236,11 +237,12 @@ const recordSolve = (timeMs, penalty, context) => {
   const existingSolves = getState().solves.filter(
     (s) => (s.cubeType ?? "3x3") === solve.cubeType && s.sessionId === solve.sessionId
   );
-  const currentBest = existingSolves
-    .map((s) => applyPenalty(s))
+  const [newest, ...older] = cutTimes([solve, ...existingSolves], settings.precision).map((s) =>
+    applyPenalty(s)
+  );
+  const currentBest = older
     .filter((v) => v !== null)
     .reduce((best, value) => Math.min(best, value), Infinity);
-  const solveAdjusted = applyPenalty(solve);
 
   addSolve(solve);
 
@@ -250,7 +252,7 @@ const recordSolve = (timeMs, penalty, context) => {
     display.classList.add("timer-flash");
     setTimeout(() => display.classList.remove("timer-flash"), 300);
 
-    if (solveAdjusted !== null && solveAdjusted < currentBest) {
+    if (newest !== null && newest < currentBest) {
       display.classList.add("timer-pb");
       setTimeout(() => display.classList.remove("timer-pb"), 1500);
     }

@@ -289,7 +289,7 @@ export const describeAverage = (solves, precision) => {
 const BIN_SIZES = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600];
 
 // Where times stop being normal, like a clock nobody stopped, in whole seconds. Null when
-// there are none like that, or too few solves to tell.
+// there are none like that, too few solves to tell, or so many that they are just slow.
 export const outlierLimit = (seconds) => {
   if (seconds.length < 10) {
     return null;
@@ -298,7 +298,8 @@ export const outlierLimit = (seconds) => {
   const low = sorted[Math.floor(sorted.length / 4)];
   const high = sorted[Math.floor((sorted.length * 3) / 4)];
   const limit = Math.ceil(high + 3 * Math.max(high - low, high / 10));
-  return sorted.at(-1) > limit ? limit : null;
+  const over = sorted.filter((value) => value > limit).length;
+  return over > 0 && over <= Math.max(1, sorted.length / 20) ? limit : null;
 };
 
 // Counts solves per time bin. Seconds in, bins on round numbers out. Outliers share one
@@ -323,7 +324,8 @@ export const buildHistogram = (allSeconds) => {
     bins[Math.floor(value / size + 1e-9) - first].count += 1;
   });
   if (seconds.length < allSeconds.length) {
-    const start = Number(((last + 1) * size).toFixed(1));
+    // The last bin can reach past the limit
+    const start = Math.min(limit, Number(((last + 1) * size).toFixed(1)));
     bins.push({ start, count: allSeconds.length - seconds.length, over: true });
   }
   return { size, bins };

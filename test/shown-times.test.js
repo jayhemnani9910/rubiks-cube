@@ -38,3 +38,23 @@ test("a clock nobody stopped does not flatten the charts", () => {
   assert.equal(outlierLimit(normal), null);
   assert.equal(outlierLimit([10, 11, 1800]), null);
 });
+
+test("an average that looks the same is no record either", () => {
+  // 10.003 before, 10.000 now
+  assert.deepEqual(newRecords(solves([10000, 10000, 10000, 10010]), [3], 2), []);
+  assert.deepEqual(newRecords(solves([10000, 10000, 10000, 10010]), [3], 3), ["Mo3"]);
+});
+
+test("a slower group of times is not taken for outliers", () => {
+  const group = (count, from) => Array.from({ length: count }, (_, i) => from + (i % 20) / 10);
+  assert.equal(outlierLimit([...group(80, 12), ...group(20, 30)]), null);
+  assert.equal(outlierLimit([...group(400, 17), ...group(100, 45)]), null);
+  assert.ok(outlierLimit([...group(98, 12), 600, 700]));
+});
+
+test("the last bar never claims a time is over more than it is", () => {
+  const times = [3, ...Array(8).fill(10), ...Array(6).fill(10.5), ...Array(8).fill(11), 14.5, 15.5];
+  const last = buildHistogram(times).bins.at(-1);
+  assert.ok(last.over);
+  assert.ok(last.start < 15.5);
+});

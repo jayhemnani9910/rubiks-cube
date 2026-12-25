@@ -451,21 +451,20 @@ export const newInExport = (data) => {
         sessions.push(session);
       }
     });
-  const joins = theirs.sessions
-    .filter(({ id }) => used.has(id))
-    .map(({ id, name }) => ({
-      name,
-      count: fresh.filter((solve) => solve.sessionId === id).length,
-      into: mine.sessions.find((session) => session.id === place.get(id))?.name,
-    }));
-  return {
-    sessions,
-    joins,
-    fresh: fresh.map((solve) => ({
-      ...solve,
-      sessionId: place.get(solve.sessionId) ?? solve.sessionId,
-    })),
-  };
+  const added = fresh.map((solve) => ({
+    ...solve,
+    sessionId: place.get(solve.sessionId) ?? solve.sessionId,
+  }));
+  // One line for each session they end up in
+  const names = new Map(theirs.sessions.map(({ id, name }) => [place.get(id) ?? id, name]).reverse());
+  const counts = new Map([...place.values()].map((id) => [id, 0]));
+  added.forEach(({ sessionId }) => counts.set(sessionId, (counts.get(sessionId) ?? 0) + 1));
+  const joins = [...counts].map(([id, count]) => ({
+    name: names.get(id) ?? "Without a session",
+    count,
+    into: mine.sessions.find((session) => session.id === id)?.name,
+  }));
+  return { sessions, joins, fresh: added };
 };
 
 // Answers with how many were added, or null

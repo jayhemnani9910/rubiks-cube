@@ -54,20 +54,24 @@ const renderAll = () => {
   renderCharts();
 };
 
+const showSession = () => {
+  refreshSessionOptions();
+  // A session of another cube would look empty
+  const cube = getActiveSolves().length ? null : newestCubeOf(getState().settings.sessionId);
+  if (cube) {
+    switchCube(cube);
+  } else {
+    renderAll();
+  }
+};
+
 export const initSessions = () => {
   refreshSessionOptions();
 
   sessionSelects().forEach((select) =>
     select.addEventListener("change", (event) => {
       setActiveSession(event.target.value);
-      refreshSessionOptions();
-      // A session of another cube would look empty
-      const cube = getActiveSolves().length ? null : newestCubeOf(getState().settings.sessionId);
-      if (cube) {
-        switchCube(cube);
-      } else {
-        renderAll();
-      }
+      showSession();
     })
   );
   blurAfterPointer(quickSelect());
@@ -123,8 +127,7 @@ export const initSessions = () => {
       deleteSession(sessionId);
       // Nothing to put a solve back into
       hideToast();
-      refreshSessionOptions();
-      renderAll();
+      showSession();
     });
   }
 };

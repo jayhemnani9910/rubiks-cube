@@ -378,3 +378,54 @@ test("deleting a session and adding an export first say what is in them", async 
   expect(messages[1]).toContain("Feet: 1 solve, a new session");
   await expectSaved(page, 2);
 });
+
+test("after deleting a session the one that is left shows its own cube", async ({ page }) => {
+  await openApp(page, {
+    sessions: [{ id: "s", name: "Main" }, { id: "big", name: "Big" }],
+    solves: [solve("a"), solve("b", { sessionId: "big", cubeType: "4x4" })],
+  });
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.selectOption("#session-quick", "big");
+  await expect(page.locator("#cube-select")).toHaveValue("4x4");
+  await page.click("#settings-toggle");
+  await page.click("#session-delete");
+  await expect(page.locator("#cube-select")).toHaveValue("3x3");
+  await expect(page.locator("#stat-best")).toHaveText("12.000");
+});
+
+test("the history stays where it is when a solve changes", async ({ page }) => {
+  await openApp(page, {
+    solves: Array.from({ length: 100 }, (_, i) =>
+      solve(`s${i}`, { scramble: "R U F2 D' L B2 ".repeat(1 + (i % 9)).trim(), timeMs: 12000 + i })
+    ),
+  });
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="history"]');
+  const row = page.locator(".solve-item").nth(60);
+  await row.scrollIntoViewIfNeeded();
+  const before = (await row.boundingBox()).y;
+  await row.locator("select").selectOption("plus2");
+  await expect.poll(async () => (await savedSolves(page))[60].penalty).toBe("plus2");
+  expect(Math.abs((await row.boundingBox()).y - before)).toBeLessThan(5);
+});
+
+test("at two decimals a time that looks the same does not flash as a record", async ({ page }) => {
+  await openApp(page, { settings: { precision: 2, entryMode: "typing" }, solves: [solve("a", { timeMs: 9998 })] });
+  // The flash is short, so keep count of it
+  await page.evaluate(() => {
+    window.flashes = 0;
+    const timer = document.getElementById("timer");
+    new MutationObserver(() => {
+      window.flashes += timer.classList.contains("timer-pb") ? 1 : 0;
+    }).observe(timer, { attributeFilter: ["class"] });
+  });
+  const flashes = () => page.evaluate(() => window.flashes);
+  await page.fill("#typed-time", "9.991");
+  await page.keyboard.press("Enter");
+  await expectSaved(page, 2);
+  expect(await flashes()).toBe(0);
+  await expectScramble(page);
+  await page.fill("#typed-time", "9.98");
+  await page.keyboard.press("Enter");
+  await expect.poll(flashes).toBeGreaterThan(0);
+});

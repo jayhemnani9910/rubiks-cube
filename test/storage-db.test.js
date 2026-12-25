@@ -457,3 +457,23 @@ test("solves move to another session and keep their order, also after a reload",
   const { solves } = (await load()).getState();
   assert.deepEqual(solves.map(({ id, sessionId }) => id + ":" + sessionId), ["c:other", "b:s", "a:other"]);
 });
+
+test("before an import every new solve is counted, also those without a session", async () => {
+  oldSave([solve("a")]);
+  const storage = await load();
+  const { fresh, joins } = storage.newInExport({
+    sessions: [{ id: "x", name: "Feet" }, { id: "y", name: "Feet" }, { id: "z", name: "Main" }],
+    solves: [
+      solve("b", { sessionId: "x" }),
+      solve("c", { sessionId: "y" }),
+      solve("d", { sessionId: "z" }),
+      solve("e", { sessionId: "gone" }),
+    ],
+  });
+  assert.equal(fresh.length, 4);
+  assert.deepEqual(joins, [
+    { name: "Feet", count: 2, into: undefined },
+    { name: "Main", count: 1, into: "Main" },
+    { name: "Without a session", count: 1, into: undefined },
+  ]);
+});
