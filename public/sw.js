@@ -9,8 +9,8 @@ const STATIC_ASSETS = [
   "./assets/main.png",
   "./assets/cube.png",
   "./assets/flat.png",
-  "./assets/icons/icon-192.svg",
-  "./assets/icons/icon-512.svg",
+  "./assets/icons/icon-192.png",
+  "./assets/icons/icon-512.png",
   "./data/tutorial.json"
 ];
 

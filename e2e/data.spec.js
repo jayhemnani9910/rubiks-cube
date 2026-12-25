@@ -99,7 +99,7 @@ test("the app works offline after one visit, and asks no other site for anything
       outside.push(request.url());
     }
   });
-  await openApp(page);
+  await openApp(page, { settings: { cubeType: "4x4" } });
   // Until the solver, the last file to load, is in the cache
   await expect
     .poll(() =>
@@ -119,6 +119,10 @@ test("the app works offline after one visit, and asks no other site for anything
   await context.setOffline(true);
   await page.reload();
   await expectScramble(page);
+  await page.selectOption("#cube-select", "3x3");
+  await expectScramble(page);
+  await page.selectOption("#cube-select", "PLL");
+  await expect(page.locator("#seq")).toHaveAttribute("data-case-id", /./);
   await expect(page.locator("#three-cube-container canvas")).toBeVisible();
   expect(await page.evaluate(() => document.fonts.check("16px 'Outfit Variable'"))).toBe(true);
   expect(outside).toEqual([]);

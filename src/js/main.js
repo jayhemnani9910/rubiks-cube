@@ -113,7 +113,10 @@ initCharts();
 renderCharts();
 
 // Scramble once the 3D cube exists, so it gets the moves too
-initCube().then(generateScramble);
+initCube()
+  .then(generateScramble)
+  // After a first visit on a bigger cube, 3x3 and the trainer must work offline too
+  .then(() => warmUp("3x3"));
 
 const renderAll = () => {
   renderSolves();

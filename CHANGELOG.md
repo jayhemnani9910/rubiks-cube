@@ -6,6 +6,8 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Added
 
+- A Cancel button during inspection, for phones without an Escape key.
+- Proper home-screen icons for iPhone and Android.
 - Switch sessions right above the stats, when you have more than one.
 - Random-state scrambles for 2x2 and 3x3, like the ones used in competition, from a solver that runs in a web worker.
 - Import a csTimer export: its sessions are added next to yours.
@@ -53,6 +55,12 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- The page uses no processor time while nothing moves. A glow behind the cube kept it redrawing all the time.
+- The cube comes back after a phone took the graphics memory of the page.
+- The inspection calls also sound on the first solve on an iPhone, and 12 seconds is now two beeps.
+- The scramble buttons do nothing during inspection and solving, so a slip cannot swap the scramble.
+- Changing or deleting the last solve in the history also changes the clock.
+- 3x3 and the trainer work offline when the first visit was on a bigger cube.
 - The page no longer stays blank when Google Fonts is slow or blocked. The fonts are part of the app now, so they also show offline and no other site hears of your visit.
 - The hint under the timer fits small phones, names no keys there, and says that inspection comes first.
 - The Best, Ao5 and Ao12 bar opens the statistics, as it always looked like it would.
