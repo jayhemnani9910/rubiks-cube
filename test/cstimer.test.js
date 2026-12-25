@@ -106,3 +106,10 @@ test("a session with two cubes becomes two csTimer sessions", () => {
   assert.equal(info[2].opt.scrType, "777wca");
   assert.deepEqual(data.session2, [[[-1, 9000], "", "", 0]]);
 });
+
+test("a solve without a cube goes to csTimer as a 3x3", () => {
+  const solves = ["3x3", undefined].map((cubeType) => ({ sessionId: "a", timeMs: 9000, penalty: "ok", cubeType }));
+  const data = writeCsTimer({ sessions: [{ id: "a", name: "Home" }], solves });
+  assert.equal(data.session1.length, 2);
+  assert.equal(data.properties.sessionN, 1);
+});

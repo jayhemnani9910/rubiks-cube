@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { solveCrosses } from "../src/js/cross.js";
+import { crossScramble, solveCrosses } from "../src/js/cross.js";
 import {
   isOddPermutation,
   permutationFromIndex,
@@ -185,4 +185,11 @@ test("a cross never needs more than 8 moves, and a solved cube none", () => {
   }
   assert.ok(solveCrosses([]).every(({ moves }) => moves.length === 0));
   assert.deepEqual(solveCrosses(["R"]).map(({ moves }) => moves.length), [0, 1, 1, 1, 1, 1]);
+});
+
+test("a cross needs a scramble of plain face turns", () => {
+  assert.deepEqual(crossScramble(" R U2  F' "), ["R", "U2", "F'"]);
+  for (const text of ["R Rw", "2Rw U", "x R", "", undefined]) {
+    assert.equal(crossScramble(text), null);
+  }
 });

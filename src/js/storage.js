@@ -155,8 +155,14 @@ let lastWrite = Promise.resolve();
 const useDb = (work) => {
   const run = lastWrite
     .then(() => work(db))
-    .catch(async () => {
-      const reopened = await openSolveDb();
+    .catch(async (error) => {
+      // A full disk stays full
+      if (error?.name === "QuotaExceededError") {
+        throw error;
+      }
+      const reopened = await openSolveDb().catch(() => {
+        throw error;
+      });
       db.close();
       db = reopened;
       return work(db);
@@ -256,7 +262,8 @@ const takeLateSolves = async (state) => {
   const sessions = (old.sessions ?? []).filter(({ id }) => used.has(id) && !here.has(id));
   const next = withRecoveredSessions({
     ...state,
-    movedAt: loadedAt,
+    // Past the newest one, so a deleted solve does not come back if the clock was off
+    movedAt: late.reduce((last, { createdAt }) => (createdAt > last ? createdAt : last), loadedAt),
     sessions: [...state.sessions, ...sessions],
     solves: [...solves, ...state.solves].sort(newestFirst),
   });

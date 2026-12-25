@@ -253,7 +253,8 @@ export const resetTimer = () => {
   }
 };
 
-export const toggleTimer = () => {
+// `at` is the time of the event, as a busy page can hear of it late
+export const toggleTimer = (at) => {
   if (timerRunning) {
     stopTimer();
     return;
@@ -264,7 +265,7 @@ export const toggleTimer = () => {
   if (entryMode === "typing") {
     return;
   }
-  if (hasJustStopped()) {
+  if (hasJustStopped(at)) {
     return;
   }
   if (!isScrambleReady()) {
@@ -334,7 +335,7 @@ export const initTimer = ({ onSolve } = {}) => {
   timerArea()?.addEventListener("pointerdown", (event) => {
     // Two thumbs landing together are one touch
     if (event.isPrimary) {
-      toggleTimer();
+      toggleTimer(event.timeStamp);
     }
   });
 

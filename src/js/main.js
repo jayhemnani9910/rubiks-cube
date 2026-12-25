@@ -68,7 +68,7 @@ document.addEventListener("keydown", (event) => {
   if (event.repeat && !event.key.startsWith("Arrow")) {
     return;
   }
-  handleInput(event.key);
+  handleInput(event.key, event.timeStamp);
 });
 
 // Firefox presses a focused button when Space comes up, even if the timer took the key

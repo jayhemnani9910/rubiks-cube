@@ -115,7 +115,9 @@ export const writeCsTimer = ({ sessions, solves }) => {
   const data = {};
   const info = {};
   sessions.forEach((session) => {
-    const own = solves.filter((solve) => solve.sessionId === session.id);
+    const own = solves
+      .filter((solve) => solve.sessionId === session.id)
+      .map((solve) => ({ ...solve, cubeType: solve.cubeType ?? "3x3" }));
     const cubes = new Set(own.map((solve) => solve.cubeType));
     cubes.forEach((cubeType) => {
       const number = Object.keys(info).length + 1;

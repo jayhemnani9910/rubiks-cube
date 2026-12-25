@@ -14,9 +14,9 @@ const CUBE_ROTATION_KEYS = {
   ArrowDown: 3,
 };
 
-export const handleInput = (eventKey) => {
+export const handleInput = (eventKey, at) => {
   if (eventKey === " " || eventKey === "Spacebar") {
-    toggleTimer();
+    toggleTimer(at);
     return;
   }
 

@@ -351,7 +351,11 @@ test("solves the old version saved after the move are added once", async () => {
   const second = await load();
   assert.deepEqual(ids(second), ["late"]);
   await settled();
-  assert.deepEqual(ids(await load()), ["late"]);
+  const third = await load();
+  assert.deepEqual(ids(third), ["late"]);
+  third.deleteSolve("late");
+  await settled();
+  assert.deepEqual(ids(await load()), []);
 });
 
 test("importing an export of this app adds only what is missing", async () => {
@@ -370,4 +374,21 @@ test("importing an export of this app adds only what is missing", async () => {
   assert.deepEqual(storage.getActiveSolves().map(({ id }) => id), ["c", "b", "a"]);
   assert.equal(storage.getState().settings.theme, "dark");
   assert.deepEqual(ids(await load()), ["c", "b", "a"]);
+});
+
+test("importing an export brings sessions that are not here", async () => {
+  oldSave([solve("a")]);
+  const storage = await load();
+  const file = { sessions: [{ id: "oh", name: "One hand" }], solves: [solve("b", { sessionId: "oh" })] };
+  assert.equal(await storage.addFromExport(file), 1);
+  assert.deepEqual(storage.getSessions().map(({ name }) => name), ["Main", "One hand"]);
+  assert.equal(storage.getActiveSolves().length, 1);
+});
+
+test("an export that cannot be saved changes nothing", async () => {
+  oldSave([solve("a")]);
+  const storage = await load();
+  writeFails = true;
+  assert.equal(await storage.addFromExport({ solves: [solve("b")] }), null);
+  assert.deepEqual(ids(storage), ["a"]);
 });

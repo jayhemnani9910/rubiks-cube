@@ -72,6 +72,13 @@ const toMove = (token, faces) =>
   FACE_ORDER.indexOf(faces[FACE_ORDER.indexOf(token[0])]) * 3 +
   (token.endsWith("2") ? 1 : token.endsWith("'") ? 2 : 0);
 
+// The moves of a scramble text, or null when it has more than plain face turns: wide moves
+// and rotations would need the whole cube
+export const crossScramble = (text) => {
+  const tokens = text?.trim().split(/\s+/) ?? [];
+  return tokens.length && tokens.every((token) => /^[URFDLB][2']?$/.test(token)) ? tokens : null;
+};
+
 // -> [{ color, rotation, moves }], shortest first; `moves` is one of the shortest ways
 export const solveCrosses = (scramble) => {
   const table = getDistances();

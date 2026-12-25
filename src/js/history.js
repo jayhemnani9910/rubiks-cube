@@ -5,8 +5,7 @@ import {
   clearSolvesForSelection,
   deleteSolve,
 } from "./storage.js";
-import { parseScramble } from "./cubes.js";
-import { solveCrosses } from "./cross.js";
+import { crossScramble, solveCrosses } from "./cross.js";
 import { formatTime, applyPenalty, isShown } from "./utils.js";
 import { caseName } from "./trainer/trainer.js";
 import { renderStats } from "./stats.js";
@@ -43,7 +42,7 @@ const toggleCrosses = (item, button) => {
   const list = document.createElement("ul");
   list.className = "solve-crosses";
   list.append(
-    ...solveCrosses(parseScramble(scramble, "3x3")).map(({ color, rotation, moves }) => {
+    ...solveCrosses(crossScramble(scramble)).map(({ color, rotation, moves }) => {
       const line = document.createElement("li");
       const hold = rotation && `(${rotation}) `;
       line.textContent = `${color}, ${moves.length}: ${hold}${moves.join(" ") || "already done"}`;
@@ -132,7 +131,7 @@ export const renderSolves = () => {
 
     const actions = document.createElement("div");
     actions.className = "solve-actions";
-    if (solve.cubeType === "3x3" && solve.scramble && parseScramble(solve.scramble, "3x3")) {
+    if ((solve.cubeType ?? "3x3") === "3x3" && crossScramble(solve.scramble)) {
       const crossButton = document.createElement("button");
       crossButton.type = "button";
       crossButton.className = "solve-cross";
