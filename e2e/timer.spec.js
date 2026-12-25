@@ -500,3 +500,31 @@ test("a slow cross length does not come up more often", async ({ page }) => {
   }
   expect(seen.size).toBeGreaterThan(2);
 });
+
+test("the timer works before the 3D cube is there, and without it", async ({ page }) => {
+  let letGo;
+  const held = new Promise((resolve) => {
+    letGo = resolve;
+  });
+  await page.route(/\/three-.*\.js/i, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await openApp(page);
+  await expect(page.locator("canvas")).toHaveCount(2);
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  await expectSaved(page, 1);
+  await page.selectOption("#cube-select", "2x2");
+  letGo();
+  await expect(page.locator("#three-cube-container canvas")).toBeVisible();
+
+  await page.unroute(/\/three-.*\.js/i);
+  await page.route(/\/three-.*\.js/i, (route) => route.abort());
+  await page.reload();
+  await page.selectOption("#cube-select", "3x3");
+  await expectScramble(page);
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  await expectSaved(page, 2);
+});

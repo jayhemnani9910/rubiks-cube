@@ -36,6 +36,9 @@ export const showWholeScramble = () => {
   }
 };
 
+// For a cube that was not there yet when the scramble came
+export const showScrambleOnCube = () => goToStep(step ?? moveElements().length);
+
 export const turnByHand = (face, turn) => {
   turned = true;
   turn(face);

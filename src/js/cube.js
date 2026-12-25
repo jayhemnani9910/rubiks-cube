@@ -1,9 +1,13 @@
 import { EMPTY_SCRAMBLE } from "./utils.js";
 import { getCubeSize } from "./cubes.js";
 import { getState } from "./storage.js";
-import { initThreeCube, rotateFace as threeRotateFace, resetCube as threeResetCube, rotateCubeView, dragCubeView, applyScramble as threeApplyScramble, showMoves, rebuildCube } from "./three-cube/ThreeCube.js";
 
-let threeCube = null;
+// Most of the download, so the timer does not wait for it
+const loading = import("./three-cube/ThreeCube.js");
+// Dealt with in initCube
+loading.catch(() => {});
+
+let three = null;
 let pendingRebuildSize = null;
 
 const VIEW_ROTATIONS = [
@@ -31,7 +35,7 @@ const initDrag = (container) => {
       if (moved.pointerId !== pointerId) {
         return;
       }
-      dragCubeView((moved.clientY - clientY) * scale, (moved.clientX - clientX) * scale);
+      three.dragCubeView((moved.clientY - clientY) * scale, (moved.clientX - clientX) * scale);
       ({ clientX, clientY } = moved);
     };
     const end = (ended) => {
@@ -57,10 +61,15 @@ export const initCube = async () => {
   }
 
   try {
+    const module = await loading;
     const size = getCubeSize(getState().settings.cubeType);
-    const initSize = pendingRebuildSize ?? size;
+    await module.initThreeCube(container, size);
+    three = module;
+    // Another cube was picked in the meantime
+    if (pendingRebuildSize && pendingRebuildSize !== size) {
+      three.rebuildCube(pendingRebuildSize);
+    }
     pendingRebuildSize = null;
-    threeCube = await initThreeCube(container, initSize);
     initDrag(container);
   } catch (error) {
     console.error("Failed to initialize Three.js cube:", error);
@@ -69,21 +78,21 @@ export const initCube = async () => {
 };
 
 export const rotateFace = (key) => {
-  if (threeCube) {
-    threeRotateFace(key.toLowerCase(), false);
+  if (three) {
+    three.rotateFace(key.toLowerCase(), false);
   }
 };
 
 export const rotateFacePrime = (key) => {
-  if (threeCube) {
-    threeRotateFace(key.toLowerCase(), true);
+  if (three) {
+    three.rotateFace(key.toLowerCase(), true);
   }
 };
 
 export const rotateCube = (directionIndex) => {
-  if (threeCube) {
+  if (three) {
     const { axis, angle } = VIEW_ROTATIONS[directionIndex];
-    rotateCubeView(axis, angle);
+    three.rotateCubeView(axis, angle);
   }
 };
 
@@ -94,28 +103,28 @@ export const resetCube = () => {
     delete sequence.dataset.caseId;
   }
 
-  if (threeCube) {
-    threeResetCube();
+  if (three) {
+    three.resetCube();
   }
 };
 
 export const applyScrambleToThreeCube = (sequence) => {
-  if (threeCube) {
-    threeApplyScramble(sequence);
+  if (three) {
+    three.applyScramble(sequence);
   }
 };
 
 // Leaves the scramble text and the view alone
 export const showOnThreeCube = (sequence) => {
-  if (threeCube) {
-    showMoves(sequence);
+  if (three) {
+    three.showMoves(sequence);
   }
 };
 
 export const rebuildThreeCube = () => {
   const size = getCubeSize(getState().settings.cubeType);
-  if (threeCube) {
-    rebuildCube(size);
+  if (three) {
+    three.rebuildCube(size);
   } else {
     pendingRebuildSize = size;
   }

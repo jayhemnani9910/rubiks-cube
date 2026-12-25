@@ -1,6 +1,6 @@
 import { handleInput } from "./input.js";
 import { initCube } from "./cube.js";
-import { editScramble, generateScramble, initScrambleSteps } from "./scramble.js";
+import { editScramble, generateScramble, initScrambleSteps, showScrambleOnCube } from "./scramble.js";
 import { initTimer, hasJustStopped, isTimerActive, isTimerRunning, releaseTimer, stopTimer } from "./timer.js";
 import { initLastSolve, renderLastSolve, setLastSolve } from "./last-solve.js";
 import { initTrainer } from "./trainer/trainer.js";
@@ -113,9 +113,8 @@ renderStats();
 initCharts();
 renderCharts();
 
-// Scramble once the 3D cube exists, so it gets the moves too
-initCube()
-  .then(generateScramble)
+initCube().then(showScrambleOnCube);
+generateScramble()
   // After a first visit on a bigger cube, 3x3 and the trainer must work offline too
   .then(() => warmUp("3x3"));
 
