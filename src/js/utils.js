@@ -138,14 +138,25 @@ export const computeAverage = (values) => {
 // Ao5 and Ao12, 5 for Ao100. A mean of 3 counts them all.
 const trimOf = (count) => (count <= 3 ? 0 : Math.ceil(count * 0.05));
 
-// Picked with the mouse or a tap: give the keyboard back to the timer, or Space just
-// reopens the list. Arrow keys on the list keep their focus.
+const LIST_KEYS = /^(Arrow.*|Enter|Escape|Tab|Home|End|Page.*)$/;
+
+const isListOpen = (select) => CSS.supports("selector(:open)") && select.matches(":open");
+
+// Opened with the mouse or a tap: once a pick is made, or the list is closed without one,
+// give the keyboard back to the timer, or Space just reopens the list. Arrow keys on the
+// list keep their focus.
 export const blurAfterPointer = (select) => {
   let byPointer = false;
   select?.addEventListener("pointerdown", () => {
     byPointer = true;
   });
-  select?.addEventListener("keydown", () => {
+  select?.addEventListener("keydown", ({ key }) => {
+    if (key === "Escape") {
+      return;
+    }
+    if (byPointer && !LIST_KEYS.test(key) && !isListOpen(select)) {
+      select.blur();
+    }
     byPointer = false;
   });
   select?.addEventListener("change", () => {

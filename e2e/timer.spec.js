@@ -640,3 +640,46 @@ test("a personal best opens its solve", async ({ page }) => {
   await expect(page.locator("#average-modal")).toBeHidden();
   await expect(page.locator("#pb-list button").first()).toBeFocused();
 });
+
+test("a list closed without a pick gives the keyboard back", async ({ page }) => {
+  await openApp(page);
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  await expectSaved(page, 1);
+  // Keys are ignored for a moment after a stop
+  await page.waitForTimeout(600);
+  const cube = page.locator("#cube-select");
+  await cube.click();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("2");
+  await expect.poll(async () => (await savedSolves(page))[0].penalty).toBe("plus2");
+  await expect(cube).toHaveValue("3x3");
+
+  await cube.click();
+  await page.keyboard.press("Escape");
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  await expectSaved(page, 2);
+
+  // The arrow keys still pick
+  await cube.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(cube).toHaveValue("4x4");
+  await expect(cube).toBeFocused();
+});
+
+test("clearing the history names the cube", async ({ page }) => {
+  await openApp(page, {
+    solves: [solve("a", { cubeType: "CROSS" })],
+    settings: { cubeType: "CROSS" },
+  });
+  let message = "";
+  page.on("dialog", (dialog) => {
+    message = dialog.message();
+    return dialog.dismiss();
+  });
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="history"]');
+  await page.click("#clear-solves");
+  await expect.poll(() => message).toBe("Delete 1 3x3 Cross solve from this session?");
+});

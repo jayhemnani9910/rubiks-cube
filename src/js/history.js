@@ -14,6 +14,7 @@ import { renderStats } from "./stats.js";
 import { renderCharts } from "./charts.js";
 import { deleteWithUndo, syncClock } from "./last-solve.js";
 import { showToast } from "./toast.js";
+import { getCubeConfig } from "./cubes.js";
 
 const solveList = () => document.getElementById("solve-list");
 const solveEmpty = () => document.getElementById("solve-empty");
@@ -357,7 +358,7 @@ export const bindHistory = () => {
       const { cubeType, sessionId } = getState().settings;
       const count = getActiveSolves().length;
       const confirmed = window.confirm(
-        `Delete ${count} ${cubeType ?? "3x3"} solve${count === 1 ? "" : "s"} from this session?`
+        `Delete ${count} ${getCubeConfig(cubeType).label} solve${count === 1 ? "" : "s"} from this session?`
       );
       if (!confirmed) {
         return;

@@ -34,7 +34,8 @@ await loadSolves();
 const STOP_KEYS = /^(.|Enter|Shift|Tab|Backspace|Control|Alt|Meta|Arrow.*)$/;
 
 document.addEventListener("keydown", (event) => {
-  const tagName = event.target.tagName;
+  // Not the target: a list may just have given the keyboard back
+  const { tagName } = document.activeElement;
   if (tagName === "INPUT" || tagName === "SELECT" || tagName === "TEXTAREA") {
     return;
   }
