@@ -440,7 +440,8 @@ test("a file with the wrong kinds of values cannot break the history", async () 
       { id: "c", timeMs: 1, cubeType: ["3x3"] },
     ],
   });
-  assert.deepEqual(solves.map(({ id }) => id), ["a"]);
+  // A cube from a newer version stays, so an older one cannot delete its solves
+  assert.deepEqual(solves.map(({ id }) => id), ["a", "b"]);
   assert.deepEqual([solves[0].scramble, solves[0].createdAt, solves[0].comment], ["", "", ""]);
 });
 

@@ -1,5 +1,5 @@
 import { getState } from "../storage.js";
-import { followStackmat, resetTimer, stopStackmat } from "../timer.js";
+import { followStackmat, resetStackmat, stopStackmat } from "../timer.js";
 import { createDecoder, createFollower } from "./decode.js";
 import workletUrl from "./worklet.js?url&no-inline";
 
@@ -14,9 +14,11 @@ const TEXTS = {
   tap: "Tap or press a key to listen to the Stackmat.",
   connected: "Stackmat connected",
   refused: "The microphone is blocked. Allow it for this site, then pick Stackmat again.",
-  missing: "No microphone input found. Plug the Stackmat in, then pick Stackmat again.",
+  missing: "No microphone input found. Plug the Stackmat in.",
   unsupported: "This browser cannot listen to a Stackmat.",
 };
+
+const PROBLEMS = { NotFoundError: "missing", NotAllowedError: "refused" };
 
 const show = (key) => {
   const line = statusLine();
@@ -33,7 +35,7 @@ const listen = (context, stream) => {
   const takePacket = createFollower({
     onRunning: followStackmat,
     onStopped: stopStackmat,
-    onReset: resetTimer,
+    onReset: resetStackmat,
   });
   const decode = createDecoder(context.sampleRate, (packet) => {
     show("connected");
@@ -45,7 +47,11 @@ const listen = (context, stream) => {
   node.port.onmessage = ({ data }) => decode(data);
   // It plays nothing, but only what leads to the speakers is run
   context.createMediaStreamSource(stream).connect(node).connect(context.destination);
-  return () => clearTimeout(lostTimer);
+  return () => {
+    // A last piece of sound may still be on its way
+    node.port.onmessage = null;
+    clearTimeout(lostTimer);
+  };
 };
 
 const start = async () => {
@@ -55,9 +61,11 @@ const start = async () => {
   }
   let stopped = false;
   const closers = [];
+  // Each one once, also when stopped while still starting
+  const closeAll = () => closers.splice(0).forEach((close) => close());
   stopListening = () => {
     stopped = true;
-    closers.forEach((close) => close());
+    closeAll();
   };
 
   show("asking");
@@ -72,7 +80,7 @@ const start = async () => {
     await context.audioWorklet.addModule(workletUrl);
     // Another way to enter times was picked meanwhile
     if (stopped) {
-      closers.forEach((close) => close());
+      closeAll();
       return;
     }
     closers.push(listen(context, stream));
@@ -88,12 +96,11 @@ const start = async () => {
     });
     update();
   } catch (error) {
-    if (stopped) {
-      return;
+    closeAll();
+    if (!stopped) {
+      console.warn("Could not listen to the Stackmat.", error);
+      show(PROBLEMS[error?.name] ?? "unsupported");
     }
-    console.warn("Could not listen to the Stackmat.", error);
-    closers.forEach((close) => close());
-    show(error?.name === "NotFoundError" ? "missing" : error?.name === "NotAllowedError" ? "refused" : "unsupported");
   }
 };
 
@@ -108,3 +115,10 @@ export const updateStackmat = () => {
     start();
   }
 };
+
+// A sound input was plugged in or pulled out
+navigator.mediaDevices?.addEventListener?.("devicechange", () => {
+  if (getState().settings.entryMode === "stackmat" && !document.body.matches(".timing")) {
+    updateStackmat();
+  }
+});

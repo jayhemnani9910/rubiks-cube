@@ -27,6 +27,7 @@ test("the session is switched above the stats, and shows only with more than one
   await page.keyboard.press("Escape");
   await expect(quick).toHaveText(/Main/);
   await expect(page.locator("#stat-best")).toHaveText("--");
+  await quick.dispatchEvent("pointerdown");
   await quick.selectOption({ label: "Main" });
   await expect(page.locator("#stat-best")).toHaveText("9.000");
   await expect(page.locator("#session-select")).toHaveValue("s");
@@ -162,4 +163,23 @@ test("solves timed in the wrong session move to the right one, and back", async 
   await page.click("#toast-action");
   await expect(page.locator(".solve-item")).toHaveCount(3);
   await expect.poll(inHand).toEqual([]);
+});
+
+test("deleting a session takes the undo of its solves away", async ({ page }) => {
+  await openApp(page, {
+    sessions: [
+      { id: "s", name: "Main" },
+      { id: "oh", name: "One hand" },
+    ],
+    solves: [solve("a")],
+  });
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="history"]');
+  await page.click(".solve-delete");
+  await expect(page.locator("#toast")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.click("#settings-toggle");
+  await page.click("#session-delete");
+  await expect(page.locator("#toast")).toBeHidden();
 });

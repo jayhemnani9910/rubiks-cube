@@ -34,4 +34,6 @@ export const initBackButton = (options) => {
     goingBack = false;
     updateBackButton();
   });
+  // A reload with something open leaves its step behind
+  updateBackButton();
 };

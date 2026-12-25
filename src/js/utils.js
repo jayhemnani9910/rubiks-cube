@@ -106,6 +106,23 @@ export const computeAverage = (values) => {
 // Ao5 and Ao12, 5 for Ao100. A mean of 3 counts them all.
 const trimOf = (count) => (count === 3 ? 0 : Math.ceil(count * 0.05));
 
+// Picked with the mouse or a tap: give the keyboard back to the timer, or Space just
+// reopens the list. Arrow keys on the list keep their focus.
+export const blurAfterPointer = (select) => {
+  let byPointer = false;
+  select?.addEventListener("pointerdown", () => {
+    byPointer = true;
+  });
+  select?.addEventListener("keydown", () => {
+    byPointer = false;
+  });
+  select?.addEventListener("change", () => {
+    if (byPointer) {
+      select.blur();
+    }
+  });
+};
+
 export const averageName = (count) => (count === 3 ? "Mo3" : `Ao${count}`);
 
 export const computeAverageOf = (solves, count) => {

@@ -48,6 +48,6 @@ test("Twisty Timer solves keep everything, newest first, a category becomes a se
 
 test("broken rows are left out", () => {
   assert.deepEqual(readTwistyTimer(HEADER), { sessions: [], skipped: [] });
-  const broken = `"333";"Normal"\n"333";"Normal";"abc";"1";"R";"0";""\n"333";"Normal";"";"1";"R";"0";""\n`;
+  const broken = `"333";"Normal"\n"333";"Normal";"abc";"1";"R";"0";""\n"333";"Normal";"";"1";"R";"0";""\n"333";"Normal";"9";"1";"R";"toString";""\n`;
   assert.deepEqual(readTwistyTimer(HEADER + broken).sessions, []);
 });

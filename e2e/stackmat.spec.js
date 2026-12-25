@@ -77,3 +77,23 @@ test("a blocked microphone is explained", async ({ page }) => {
   await openApp(page, { settings: { entryMode: "stackmat" } });
   await expect(page.locator("#stackmat-status")).toContainText("The microphone is blocked");
 });
+
+test("with a Stackmat inspection survives its reset button, and counts from its start", async ({ page }) => {
+  await page.addInitScript(fakeMicrophone);
+  await openApp(page, { settings: { entryMode: "stackmat", inspectionEnabled: true } });
+  await page.keyboard.press("Space");
+  await expect(page.locator("body")).toHaveClass(/inspecting/);
+  await expect(page.locator("#stackmat-status")).toContainText("No signal");
+  await play(page, [["S", "00900"], ["I", "00000"], ["I", "00000"]]);
+  await expect(page.locator("#stackmat-status")).toHaveText("Stackmat connected");
+  await expect(page.locator("body")).toHaveClass(/inspecting/);
+  await play(page, [[" ", "00010"], [" ", "00020"]]);
+  await expect(page.locator("body")).toHaveClass(/timing/);
+  await expect(page.locator("body")).not.toHaveClass(/inspecting/);
+
+  // Escape throws this solve away, also when the Stackmat stops later
+  await page.keyboard.press("Escape");
+  await play(page, [[" ", "00100"], ["S", "00200"], ["I", "00000"], [" ", "00010"], ["S", "00300"]]);
+  await expectSaved(page, 1);
+  expect((await savedSolves(page))[0].timeMs).toBe(3000);
+});

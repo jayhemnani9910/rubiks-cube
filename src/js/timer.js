@@ -43,6 +43,8 @@ let heldBy = null; // "key" or "pointer"; only the same one coming up counts
 
 // A Stackmat is running; its time is the one that counts
 let following = false;
+// That solve was thrown away here, but the Stackmat does not know
+let discarded = false;
 
 let onSolveCallback = null;
 
@@ -139,7 +141,8 @@ const updateInspectionDisplay = () => {
   } else if (elapsedSeconds < inspectionSeconds + 2) {
     display.textContent = `+2 (${Math.abs(remaining).toFixed(1)}s)`;
     display.classList.add("inspection-over");
-  } else if (holdTimeout !== null) {
+  } else if (holdTimeout !== null || getState().settings.entryMode === "stackmat") {
+    // About to start; with a Stackmat the hands are on the mat, not here
     display.textContent = "DNF";
     display.classList.add("inspection-over");
   } else {
@@ -280,9 +283,12 @@ export const stopTimer = (at) => {
 
 // A Stackmat says how long it has been running
 export const followStackmat = (timeMs) => {
+  if (discarded) {
+    return;
+  }
   if (!following) {
     following = true;
-    inspectionPenalty = stopInspection(performance.now());
+    inspectionPenalty = stopInspection(performance.now() - timeMs);
     document.body.classList.add("timing");
     keepScreenOn();
   }
@@ -297,9 +303,14 @@ export const followStackmat = (timeMs) => {
 };
 
 export const stopStackmat = (timeMs) => {
+  if (discarded) {
+    discarded = false;
+    return;
+  }
   const context = solveContext;
   const penalty = inspectionPenalty;
   resetTimer();
+  discarded = false;
   elapsed = timeMs;
   updateTimerDisplayWithPenalty(penalty);
   // Never saved without its scramble
@@ -307,6 +318,14 @@ export const stopStackmat = (timeMs) => {
     playStopSound();
     recordSolve(timeMs, penalty, context);
   }
+};
+
+// Often pressed during inspection, which goes on
+export const resetStackmat = () => {
+  if (!inspectionActive) {
+    resetTimer();
+  }
+  discarded = false;
 };
 
 // A time from another timer, typed in, for the scramble on screen
@@ -319,6 +338,7 @@ export const addTypedSolve = ({ timeMs, penalty }) => {
 export const resetTimer = () => {
   cancelHold();
   timerRunning = false;
+  discarded ||= following;
   following = false;
   solveContext = null;
   elapsed = 0;

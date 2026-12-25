@@ -9,6 +9,8 @@ import {
 import { renderSolves } from "./history.js";
 import { renderStats } from "./stats.js";
 import { renderCharts } from "./charts.js";
+import { hideToast } from "./toast.js";
+import { blurAfterPointer } from "./utils.js";
 
 // The one in Settings, and the one above the stats
 const quickSelect = () => document.getElementById("session-quick");
@@ -50,8 +52,7 @@ export const initSessions = () => {
       renderAll();
     })
   );
-  // Space belongs to the timer again
-  quickSelect()?.addEventListener("change", ({ target }) => target.blur());
+  blurAfterPointer(quickSelect());
 
   const create = newButton();
   if (create) {
@@ -99,6 +100,8 @@ export const initSessions = () => {
         return;
       }
       deleteSession(sessionId);
+      // Nothing to put a solve back into
+      hideToast();
       refreshSessionOptions();
       renderAll();
     });

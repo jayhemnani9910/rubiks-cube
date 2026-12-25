@@ -6,6 +6,7 @@ import { renderCharts } from "./charts.js";
 import { resetCube, rebuildThreeCube } from "./cube.js";
 import { generateScramble } from "./scramble.js";
 import { CUBE_TYPES } from "./cubes.js";
+import { blurAfterPointer } from "./utils.js";
 
 const themeSelect = () => document.getElementById("theme-select");
 const inspectionToggle = () => document.getElementById("inspection-toggle");
@@ -74,20 +75,9 @@ export const initSettings = () => {
       (type) => `<option value="${type.id}">${type.label}</option>`
     ).join("");
     cube.value = settings.cubeType ?? "3x3";
-    // Picked with the mouse or a tap: give the keyboard back to the timer, or
-    // Space just reopens the list. Arrow keys on the list keep their focus.
-    let pickedByPointer = false;
-    cube.addEventListener("pointerdown", () => {
-      pickedByPointer = true;
-    });
-    cube.addEventListener("keydown", () => {
-      pickedByPointer = false;
-    });
+    blurAfterPointer(cube);
     cube.addEventListener("change", (event) => {
       const value = event.target.value;
-      if (pickedByPointer) {
-        event.target.blur();
-      }
       // It was for the other cube
       cancelInspection();
       updateSettings({ cubeType: value });

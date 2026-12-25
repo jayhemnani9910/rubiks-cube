@@ -12,6 +12,7 @@ import { initCharts, renderCharts } from "./charts.js";
 import { initSessions, refreshSessionOptions } from "./sessions.js";
 import { initIO, renderBackupNote } from "./io.js";
 import { initPwa } from "./pwa.js";
+import { hideToast } from "./toast.js";
 import { initTutorial } from "./tutorial.js";
 import { initOnboarding } from "./onboarding.js";
 import { initAverageView } from "./average-view.js";
@@ -127,6 +128,8 @@ const renderAll = () => {
 initTrainer({ onChange: generateScramble });
 initLastSolve({ onChange: renderAll });
 onExternalChange(() => {
+  // What it would take back may be gone
+  hideToast();
   refreshSessionOptions();
   renderAll();
 });

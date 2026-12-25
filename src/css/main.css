@@ -403,10 +403,11 @@ a {
 
 .record-note { color: var(--color-success); }
 
-.case-note:not(.hide) ~ .timer-hint { display: none; }
+body:not(.inspecting) .case-note:not(.hide) ~ .timer-hint { display: none; }
 
-.timing .case-note,
-.inspecting .case-note { visibility: hidden; }
+.timing .case-note { visibility: hidden; }
+/* The hint takes its place back */
+.inspecting .case-note { display: none; }
 
 .case-tools {
   display: flex;

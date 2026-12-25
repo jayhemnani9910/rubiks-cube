@@ -58,8 +58,8 @@ const isUsableSolve = (solve) =>
   typeof solve === "object" &&
   Number.isFinite(solve.timeMs) &&
   solve.timeMs >= 0 &&
-  typeof cubeOf(solve) === "string" &&
-  Object.hasOwn(CUBE_CONFIG, cubeOf(solve));
+  // One this version does not know is kept, though not shown
+  typeof cubeOf(solve) === "string";
 
 const textOf = (value) => (typeof value === "string" ? value : "");
 
@@ -209,12 +209,13 @@ const withRecoveredSessions = (state) => {
     return { ...state, sessions: [...state.sessions, ...recovered] };
   }
   // Nothing else to show, so open the newest of them
-  const [newest] = state.solves;
-  return {
+  const newest =
+    state.solves.find((solve) => Object.hasOwn(CUBE_CONFIG, cubeOf(solve))) ?? state.solves[0];
+  return mergeState({
     ...state,
     sessions: recovered,
     settings: { ...state.settings, sessionId: newest.sessionId, cubeType: cubeOf(newest) },
-  };
+  });
 };
 
 const saveFirstHead = (state) => {

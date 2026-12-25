@@ -119,6 +119,14 @@ test("a record is announced, and gone when the solve becomes a DNF", async ({ pa
   await expect(note).toHaveText("New best single");
   await page.click('[data-penalty="dnf"]');
   await expect(note).toBeHidden();
+  await page.click('[data-penalty="dnf"]');
+  await expect(note).toBeVisible();
+  await page.click("#settings-toggle");
+  await page.click("#inspection-toggle");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Space");
+  await expect(note).toBeHidden();
+  await expect(page.locator("#timer-hint")).toBeVisible();
 });
 
 test("a note on a solve is saved", async ({ page }) => {

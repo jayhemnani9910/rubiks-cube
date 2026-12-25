@@ -46,6 +46,7 @@ test("noise, silence and damaged packets give nothing", () => {
   const damaged = packetBytes("S", "01234");
   damaged[3] += 1;
   assert.deepEqual(decode(makeSignal([damaged])), []);
+  assert.deepEqual(decode(makeSignal([packetBytes("I", "")])), []);
 });
 
 const follow = (packets) => {

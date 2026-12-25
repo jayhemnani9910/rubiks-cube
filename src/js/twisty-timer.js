@@ -23,7 +23,7 @@ const parseRows = (text) => {
 };
 
 const toSolve = ([puzzle, , time, date, scramble, penaltyCode, comment]) => {
-  const penalty = PENALTIES[penaltyCode];
+  const penalty = Object.hasOwn(PENALTIES, penaltyCode) && PENALTIES[penaltyCode];
   // A +2 is already in the time there
   const timeMs = Number(time || NaN) - (penalty === "plus2" ? 2000 : 0);
   // Anything else is a hidden row that is not a solve

@@ -17,6 +17,7 @@ const readPacket = (bytes) => {
   const digits = rest.slice(0, -3);
   const [checksum, ...end] = rest.slice(-3);
   if (
+    digits.length < 5 ||
     !STATUSES.includes(String.fromCharCode(status)) ||
     !digits.every(isDigit) ||
     end.toSorted((a, b) => a - b).join() !== "10,13"
