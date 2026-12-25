@@ -10,28 +10,28 @@ import { renderSolves } from "./history.js";
 import { renderStats } from "./stats.js";
 import { renderCharts } from "./charts.js";
 
-const sessionSelect = () => document.getElementById("session-select");
+// The one in Settings, and the one above the stats
+const quickSelect = () => document.getElementById("session-quick");
+const sessionSelects = () =>
+  [document.getElementById("session-select"), quickSelect()].filter(Boolean);
 const newButton = () => document.getElementById("session-new");
 const renameButton = () => document.getElementById("session-rename");
 const deleteButton = () => document.getElementById("session-delete");
 
 export const refreshSessionOptions = () => {
-  const select = sessionSelect();
-  if (!select) {
-    return;
-  }
-
   const sessions = getSessions();
-  select.replaceChildren(
-    ...sessions.map((session) => {
-      const option = document.createElement("option");
-      option.value = session.id;
-      option.textContent = session.name;
-      return option;
-    })
-  );
-
-  select.value = getState().settings.sessionId ?? sessions[0]?.id ?? "";
+  sessionSelects().forEach((select) => {
+    select.replaceChildren(
+      ...sessions.map((session) => {
+        const option = document.createElement("option");
+        option.value = session.id;
+        option.textContent = session.name;
+        return option;
+      })
+    );
+    select.value = getState().settings.sessionId ?? sessions[0]?.id ?? "";
+  });
+  quickSelect()?.classList.toggle("hide", sessions.length < 2);
 };
 
 const renderAll = () => {
@@ -43,14 +43,15 @@ const renderAll = () => {
 export const initSessions = () => {
   refreshSessionOptions();
 
-  const select = sessionSelect();
-  if (select) {
+  sessionSelects().forEach((select) =>
     select.addEventListener("change", (event) => {
       setActiveSession(event.target.value);
       refreshSessionOptions();
       renderAll();
-    });
-  }
+    })
+  );
+  // Space belongs to the timer again
+  quickSelect()?.addEventListener("change", ({ target }) => target.blur());
 
   const create = newButton();
   if (create) {

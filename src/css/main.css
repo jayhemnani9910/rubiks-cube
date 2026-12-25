@@ -198,15 +198,15 @@ a {
 
   .cube-area {
     grid-column: 1;
-    grid-row: 1 / span 4;
+    grid-row: 1 / span 5;
     align-self: center;
   }
 
   .scramble-bar,
   .timer-area,
   .last-solve,
+  .session-quick,
   .stats-bar { grid-column: 2; }
-
 }
 
 /* ===== Scramble Bar ===== */
@@ -281,7 +281,7 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: clamp(200px, min(80vw, 40vh), 400px);
+  width: clamp(200px, min(80vw, 39vh), 400px);
   aspect-ratio: 1;
   position: relative;
   transition: opacity var(--duration-slow) var(--ease-out);
@@ -293,7 +293,7 @@ a {
 
 /* A small phone: the stats fit under the timer without scrolling */
 @media (max-height: 600px) and (orientation: portrait) {
-  .cube-area { width: 180px; }
+  .cube-area { width: 165px; }
 }
 
 /* Warm ambient ring behind the cube */
@@ -442,6 +442,26 @@ button:disabled {
   opacity: 0.5;
   cursor: default;
 }
+
+/* ===== Session switch ===== */
+.session-quick {
+  max-width: 14rem;
+  min-height: 32px;
+  margin: calc(-1 * var(--space-3)) 0;
+  background: transparent;
+  border: none;
+  color: var(--color-text-secondary);
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.session-quick option { background: var(--color-surface-solid); }
+
+.timing .session-quick,
+.inspecting .session-quick { visibility: hidden; }
 
 /* ===== Typed Times ===== */
 .typing-times .timer-hint { display: none; }

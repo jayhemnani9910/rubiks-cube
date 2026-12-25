@@ -6,6 +6,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Added
 
+- Switch sessions right above the stats, when you have more than one.
 - Random-state scrambles for 2x2 and 3x3, like the ones used in competition, from a solver that runs in a web worker.
 - Import a csTimer export: its sessions are added next to yours.
 - Export a file for csTimer, so you can go back.

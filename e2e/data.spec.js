@@ -17,6 +17,22 @@ test("solves of the old version move to the database, and the old copy stays", a
   expect(old).toBe(2);
 });
 
+test("the session is switched above the stats, and shows only with more than one", async ({ page }) => {
+  await openApp(page, { solves: [solve("a", { timeMs: 9000 })] });
+  const quick = page.locator("#session-quick");
+  await expect(quick).toBeHidden();
+  page.on("dialog", (dialog) => dialog.accept("One-handed"));
+  await page.click("#settings-toggle");
+  await page.click("#session-new");
+  await page.keyboard.press("Escape");
+  await expect(quick).toHaveText(/Main/);
+  await expect(page.locator("#stat-best")).toHaveText("--");
+  await quick.selectOption({ label: "Main" });
+  await expect(page.locator("#stat-best")).toHaveText("9.000");
+  await expect(page.locator("#session-select")).toHaveValue("s");
+  await startTimer(page);
+});
+
 test("two tabs keep each other's solves", async ({ page, context }) => {
   await openApp(page);
   const other = await context.newPage();
