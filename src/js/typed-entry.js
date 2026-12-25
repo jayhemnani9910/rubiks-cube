@@ -61,6 +61,7 @@ export const initTypedEntry = () => {
     }
     // Keeps what was typed; Enter works again a moment later
     if (!isScrambleReady()) {
+      preview().textContent = "The next scramble is not ready yet. Press Enter again in a moment.";
       return;
     }
     addTypedSolve(parsed);
