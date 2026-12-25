@@ -159,6 +159,9 @@ export const blurAfterPointer = (select) => {
     }
     byPointer = false;
   });
+  select?.addEventListener("blur", () => {
+    byPointer = false;
+  });
   select?.addEventListener("change", () => {
     if (byPointer) {
       select.blur();

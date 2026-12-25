@@ -661,8 +661,17 @@ test("a list closed without a pick gives the keyboard back", async ({ page }) =>
   await page.keyboard.press("Space");
   await expectSaved(page, 2);
 
-  // The arrow keys still pick
+  // Reached with Tab after that, the list takes its keys again
+  await page.waitForTimeout(600);
+  await cube.click();
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => document.activeElement.blur());
   await cube.focus();
+  await page.keyboard.press("2");
+  await expect(cube).toHaveValue("2x2");
+  await expect(cube).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(cube).toHaveValue("3x3");
   await page.keyboard.press("ArrowDown");
   await expect(cube).toHaveValue("4x4");
   await expect(cube).toBeFocused();
