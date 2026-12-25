@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "rubiks-cube-";
-const CACHE_NAME = `${CACHE_PREFIX}v23`;
+const CACHE_NAME = `${CACHE_PREFIX}v24`;
 // Static assets that don't change (images, icons)
 const STATIC_ASSETS = [
   "./",
@@ -23,7 +23,7 @@ const APP_SHELL = [
 // Check if request is for a hashed asset (Vite-generated)
 const isHashedAsset = (url) => {
   const pathname = new URL(url).pathname;
-  return pathname.includes("/assets/") && /-[A-Za-z0-9_-]{8}\.(js|css)$/.test(pathname);
+  return pathname.includes("/assets/") && /-[A-Za-z0-9_-]{8}\.(js|css|woff2)$/.test(pathname);
 };
 
 self.addEventListener("install", (event) => {
@@ -51,7 +51,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   const url = new URL(event.request.url);
-  // Leave other origins (fonts) to the browser
+  // Leave other origins to the browser
   if (url.origin !== self.location.origin) {
     return;
   }

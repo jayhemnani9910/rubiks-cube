@@ -91,7 +91,7 @@ export const initPwa = () => {
       list
         .getEntries()
         .map(({ name }) => new URL(name))
-        .filter((url) => url.origin === location.origin && /\.(js|css)$/.test(url.pathname))
+        .filter((url) => url.origin === location.origin && /\.(js|css|woff2)$/.test(url.pathname))
         .filter((url) => !url.pathname.endsWith("/sw.js") && !seen.has(url.href))
         .forEach((url) => {
           seen.add(url.href);

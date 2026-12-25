@@ -3,13 +3,15 @@
    Glassmorphism + Warm Neon on Obsidian
    ═══════════════════════════════════════════ */
 
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+/* Part of the app, so they also show offline and no other site hears of a visit */
+@import "@fontsource-variable/outfit";
+@import "@fontsource-variable/jetbrains-mono";
 
 :root {
   /* ── Typography ── */
-  --font-display: "Outfit", system-ui, sans-serif;
-  --font-base: "Outfit", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", monospace;
+  --font-display: "Outfit Variable", system-ui, sans-serif;
+  --font-base: "Outfit Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "SF Mono", "Cascadia Code", monospace;
 
   /* ── Spacing (4px grid) ── */
   --space-1: 4px;

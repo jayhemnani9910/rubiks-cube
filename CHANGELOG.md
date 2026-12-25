@@ -52,6 +52,8 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- The page no longer stays blank when Google Fonts is slow or blocked. The fonts are part of the app now, so they also show offline and no other site hears of your visit.
+- The hint under the timer fits small phones, names no keys there, and says that inspection comes first.
 - The Best, Ao5 and Ao12 bar opens the statistics, as it always looked like it would.
 - Small grey text is easier to read in both themes.
 - A palm on Ctrl or Alt no longer keeps the clock running, and two thumbs landing together count as one touch.

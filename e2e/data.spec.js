@@ -73,7 +73,16 @@ test("50,000 solves import and show", async ({ page }) => {
   await expect(page.locator("#stat-best")).toHaveText("10.000");
 });
 
-test("the app works offline after one visit", async ({ page, context }) => {
+test("the app works offline after one visit, and asks no other site for anything", async ({
+  page,
+  context,
+}) => {
+  const outside = [];
+  page.on("request", (request) => {
+    if (!/^(http:\/\/127\.0\.0\.1:|data:|blob:)/.test(request.url())) {
+      outside.push(request.url());
+    }
+  });
   await openApp(page);
   // Until the solver, the last file to load, is in the cache
   await expect
@@ -85,7 +94,8 @@ test("the app works offline after one visit", async ({ page, context }) => {
         }
         return (
           urls.some((url) => /\/worker-.*\.js$/.test(url)) &&
-          urls.some((url) => /\/three-/.test(url))
+          urls.some((url) => /\/three-/.test(url)) &&
+          urls.some((url) => /\/outfit-.*\.woff2$/.test(url))
         );
       })
     )
@@ -94,4 +104,6 @@ test("the app works offline after one visit", async ({ page, context }) => {
   await page.reload();
   await expectScramble(page);
   await expect(page.locator("#three-cube-container canvas")).toBeVisible();
+  expect(await page.evaluate(() => document.fonts.check("16px 'Outfit Variable'"))).toBe(true);
+  expect(outside).toEqual([]);
 });

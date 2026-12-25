@@ -65,7 +65,7 @@ It's a static Vite app with no backend. Three.js draws the cube and Chart.js dra
 
 **Your data** stays in your browser: solves in IndexedDB, with no limit on how many, and settings in `localStorage`. There's no account, and your times don't leave your browser unless you export them. Settings reminds you when 100 or more solves are in no export yet.
 
-**Offline:** a service worker caches the app, and you can install it as a PWA. Offline works once the first visit has finished loading.
+**Offline:** a service worker caches the app, fonts included, and you can install it as a PWA. The page loads nothing from other sites. Offline works once the first visit has finished loading.
 
 Diagrams: [architecture](./docs/architecture.svg), [data flow](./docs/data-flow.svg), [modules](./docs/modules.svg). The D2 sources sit next to them.
 
