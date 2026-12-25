@@ -77,3 +77,7 @@ test("a typed time under a second can leave out the zero", () => {
   assert.deepEqual(parseTypedTime("DNF(.9)"), { timeMs: 900, penalty: "dnf" });
   assert.equal(parseTypedTime("."), null);
 });
+
+test("a typed time with hundreds of digits is not a time", () => {
+  assert.equal(parseTypedTime(`${"9".repeat(400)}.1`), null);
+});

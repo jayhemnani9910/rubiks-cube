@@ -57,6 +57,7 @@
 
   /* Accent: Amber ember */
   --color-accent: #f59e0b;
+  --color-accent-text: #f59e0b;
   --color-accent-dim: rgba(245, 158, 11, 0.15);
   --color-accent-glow: rgba(245, 158, 11, 0.25);
   --color-accent-subtle: rgba(245, 158, 11, 0.08);
@@ -67,6 +68,7 @@
 
   /* Semantic */
   --color-danger: #ef4444;
+  --color-danger-text: #f87171;
   --color-success: #22c55e;
   --color-focus: #818cf8;
 
@@ -128,6 +130,9 @@
   --color-border-hover: rgba(0, 0, 0, 0.14);
   --color-overlay: rgba(28, 25, 23, 0.45);
   --color-accent: #d97706;
+  /* The accent is too light for text here */
+  --color-accent-text: #a34a06;
+  --color-danger-text: #b91c1c;
   --color-accent-dim: rgba(217, 119, 6, 0.12);
   --color-accent-glow: rgba(217, 119, 6, 0.18);
   --color-accent-subtle: rgba(217, 119, 6, 0.06);

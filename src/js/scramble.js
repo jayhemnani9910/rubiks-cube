@@ -74,7 +74,7 @@ const showScramble = (sequence, cubeType, caseId = "") => {
 
   const sequenceElement = document.getElementById("seq");
   if (sequenceElement) {
-    sequenceElement.classList.remove("scramble-loading");
+    sequenceElement.classList.remove("scramble-loading", "scramble-failed");
     sequenceElement.replaceChildren(
       ...sequence.flatMap((token, i) => {
         const element = document.createElement("span");
@@ -96,6 +96,17 @@ const showScramble = (sequence, cubeType, caseId = "") => {
 
 let latestRequest = 0;
 
+// While there is no scramble yet, a solve would be saved without one
+export const isScrambleReady = () =>
+  !document.querySelector("#seq:is(.scramble-loading, .scramble-failed)");
+
+// A solved cube without a scramble; also drops one that is still on its way
+export const clearScramble = () => {
+  latestRequest += 1;
+  document.getElementById("seq")?.classList.remove("scramble-loading", "scramble-failed");
+  resetCube();
+};
+
 export const generateScramble = async () => {
   const { cubeType } = getState().settings;
   latestRequest += 1;
@@ -109,6 +120,7 @@ export const generateScramble = async () => {
   // The old scramble must not be saved with a solve while the new one is on its way
   resetCube();
   const sequenceElement = document.getElementById("seq");
+  sequenceElement?.classList.remove("scramble-failed");
   sequenceElement?.classList.add("scramble-loading");
   let sequence;
   let caseId;
@@ -119,11 +131,16 @@ export const generateScramble = async () => {
       sequence = await nextRandomState(cubeType);
     }
   } catch (error) {
-    console.warn("Random-state scrambles unavailable, using random moves.", error);
-    sequence = buildScramble(cubeType);
+    console.warn("The scramble solver is not available.", error);
+    // Random moves would not end in a last-layer case
+    sequence = isTraining() ? null : buildScramble(cubeType);
   }
   // Another scramble or cube size was asked for in the meantime
   if (request !== latestRequest) {
+    return;
+  }
+  if (!sequence) {
+    sequenceElement?.classList.replace("scramble-loading", "scramble-failed");
     return;
   }
   showScramble(sequence, cubeType, caseId);

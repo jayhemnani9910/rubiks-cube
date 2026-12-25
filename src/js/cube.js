@@ -95,6 +95,7 @@ export const resetCube = () => {
   const sequence = document.getElementById("seq");
   if (sequence) {
     sequence.textContent = EMPTY_SCRAMBLE;
+    delete sequence.dataset.caseId;
   }
 
   if (threeCube) {

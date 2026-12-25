@@ -2,6 +2,9 @@
 // for years of practice. Keys count up, so the highest key is the newest solve.
 const DB_NAME = "rubiksCube";
 const STORE = "solves";
+// Holds the settings and sessions that belong to an import, until localStorage has them
+const META = "meta";
+const PENDING = "head";
 const OPEN_TIMEOUT = 5000;
 
 export const openSolveDb = () =>
@@ -12,6 +15,7 @@ export const openSolveDb = () =>
     request.onupgradeneeded = () => {
       const store = request.result.createObjectStore(STORE, { autoIncrement: true });
       store.createIndex("id", "id");
+      request.result.createObjectStore(META);
     };
     request.onsuccess = () => {
       clearTimeout(timer);
@@ -23,21 +27,33 @@ export const openSolveDb = () =>
     };
   });
 
-// Newest first
-export const readSolves = (db) =>
+// Newest first; solves without a date count as the oldest
+export const newestFirst = (a, b) => {
+  const [dateA, dateB] = [a.createdAt ?? "", b.createdAt ?? ""];
+  if (dateA === dateB) {
+    return 0;
+  }
+  return dateA < dateB ? 1 : -1;
+};
+
+// -> { solves, head }; `head` is what an unfinished import left behind, if anything
+export const readDb = (db) =>
   new Promise((resolve, reject) => {
-    const request = db.transaction(STORE).objectStore(STORE).getAll();
-    request.onsuccess = () => resolve(request.result.reverse());
-    request.onerror = () => reject(request.error);
+    const transaction = db.transaction([STORE, META]);
+    const solves = transaction.objectStore(STORE).getAll();
+    const head = transaction.objectStore(META).get(PENDING);
+    transaction.oncomplete = () =>
+      resolve({ solves: solves.result.reverse().sort(newestFirst), head: head.result });
+    transaction.onabort = () => reject(transaction.error);
   });
 
 // Runs all of `change` or none of it
 const write = (db, change) =>
   new Promise((resolve, reject) => {
-    const transaction = db.transaction(STORE, "readwrite");
+    const transaction = db.transaction([STORE, META], "readwrite");
     transaction.oncomplete = () => resolve();
     transaction.onabort = () => reject(transaction.error);
-    change(transaction.objectStore(STORE));
+    change(transaction.objectStore(STORE), transaction.objectStore(META));
   });
 
 export const insertSolve = (db, solve) => write(db, (store) => store.add(solve));
@@ -65,8 +81,15 @@ export const removeSolves = (db, ids) =>
     });
   });
 
-export const rewriteSolves = (db, solves) =>
-  write(db, (store) => {
-    store.clear();
+// Adds `solves`, or puts them in place of everything, together with the settings and
+// sessions they belong to. Call forgetHead() once those are in localStorage.
+export const importSolves = (db, solves, head, { replace }) =>
+  write(db, (store, meta) => {
+    if (replace) {
+      store.clear();
+    }
     solves.toReversed().forEach((solve) => store.add(solve));
+    meta.put(head, PENDING);
   });
+
+export const forgetHead = (db) => write(db, (_store, meta) => meta.delete(PENDING));

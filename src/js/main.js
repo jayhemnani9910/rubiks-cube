@@ -9,7 +9,7 @@ import { initSettings } from "./settings.js";
 import { bindHistory, renderSolves } from "./history.js";
 import { renderStats } from "./stats.js";
 import { initCharts, renderCharts } from "./charts.js";
-import { initSessions } from "./sessions.js";
+import { initSessions, refreshSessionOptions } from "./sessions.js";
 import { initIO, renderBackupNote } from "./io.js";
 import { initPwa } from "./pwa.js";
 import { initPreview } from "./preview.js";
@@ -24,6 +24,9 @@ import { warmUp } from "./random-state/scrambler.js";
 
 // The solver needs a moment to set up; let it work while the page loads
 warmUp(getState().settings.cubeType);
+
+// Before the wait below: it needs the load event of the page
+initPwa();
 
 // Nothing below may run without the saved solves
 await loadSolves();
@@ -83,7 +86,6 @@ initTypedEntry();
 initSettings();
 initSessions();
 initIO();
-initPwa();
 initPreview();
 initLeaderboard();
 initTutorial();
@@ -107,6 +109,9 @@ const renderAll = () => {
 
 initTrainer({ onChange: generateScramble });
 initLastSolve({ onChange: renderAll });
-onExternalChange(renderAll);
+onExternalChange(() => {
+  refreshSessionOptions();
+  renderAll();
+});
 onPanelView(renderAll);
 onPanelView(renderBackupNote);

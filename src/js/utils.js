@@ -56,7 +56,8 @@ export const parseTypedTime = (text) => {
   if (plus) {
     timeMs -= 2000;
   }
-  if (timeMs <= 0) {
+  // Hundreds of pasted digits are not a time either
+  if (timeMs <= 0 || !Number.isSafeInteger(timeMs)) {
     return null;
   }
   return { timeMs, penalty: dnf ? "dnf" : plus ? "plus2" : "ok" };

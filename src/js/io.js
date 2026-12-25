@@ -32,9 +32,10 @@ export const renderBackupNote = () => {
 };
 
 const exportJson = () => {
+  // First, so the file itself also says when it was made
+  updateSettings({ lastExportAt: new Date().toISOString() });
   const data = JSON.stringify(getState(), null, 2);
   downloadFile(data, "rubiks-cube-data.json", "application/json");
-  updateSettings({ lastExportAt: new Date().toISOString() });
   renderBackupNote();
 };
 

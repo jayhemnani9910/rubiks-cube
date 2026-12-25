@@ -55,7 +55,7 @@ body::after {
 }
 
 a {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   text-decoration: none;
 }
 
@@ -232,7 +232,7 @@ a {
 }
 
 .scramble-btn:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   border-color: var(--color-accent-dim);
   box-shadow: var(--glow-amber-sm), var(--shadow-inset);
   transform: rotate(180deg);
@@ -258,8 +258,13 @@ a {
 }
 
 .scramble-move { cursor: pointer; }
-.scramble-move:hover { color: var(--color-accent); }
+.scramble-move:hover { color: var(--color-accent-text); }
 .scramble-ahead { opacity: 0.35; }
+
+.scramble-failed::after {
+  content: "No scramble. Press G or the button to try again.";
+  color: var(--color-text-secondary);
+}
 
 .scramble-loading::after {
   content: "Making a scramble…";
@@ -363,7 +368,7 @@ a {
 }
 
 .inspection-display.inspection-over {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   text-shadow: var(--glow-amber-md);
 }
 
@@ -418,7 +423,7 @@ a {
 .last-solve button { min-height: 40px; }
 
 .last-solve button[aria-pressed="true"] {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   border-color: var(--color-accent);
 }
 
@@ -476,7 +481,7 @@ body.timing .timer-display {
 }
 
 .timer-flash {
-  color: var(--color-accent) !important;
+  color: var(--color-accent-text) !important;
   text-shadow: 0 0 60px rgba(245, 158, 11, 0.5), 0 0 120px rgba(245, 158, 11, 0.2) !important;
 }
 
@@ -647,7 +652,7 @@ body.timing .timer-display {
 }
 
 .tab-btn.active {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   border-bottom-color: var(--color-accent);
   text-shadow: 0 0 12px var(--color-accent-glow);
 }
@@ -776,7 +781,7 @@ body.timing .timer-display {
   color: var(--color-text-tertiary);
 }
 
-.setting-warning { color: var(--color-accent); }
+.setting-warning { color: var(--color-accent-text); }
 
 /* ===== Stats Panel — Glass Cards ===== */
 .stats-grid-full {
@@ -904,7 +909,7 @@ body.timing .timer-display {
 .pb-time {
   font-family: var(--font-mono);
   font-weight: 600;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .pb-meta {
@@ -1010,7 +1015,7 @@ body.timing .timer-display {
   margin-top: var(--space-4);
   background: transparent;
   border: 1px solid rgba(239, 68, 68, 0.3);
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   transition: all var(--duration-fast);
 }
 
@@ -1101,7 +1106,7 @@ body.timing .timer-display {
 }
 
 .menu-item:hover svg {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .menu-footer {
@@ -1352,7 +1357,7 @@ kbd {
 
 .tutorial-item.active {
   background: var(--color-accent-dim);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   border-color: rgba(245, 158, 11, 0.2);
 }
 
@@ -1404,7 +1409,7 @@ kbd {
 .tutorial-moves-text {
   font-family: var(--font-mono);
   font-weight: 600;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .tutorial-play { margin-left: auto; }

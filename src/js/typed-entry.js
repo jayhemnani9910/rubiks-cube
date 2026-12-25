@@ -1,3 +1,4 @@
+import { isScrambleReady } from "./scramble.js";
 import { getState, updateSettings } from "./storage.js";
 import { formatTime, applyPenalty, parseTypedTime } from "./utils.js";
 import { addTypedSolve, resetTimer } from "./timer.js";
@@ -56,6 +57,10 @@ export const initTypedEntry = () => {
     const parsed = parseTypedTime(input().value);
     if (!parsed) {
       showPreview();
+      return;
+    }
+    // Keeps what was typed; Enter works again a moment later
+    if (!isScrambleReady()) {
       return;
     }
     addTypedSolve(parsed);

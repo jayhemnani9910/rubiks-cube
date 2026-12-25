@@ -27,3 +27,10 @@ export const letScreenSleep = () => {
   wanted = false;
   lock?.release();
 };
+
+// Browsers let go of the lock when you switch apps; take it back when you return
+globalThis.document?.addEventListener("visibilitychange", () => {
+  if (wanted && document.visibilityState === "visible") {
+    keepScreenOn();
+  }
+});

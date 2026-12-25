@@ -7,7 +7,7 @@ import {
   EMPTY_SCRAMBLE,
 } from "./utils.js";
 import { getCubeConfig } from "./cubes.js";
-import { showWholeScramble } from "./scramble.js";
+import { isScrambleReady, showWholeScramble } from "./scramble.js";
 import { keepScreenOn, letScreenSleep } from "./wake-lock.js";
 import { playInspectionCall, playStartSound, playStopSound } from "./sound.js";
 
@@ -267,8 +267,7 @@ export const toggleTimer = () => {
   if (performance.now() - stoppedAt < RESTART_DELAY) {
     return;
   }
-  // The solve would be saved without its scramble
-  if (document.querySelector("#seq.scramble-loading")) {
+  if (!isScrambleReady()) {
     return;
   }
   showWholeScramble();

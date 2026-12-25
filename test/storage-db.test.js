@@ -1,15 +1,18 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
-// Just enough of IndexedDB for solve-db.js: one store with counting keys. Transactions
+// Just enough of IndexedDB for solve-db.js: a store with counting keys and one for
+// settings. Transactions
 // run one after another, each on a copy that replaces the records only when it succeeds.
 let records;
+let meta;
 let nextKey;
 let openFails;
 let writeFails;
 let lastTransaction = Promise.resolve();
 const runTransaction = (transaction, steps) => {
   const draft = new Map(records);
+  draft.meta = new Map(meta);
   while (steps.length) {
     steps.shift()(draft);
   }
@@ -19,6 +22,7 @@ const runTransaction = (transaction, steps) => {
     return;
   }
   records = draft;
+  meta = draft.meta;
   transaction.oncomplete?.();
 };
 const fakeDb = {
@@ -34,16 +38,24 @@ const fakeDb = {
       return pending;
     };
     const transaction = {
-      objectStore: () => ({
-        getAll: () => request((draft) => [...draft.values()]),
-        clear: () => request((draft) => draft.clear()),
-        add: (value) => request((draft) => draft.set((nextKey += 1), structuredClone(value))),
-        put: (value, key) => request((draft) => draft.set(key, structuredClone(value))),
-        delete: (key) => request((draft) => draft.delete(key)),
-        index: () => ({
-          getKey: (id) => request((draft) => [...draft].find(([, value]) => value.id === id)?.[0]),
-        }),
-      }),
+      objectStore: (name) =>
+        name === "meta"
+          ? {
+              get: (key) => request((draft) => draft.meta.get(key)),
+              put: (value, key) => request((draft) => draft.meta.set(key, structuredClone(value))),
+              delete: (key) => request((draft) => draft.meta.delete(key)),
+            }
+          : {
+              getAll: () => request((draft) => [...draft.values()]),
+              clear: () => request((draft) => draft.clear()),
+              add: (value) => request((draft) => draft.set((nextKey += 1), structuredClone(value))),
+              put: (value, key) => request((draft) => draft.set(key, structuredClone(value))),
+              delete: (key) => request((draft) => draft.delete(key)),
+              index: () => ({
+                getKey: (id) =>
+                  request((draft) => [...draft].find(([, value]) => value.id === id)?.[0]),
+              }),
+            },
     };
     lastTransaction = lastTransaction.then(() => runTransaction(transaction, steps));
     return transaction;
@@ -105,6 +117,7 @@ const oldSave = (solves) =>
 
 beforeEach(() => {
   records = new Map();
+  meta = new Map();
   nextKey = 0;
   openFails = false;
   writeFails = false;
@@ -143,8 +156,14 @@ test("solves survive when only localStorage is cleared", async () => {
   assert.deepEqual(ids(second), ["b", "a"]);
   assert.deepEqual(saved(), ["b", "a"]);
   // They must also be in a session that can be opened
-  assert.deepEqual(second.getActiveSolves().map((s) => s.id), ["b"]);
-  assert.deepEqual(second.getSessions().map((s) => s.id), ["s"]);
+  assert.deepEqual(
+    second.getActiveSolves().map((s) => s.id),
+    ["b"]
+  );
+  assert.deepEqual(
+    second.getSessions().map((s) => s.id),
+    ["s"]
+  );
 });
 
 test("losing only the settings key keeps newer solves next to the old copy", async () => {
@@ -201,4 +220,97 @@ test("an import that the database refuses changes nothing", async () => {
   writeFails = false;
   assert.deepEqual(ids(storage), ["a"]);
   assert.deepEqual(ids(await load()), ["a"]);
+});
+
+const session = (name, ...solves) => ({
+  name,
+  solves: solves.map(([timeMs, createdAt]) => ({
+    timeMs,
+    createdAt,
+    penalty: "ok",
+    cubeType: "3x3",
+    scramble: "R U",
+  })),
+});
+
+test("a csTimer import keeps a solve that another tab saved meanwhile", async () => {
+  oldSave([solve("a")]);
+  const storage = await load();
+  records.set((nextKey += 1), solve("other-tab"));
+  const result = await storage.addImportedSessions([
+    session("OH", [9000, "2020-01-01T00:00:00.000Z"]),
+  ]);
+  assert.deepEqual(result, { added: 1, overLimit: 0 });
+  assert.ok(saved().includes("other-tab"));
+  assert.equal(records.size, 3);
+});
+
+test("older solves from an import still come after newer ones on the next visit", async () => {
+  oldSave([solve("a", { createdAt: "2026-01-01T00:00:00.000Z" })]);
+  const first = await load();
+  await first.addImportedSessions([session("OH", [9000, "2020-01-01T00:00:00.000Z"])]);
+  const second = await load();
+  assert.deepEqual(
+    second.getState().solves.map((s) => s.createdAt.slice(0, 4)),
+    ["2026", "2020"]
+  );
+});
+
+test("two csTimer sessions that share a solve stay two sessions", async () => {
+  const storage = await load();
+  const shared = [9000, "2020-01-01T00:00:00.000Z"];
+  const file = [session("A", shared), session("B", shared, [8000, "2020-01-02T00:00:00.000Z"])];
+  assert.equal((await storage.addImportedSessions(file)).added, 3);
+  assert.deepEqual(
+    storage
+      .getSessions()
+      .slice(1)
+      .map((s) => s.name),
+    ["A", "B"]
+  );
+  assert.equal((await storage.addImportedSessions(file)).added, 0);
+});
+
+test("an import cut off before the settings were saved is finished on the next visit", async () => {
+  oldSave([solve("a")]);
+  const first = await load();
+  const before = new Map(local);
+  await first.replaceState({
+    sessions: [{ id: "new", name: "New" }],
+    solves: [solve("x", { sessionId: "new" })],
+  });
+  // As if the page closed right after the database was done
+  local = before;
+  meta.set("head", { settings: { sessionId: "new" }, sessions: [{ id: "new", name: "New" }] });
+  const second = await load();
+  assert.deepEqual(
+    second.getActiveSolves().map((s) => s.id),
+    ["x"]
+  );
+  assert.deepEqual(
+    second.getSessions().map((s) => s.name),
+    ["New"]
+  );
+  await settled();
+  assert.equal(meta.size, 0);
+  assert.equal(JSON.parse(local.get("rubiksCubeSettings")).sessions[0].name, "New");
+});
+
+test("solves of a session that is gone get a session of their own", async () => {
+  oldSave([solve("a")]);
+  await load();
+  records.set((nextKey += 1), solve("orphan", { sessionId: "gone" }));
+  const storage = await load();
+  assert.deepEqual(
+    storage.getSessions().map((s) => s.name),
+    ["Main", "Recovered 1"]
+  );
+  assert.equal(storage.getState().settings.sessionId, "s");
+});
+
+test("a session that another tab deleted cannot be picked", async () => {
+  const storage = await load();
+  const { sessionId } = storage.getState().settings;
+  storage.setActiveSession("deleted");
+  assert.equal(storage.getState().settings.sessionId, sessionId);
 });

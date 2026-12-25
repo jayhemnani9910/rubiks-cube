@@ -2,9 +2,8 @@ import {
   rotateFace,
   rotateFacePrime,
   rotateCube,
-  resetCube,
 } from "./cube.js";
-import { generateScramble, stepScramble } from "./scramble.js";
+import { clearScramble, generateScramble, stepScramble } from "./scramble.js";
 import { toggleTimer, resetTimer, isTimerActive } from "./timer.js";
 import { isAnyPanelOpen, openShortcuts } from "./panels.js";
 
@@ -58,7 +57,7 @@ export const handleInput = (eventKey) => {
       generateScramble();
       break;
     case "z":
-      resetCube();
+      clearScramble();
       break;
     case ",":
       stepScramble(-1);
