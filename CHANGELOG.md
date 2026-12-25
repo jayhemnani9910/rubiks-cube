@@ -13,6 +13,8 @@ All notable changes to this project are written down here. The format follows [K
 - A CSV export button in Settings.
 - Drag the cube with a finger or the mouse to look at any side.
 - While timing, a touch anywhere or any letter, number, Enter, Tab, Shift or Backspace key stops the clock, and the phone screen stays on.
+- Best Ao5, Ao12, Ao50, Ao100 and Ao1000 next to the current ones, and the standard deviation. Click an average to see and copy its solves.
+- Ao5 and Ao12 lines on the trend chart, for the last 100, last 1,000 or all solves.
 - Demo GIF, changelog, and tests for scrambles and time formatting, which now run in CI.
 - Delete a single solve from the history list.
 - A new scramble appears after every solve.
@@ -21,6 +23,8 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Changed
 
+- Panels draw only what is on screen, and long histories load 100 at a time. Stopping the timer with 10,000 solves saved went from about 330 ms to 25 ms.
+- The histogram uses round time steps.
 - The cube shows its top, front and right faces, with rounded pieces, brighter colours, and an orange that is easy to tell from red.
 - The left and right arrow keys turn the cube the way they point.
 - Each cube and session keeps up to 10000 solves, up from 1000.
@@ -28,6 +32,8 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- The Best, Ao5 and Ao12 bar opens the statistics, as it always looked like it would.
+- Chart labels no longer run out of their card.
 - A second hand or a bouncing key right after a stop no longer starts the next solve.
 - Icons sit in the middle of their buttons, and the digits of the timer no longer overlap.
 - Screen readers no longer read out the running timer.

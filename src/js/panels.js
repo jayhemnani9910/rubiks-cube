@@ -15,13 +15,19 @@ export const isAnyPanelOpen = () =>
   panels().some((p) => !p.classList.contains("hide"));
 
 const dialogs = () =>
-  ["onboarding", "tutorial-modal", "shortcuts-modal"]
+  ["onboarding", "tutorial-modal", "shortcuts-modal", "average-modal"]
     .map((id) => document.getElementById(id))
     .filter(Boolean);
 
 // A panel, the onboarding or the tutorial is covering the timer
 export const isOverlayOpen = () =>
   isAnyPanelOpen() || dialogs().some((d) => !d.classList.contains("hide"));
+
+// The panels only draw what can be seen, so tell them when that changes
+const VIEW_EVENT = "panel-view-changed";
+const viewChanged = () => document.dispatchEvent(new Event(VIEW_EVENT));
+
+export const onPanelView = (callback) => document.addEventListener(VIEW_EVENT, callback);
 
 const closeAllPanels = () => {
   panels().forEach((panel) => panel.classList.add("hide"));
@@ -41,6 +47,7 @@ const openPanel = (panel) => {
   if (o) {
     o.classList.remove("hide");
   }
+  viewChanged();
 };
 
 const togglePanel = (panel) => {
@@ -102,6 +109,7 @@ const initTabs = () => {
         content.classList.toggle("active", isTarget);
         content.classList.toggle("hide", !isTarget);
       });
+      viewChanged();
     });
   });
 };
@@ -119,10 +127,9 @@ export const initPanels = () => {
     statsToggle.addEventListener("click", () => togglePanel(statsPanel()));
   }
 
-  const statsMore = document.getElementById("stats-more");
-  if (statsMore) {
-    statsMore.addEventListener("click", () => togglePanel(statsPanel()));
-  }
+  document
+    .getElementById("stats-bar")
+    ?.addEventListener("click", () => togglePanel(statsPanel()));
 
   // Menu toggle (mobile)
   const menuToggle = document.getElementById("menu-toggle");

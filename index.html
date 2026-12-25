@@ -74,7 +74,7 @@
         </div>
 
         <!-- Compact Stats Bar -->
-        <div class="stats-bar">
+        <button type="button" id="stats-bar" class="stats-bar" title="Open statistics">
             <div class="stat-pill">
                 <span class="stat-label">Best</span>
                 <span id="stat-best" class="stat-value">--</span>
@@ -87,7 +87,7 @@
                 <span class="stat-label">Ao12</span>
                 <span id="stat-ao12" class="stat-value">--</span>
             </div>
-        </div>
+        </button>
     </main>
 
     <!-- Settings Panel (Slide from right) -->
@@ -184,18 +184,16 @@
                         <span id="stat-mean" class="stat-value-lg">--</span>
                     </div>
                     <div class="stat-card">
-                        <span class="stat-label">Ao5</span>
-                        <span id="stat-ao5-full" class="stat-value-lg">--</span>
-                    </div>
-                    <div class="stat-card">
-                        <span class="stat-label">Ao12</span>
-                        <span id="stat-ao12-full" class="stat-value-lg">--</span>
-                    </div>
-                    <div class="stat-card">
-                        <span class="stat-label">Ao100</span>
-                        <span id="stat-ao100" class="stat-value-lg">--</span>
+                        <span class="stat-label">Deviation</span>
+                        <span id="stat-deviation" class="stat-value-lg">--</span>
                     </div>
                 </div>
+                <table class="average-table">
+                    <thead>
+                        <tr><th id="stat-count" scope="col"></th><th scope="col">Now</th><th scope="col">Best</th></tr>
+                    </thead>
+                    <tbody id="average-rows"></tbody>
+                </table>
                 <div class="pb-section">
                     <div class="section-title">PB Progression</div>
                     <div id="pb-empty" class="empty-state">No PBs yet</div>
@@ -206,17 +204,27 @@
             <div id="tab-history" class="tab-content hide">
                 <div id="solve-empty" class="empty-state">No solves yet</div>
                 <ol id="solve-list" class="solve-list"></ol>
+                <button type="button" id="solve-more" class="btn-full hide">Show more</button>
                 <button type="button" id="clear-solves" class="btn-danger">Clear Session</button>
             </div>
             <!-- Charts Tab -->
             <div id="tab-charts" class="tab-content hide">
-                <div class="chart-card">
+                <label class="setting-row">
+                    <span>Show</span>
+                    <select id="chart-range">
+                        <option value="100">Last 100</option>
+                        <option value="1000">Last 1,000</option>
+                        <option value="0">All solves</option>
+                    </select>
+                </label>
+                <div id="chart-fallback" class="empty-state hide">Charts could not load. Check your connection and reload.</div>
+                <div class="chart-card chart-card-tall">
                     <div class="chart-title">Solve Trend</div>
-                    <canvas id="chart-trend"></canvas>
+                    <div class="chart-canvas"><canvas id="chart-trend" role="img" aria-label="Solve times with Ao5 and Ao12 lines. The History tab lists every time."></canvas></div>
                 </div>
                 <div class="chart-card">
-                    <div class="chart-title">Time Histogram</div>
-                    <canvas id="chart-histogram"></canvas>
+                    <div class="chart-title">All Solves by Time</div>
+                    <div class="chart-canvas"><canvas id="chart-histogram" role="img" aria-label="How many solves fall in each time range"></canvas></div>
                 </div>
             </div>
         </div>
@@ -308,6 +316,18 @@
                 <div><dt><kbd>?</kbd></dt><dd>Show this list</dd></div>
             </dl>
             <button type="button" id="shortcuts-close">Close</button>
+        </div>
+    </div>
+
+    <!-- Solves behind an average -->
+    <div id="average-modal" class="onboarding hide" role="dialog" aria-modal="true" aria-labelledby="average-title">
+        <div class="onboarding-card average-card">
+            <h2 id="average-title" class="panel-title"></h2>
+            <ol id="average-list" class="average-list"></ol>
+            <div class="onboarding-actions">
+                <button type="button" id="average-copy">Copy</button>
+                <button type="button" id="average-close">Close</button>
+            </div>
         </div>
     </div>
 

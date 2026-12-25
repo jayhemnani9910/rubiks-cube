@@ -61,6 +61,10 @@
   --color-accent-glow: rgba(245, 158, 11, 0.25);
   --color-accent-subtle: rgba(245, 158, 11, 0.08);
 
+  /* Trend lines, checked for contrast and colour blindness on both themes */
+  --chart-ao5: #c77f0a;
+  --chart-ao12: #4a86e8;
+
   /* Semantic */
   --color-danger: #ef4444;
   --color-success: #22c55e;
@@ -126,6 +130,8 @@
   --color-accent-dim: rgba(217, 119, 6, 0.12);
   --color-accent-glow: rgba(217, 119, 6, 0.18);
   --color-accent-subtle: rgba(217, 119, 6, 0.06);
+  --chart-ao5: #b45309;
+  --chart-ao12: #2563eb;
   --glass-bg: rgba(255, 255, 255, 0.55);
   --glass-bg-strong: rgba(255, 255, 255, 0.75);
   --glass-border: rgba(0, 0, 0, 0.05);

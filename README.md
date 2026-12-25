@@ -32,7 +32,7 @@ Press `g` for a scramble, `Space` to start inspection, `Space` again to start th
 
 Pick the cube size at the top of the page. Everything else is in the two panels on the right:
 
-- **Stats:** best, worst, mean, Ao5, Ao12, Ao100, your last 10 personal bests, solve history (set +2 or DNF, or delete a solve), a trend chart and a histogram. Each cube size and session has its own numbers, and Clear Session wipes only the ones you're looking at.
+- **Stats:** best, worst, mean and deviation, current and best Ao5, Ao12, Ao50, Ao100 and Ao1000 (click one to see its solves and copy them), your last 10 personal bests, solve history (set +2 or DNF, or delete a solve), a trend chart with Ao5 and Ao12 lines, and a histogram. Each cube size and session has its own numbers, and Clear Session wipes only the ones you're looking at.
 - **Settings:** timer or typed times, inspection, sounds, dark or light theme, 2 or 3 decimals, sessions (new, rename, delete), the tutorial, export as JSON (everything) or CSV (the solves you're looking at), and import.
 
 **Using a Stackmat or another timer?** Set "Enter times by" to Typing and type each time: `12.34`, `1234` and `1:02.50` all work, `12.34+` is a time with the +2 already in it, and `DNF` is a DNF.
@@ -54,7 +54,7 @@ It's a static Vite app with no backend. Three.js draws the cube and Chart.js dra
 
 **Inspection** follows WCA timing: 15 seconds, then +2 up to 17 seconds, then DNF.
 
-**Averages** drop the top and bottom 5%, rounded up. That's one solve from each end for Ao5 and Ao12, five for Ao100. Too many DNFs makes the average a DNF.
+**Averages** drop the top and bottom 5%, rounded up. That's one solve from each end for Ao5 and Ao12, five for Ao100, fifty for Ao1000. Too many DNFs makes the average a DNF.
 
 **Your data** stays in `localStorage`. There's no account, and your times don't leave your browser unless you export them.
 

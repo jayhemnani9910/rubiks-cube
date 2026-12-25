@@ -1,3 +1,6 @@
+// False while the element, or anything around it, is hidden
+export const isShown = (element) => Boolean(element) && element.offsetParent !== null;
+
 export const formatTime = (milliseconds, precision = 3) => {
   const safePrecision = Number.isFinite(precision) ? precision : 3;
   // Round once to the shown precision so seconds never display as 60
@@ -153,6 +156,116 @@ export const computeAverageOf = (solves, count) => {
   }
 
   return computeAverage(trimmed);
+};
+
+// Average of `count` ending at every solve: result[i] covers solves[i] and the
+// count - 1 before it. Same rules as computeAverageOf, without sorting each time.
+export const rollingAverages = (solves, count) => {
+  const values = solves.map((solve) => applyPenalty(solve) ?? Infinity);
+  const result = new Array(solves.length).fill(null);
+  const trim = Math.ceil(count * 0.05);
+  const sorted = [];
+
+  // Where `value` is, or belongs, in the sorted window
+  const position = (value) => {
+    let low = 0;
+    let high = sorted.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (sorted[middle] < value) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    return low;
+  };
+
+  for (let i = solves.length - 1; i >= 0; i -= 1) {
+    if (sorted.length === count) {
+      sorted.splice(position(values[i + count]), 1);
+    }
+    sorted.splice(position(values[i]), 0, values[i]);
+    if (sorted.length === count) {
+      let total = 0;
+      for (let k = trim; k < count - trim; k += 1) {
+        total += sorted[k];
+      }
+      result[i] = Number.isFinite(total) ? total / (count - 2 * trim) : "DNF";
+    }
+  }
+  return result;
+};
+
+// The lowest average of `count` and where it starts in the list, or null
+export const bestAverageOf = (solves, count) =>
+  rollingAverages(solves, count).reduce(
+    (best, value, index) =>
+      typeof value === "number" && (best === null || value < best.value) ? { value, index } : best,
+    null
+  );
+
+export const standardDeviation = (values) => {
+  if (values.length < 2) {
+    return null;
+  }
+  const mean = computeAverage(values);
+  const squares = values.reduce((sum, value) => sum + (value - mean) ** 2, 0);
+  return Math.sqrt(squares / (values.length - 1));
+};
+
+// The time as cubers write it: 12.34, 14.34+ or DNF(12.34)
+export const formatSolve = (solve, precision) => {
+  const time = formatTime(solve.timeMs, precision);
+  if (solve.penalty === "dnf") {
+    return solve.timeMs ? `DNF(${time})` : "DNF";
+  }
+  return solve.penalty === "plus2" ? `${formatTime(solve.timeMs + 2000, precision)}+` : time;
+};
+
+// An average written out to share, first solve first, dropped times in brackets.
+// `solves` holds just the solves of this average, newest first.
+export const describeAverage = (solves, precision) => {
+  const count = solves.length;
+  const average = computeAverageOf(solves, count);
+  const trim = Math.ceil(count * 0.05);
+  const byTime = solves
+    .map((solve, index) => ({ index, value: applyPenalty(solve) ?? Infinity }))
+    .sort((a, b) => (a.value === b.value ? 0 : a.value - b.value));
+  const dropped = new Set(
+    [...byTime.slice(0, trim), ...byTime.slice(-trim)].map(({ index }) => index)
+  );
+  const lines = solves
+    .map((solve, index) => {
+      const time = formatSolve(solve, precision);
+      return { time: dropped.has(index) ? `(${time})` : time, scramble: solve.scramble ?? "" };
+    })
+    .reverse();
+  const value = average === "DNF" ? "DNF" : formatTime(average, precision);
+  return { title: `Ao${count}: ${value}`, lines };
+};
+
+const BIN_SIZES = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600];
+
+// Counts solves per time bin. Seconds in, bins on round numbers out.
+export const buildHistogram = (seconds) => {
+  if (!seconds.length) {
+    return { size: 1, bins: [] };
+  }
+  const min = seconds.reduce((a, b) => Math.min(a, b));
+  const max = seconds.reduce((a, b) => Math.max(a, b));
+  const size = BIN_SIZES.find((step) => (max - min) / step <= 11) ?? Math.ceil((max - min) / 11);
+  // Whole bin numbers, so 0.1 steps do not drift
+  const first = Math.floor(min / size + 1e-9);
+  const last = Math.floor(max / size + 1e-9);
+  const bins = Array.from({ length: last - first + 1 }, (_, i) => ({
+    start: Number(((first + i) * size).toFixed(1)),
+    count: 0,
+  }));
+  seconds.forEach((value) => {
+    bins[Math.floor(value / size + 1e-9) - first].count += 1;
+  });
+  return { size, bins };
 };
 
 // WCA inspection: over the limit is +2, more than 2 seconds over is DNF

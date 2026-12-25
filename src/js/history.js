@@ -5,13 +5,20 @@ import {
   clearSolvesForSelection,
   deleteSolve,
 } from "./storage.js";
-import { formatTime, applyPenalty } from "./utils.js";
+import { formatTime, applyPenalty, isShown } from "./utils.js";
 import { renderStats } from "./stats.js";
 import { renderCharts } from "./charts.js";
 
 const solveList = () => document.getElementById("solve-list");
 const solveEmpty = () => document.getElementById("solve-empty");
 const clearButton = () => document.getElementById("clear-solves");
+
+// Thousands of rows would freeze the page, so the list grows on request
+const PAGE_SIZE = 100;
+let shownCount = PAGE_SIZE;
+let shownFor = "";
+
+const moreButton = () => document.getElementById("solve-more");
 
 const getDisplayTime = (solve, precision) => {
   const adjusted = applyPenalty(solve);
@@ -28,8 +35,20 @@ export const renderSolves = () => {
   const clear = clearButton();
   const filteredSolves = getActiveSolves();
 
-  if (!list) {
+  if (!list || !isShown(document.getElementById("tab-history"))) {
     return;
+  }
+
+  const selection = `${settings.sessionId} ${settings.cubeType}`;
+  if (selection !== shownFor) {
+    shownFor = selection;
+    shownCount = PAGE_SIZE;
+  }
+  const more = moreButton();
+  if (more) {
+    const left = filteredSolves.length - shownCount;
+    more.classList.toggle("hide", left <= 0);
+    more.textContent = `Show ${Math.min(left, PAGE_SIZE)} more of ${left.toLocaleString()}`;
   }
 
   list.innerHTML = "";
@@ -51,7 +70,7 @@ export const renderSolves = () => {
     clear.classList.remove("hide");
   }
 
-  filteredSolves.forEach((solve, index) => {
+  filteredSolves.slice(0, shownCount).forEach((solve, index) => {
     const item = document.createElement("li");
     item.className = "solve-item";
     item.dataset.solveId = solve.id;
@@ -61,7 +80,7 @@ export const renderSolves = () => {
 
     const label = document.createElement("span");
     label.className = "solve-index";
-    label.textContent = `#${index + 1}`;
+    label.textContent = `#${filteredSolves.length - index}`;
 
     const time = document.createElement("span");
     time.className = "solve-time";
@@ -103,6 +122,11 @@ export const renderSolves = () => {
 };
 
 export const bindHistory = () => {
+  moreButton()?.addEventListener("click", () => {
+    shownCount += PAGE_SIZE;
+    renderSolves();
+  });
+
   const list = solveList();
   if (list) {
     list.addEventListener("change", (event) => {

@@ -15,7 +15,8 @@ import { initLeaderboard } from "./leaderboard.js";
 import { initTutorial } from "./tutorial.js";
 import { initOnboarding } from "./onboarding.js";
 import { initSolver } from "./solver.js";
-import { initPanels, isOverlayOpen } from "./panels.js";
+import { initAverageView } from "./average-view.js";
+import { initPanels, isOverlayOpen, onPanelView } from "./panels.js";
 import { getState, onExternalChange } from "./storage.js";
 import { warmUp } from "./random-state/scrambler.js";
 
@@ -80,6 +81,7 @@ initTutorial();
 initOnboarding();
 initSolver();
 initPanels();
+initAverageView();
 renderSolves();
 renderStats();
 initCharts();
@@ -88,8 +90,11 @@ renderCharts();
 // Scramble once the 3D cube exists, so it gets the moves too
 initCube().then(generateScramble);
 
-onExternalChange(() => {
+const renderAll = () => {
   renderSolves();
   renderStats();
   renderCharts();
-});
+};
+
+onExternalChange(renderAll);
+onPanelView(renderAll);

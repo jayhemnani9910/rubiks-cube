@@ -446,22 +446,6 @@ body.timing .timer-display {
   color: var(--color-text);
 }
 
-.stat-more {
-  background: transparent;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-sm);
-  color: var(--color-text-secondary);
-  padding: var(--space-1) var(--space-3);
-  font-size: 0.75rem;
-  cursor: pointer;
-  transition: all var(--duration-fast);
-}
-
-.stat-more:hover {
-  background: var(--color-accent-subtle);
-  box-shadow: var(--glow-amber-sm);
-}
-
 /* ===== Slide Panels — Deep Glass ===== */
 .slide-panel {
   position: fixed;
@@ -733,6 +717,52 @@ body.timing .timer-display {
   color: var(--color-text);
 }
 
+.average-table {
+  width: 100%;
+  margin-bottom: var(--space-6);
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.average-table th,
+.average-table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--glass-border);
+  text-align: right;
+}
+
+.average-table th {
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.average-table th:first-child { text-align: left; }
+
+.average-button {
+  padding: 0.25rem 0.625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.average-card {
+  width: min(480px, 92vw);
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.average-list {
+  margin: var(--space-4) 0;
+  padding-left: 2rem;
+  overflow-y: auto;
+  text-align: left;
+}
+
+.average-list li {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--glass-border);
+}
+
 .section-title {
   font-family: var(--font-display);
   font-size: 0.6875rem;
@@ -914,9 +944,13 @@ body.timing .timer-display {
   margin-bottom: var(--space-3);
 }
 
-.chart-card canvas {
+.chart-card-tall { height: 280px; }
+
+/* Chart.js sizes the canvas to this box */
+.chart-canvas {
   flex: 1;
-  width: 100%;
+  min-height: 0;
+  position: relative;
 }
 
 /* ===== Menu Panel ===== */
@@ -1343,9 +1377,6 @@ kbd {
 
 /* ===== Legacy Compat (keep for JS) ===== */
 .cube, .plane-cube { display: none; }
-table, th, td { border: 1px solid var(--color-border); border-collapse: collapse; text-align: center; }
-table { width: 100%; font-size: 0.8125rem; display: none; }
-th, td { padding: 0.375rem; }
 
 .leaderboard-controls { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
 .leaderboard-list { list-style: none; display: flex; flex-direction: column; gap: 0.375rem; max-height: 220px; overflow-y: auto; }
