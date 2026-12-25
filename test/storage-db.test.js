@@ -541,3 +541,22 @@ test("the same csTimer file on two devices does not double when one is added to 
   const made = solve("new", { sessionId: sessions[0].id, createdAt: "2026-01-05T10:00:00.000Z" });
   assert.equal(await laptop.addFromExport({ sessions, solves: [made, ...solves] }), 1);
 });
+
+test("undated solves of the same csTimer file do not double either", async () => {
+  const undated = { createdAt: "", scramble: "R U F2" };
+  oldSave([solve("a", undated)]);
+  const storage = await load();
+  const file = { sessions: [{ id: "s", name: "Main" }], solves: [solve("other", undated)] };
+  assert.equal(await storage.addFromExport(file), 0);
+  // Without a date or a scramble there is no telling
+  const bare = { sessions: file.sessions, solves: [solve("b", { createdAt: "", scramble: "" })] };
+  assert.equal(await storage.addFromExport(bare), 1);
+});
+
+test("a backup brings back a deleted copy while the other copy is still here", async () => {
+  const twin = { createdAt: "2026-01-05T10:00:00.000Z", scramble: "R U F2" };
+  oldSave([solve("a", twin)]);
+  const storage = await load();
+  const backup = { sessions: [{ id: "s", name: "Main" }], solves: [solve("a", twin), solve("b", twin)] };
+  assert.equal(await storage.addFromExport(backup), 1);
+});

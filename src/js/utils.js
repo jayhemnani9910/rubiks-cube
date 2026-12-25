@@ -11,7 +11,7 @@ export const keyOf = ({ key, code = "", shiftKey = false }) => {
   if (code === "Space") {
     return " ";
   }
-  if (key !== "Process" && !/^(?!\p{Script=Latin})[\p{L}\p{M}]$/u.test(key)) {
+  if (key !== "Process" && !/^(?!\p{Script=Latin})[\p{L}\p{M}]+$/u.test(key)) {
     return key;
   }
   const letter = /^Key([A-Z])$/.exec(code)?.[1];

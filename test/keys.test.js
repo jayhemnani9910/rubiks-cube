@@ -11,6 +11,7 @@ test("other alphabets and input methods give the letter on the key", () => {
   assert.equal(key("Process", "KeyR", true), "R");
   assert.equal(key("म", "KeyC"), "c");
   assert.equal(key("б", "Comma"), ",");
+  assert.equal(key("\u0644\u0627", "KeyB"), "b");
   assert.equal(key("Process", "Space"), " ");
 });
 
