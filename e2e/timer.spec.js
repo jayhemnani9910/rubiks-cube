@@ -87,6 +87,15 @@ test("the PLL trainer saves which case it was", async ({ page }) => {
   expect((await savedSolves(page))[0].caseId).toBeTruthy();
 });
 
+test("the hint says what the next press does", async ({ page }) => {
+  await openApp(page, { settings: { inspectionEnabled: true } });
+  await expect(page.locator("#timer-hint")).toHaveText("Press Space or the timer to inspect");
+  await page.keyboard.press("Space");
+  await expect(page.locator("#timer-hint")).toHaveText("Hold Space or the timer, let go to start");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#timer-hint")).toHaveText("Press Space or the timer to inspect");
+});
+
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
 
@@ -105,5 +114,16 @@ test.describe("on a phone", () => {
     await expect(page.locator("#settings-panel")).toBeHidden();
     const tooWide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     expect(tooWide).toBeLessThanOrEqual(0);
+  });
+
+  test("the hint fits on one line and names no keys", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openApp(page);
+    const hint = page.locator("#timer-hint");
+    await expect(hint).toHaveText("Hold the timer, let go to start");
+    const lines = await hint.evaluate(
+      (element) => element.offsetHeight / parseFloat(getComputedStyle(element).fontSize)
+    );
+    expect(lines).toBeLessThan(2);
   });
 });

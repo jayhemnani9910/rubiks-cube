@@ -4,6 +4,7 @@ import {
   formatTime,
   applyPenalty,
   inspectionPenaltyFor,
+  isTouchDevice,
   EMPTY_SCRAMBLE,
 } from "./utils.js";
 import { getCubeConfig } from "./cubes.js";
@@ -61,6 +62,22 @@ const readSolveContext = () => {
 const timerDisplay = () => document.getElementById("timer");
 const inspectionDisplay = () => document.getElementById("inspection");
 const timerArea = () => document.querySelector(".timer-area");
+
+// What the next press does: with inspection on, the first one only starts that
+const renderHint = () => {
+  const hint = document.getElementById("timer-hint");
+  if (!hint) {
+    return;
+  }
+  const inspectionNext = getState().settings.inspectionEnabled && !inspectionActive;
+  if (inspectionNext) {
+    hint.textContent = isTouchDevice() ? "Tap the timer to inspect" : "Press Space or the timer to inspect";
+  } else {
+    hint.textContent = isTouchDevice()
+      ? "Hold the timer, let go to start"
+      : "Hold Space or the timer, let go to start";
+  }
+};
 
 const updateTimerDisplay = () => {
   const display = timerDisplay();
@@ -146,6 +163,7 @@ const stopInspection = () => {
   inspectionPenalty = inspectionPenaltyFor(elapsedSeconds, inspectionSeconds);
 
   inspectionActive = false;
+  renderHint();
   document.body.classList.remove("inspecting");
   if (inspectionFrame) {
     cancelAnimationFrame(inspectionFrame);
@@ -257,6 +275,7 @@ export const resetTimer = () => {
   }
 
   inspectionActive = false;
+  renderHint();
   updateTimerDisplay();
 
   const display = inspectionDisplay();
@@ -285,6 +304,7 @@ const startHold = (at, by) => {
 const startInspection = () => {
   elapsed = 0;
   inspectionActive = true;
+  renderHint();
   inspectionPenalty = "ok";
   inspectionStart = performance.now();
   lastCall = 0;
@@ -340,6 +360,7 @@ export const isTimerRunning = () => timerRunning;
 
 export const setInspectionEnabled = (enabled) => {
   updateSettings({ inspectionEnabled: enabled });
+  renderHint();
   if (!enabled && inspectionActive) {
     stopInspection();
     letScreenSleep();
@@ -361,6 +382,7 @@ export const refreshTimer = () => {
 
 export const initTimer = ({ onSolve } = {}) => {
   onSolveCallback = onSolve ?? null;
+  renderHint();
   updateTimerDisplay();
 
   // Touch devices have no Space key, so the timer itself is the button

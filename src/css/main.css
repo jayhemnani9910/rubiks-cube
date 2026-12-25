@@ -161,6 +161,11 @@ a {
   .header-title { display: none; }
 }
 
+@media (max-width: 340px) {
+  .header { padding: 0 var(--space-3); }
+  .header-right { gap: 0; }
+}
+
 /* ===== Hero Area ===== */
 .hero {
   flex: 1 0 auto;
@@ -262,7 +267,7 @@ a {
 .scramble-ahead { opacity: 0.35; }
 
 .scramble-failed::after {
-  content: "No scramble. Press G or the button to try again.";
+  content: "No scramble. Use the button to try again.";
   color: var(--color-text-secondary);
 }
 
@@ -284,6 +289,11 @@ a {
 
 @media (max-height: 500px) and (orientation: landscape) {
   .cube-area { width: min(40vw, 75vh); }
+}
+
+/* A small phone: the stats fit under the timer without scrolling */
+@media (max-height: 600px) and (orientation: portrait) {
+  .cube-area { width: 180px; }
 }
 
 /* Warm ambient ring behind the cube */
@@ -359,7 +369,10 @@ a {
   color: var(--color-text-tertiary);
   text-transform: uppercase;
   letter-spacing: 0.12em;
+  text-align: center;
 }
+
+.timing .timer-hint { visibility: hidden; }
 
 .inspection-display {
   font-family: var(--font-display);
@@ -1224,7 +1237,7 @@ input:focus-visible {
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-xl);
   padding: var(--space-8);
-  width: min(380px, 90vw);
+  width: min(380px, 100%);
   text-align: center;
   box-shadow: var(--shadow-lg), var(--glow-amber-md);
 }
@@ -1255,7 +1268,7 @@ input:focus-visible {
 }
 
 /* ===== Keyboard Shortcuts ===== */
-.shortcuts-card { width: min(440px, 90vw); }
+.shortcuts-card { width: min(440px, 100%); }
 
 .shortcuts-list {
   margin: var(--space-5) 0;

@@ -1,4 +1,5 @@
 import { getState, updateTutorial } from "./storage.js";
+import { isTouchDevice } from "./utils.js";
 
 const overlay = () => document.getElementById("onboarding");
 const title = () => document.getElementById("onboarding-title");
@@ -9,7 +10,9 @@ const skipButton = () => document.getElementById("onboarding-skip");
 const steps = [
   {
     title: "Welcome",
-    text: "Hold Space or the timer until it turns green, then let go to start. Any key or touch stops it. Press G or the refresh button for a new scramble.",
+    text: isTouchDevice()
+      ? "Tap the timer to look at the cube for up to 15 seconds. Then hold the timer until it turns green and let go to start. A touch anywhere stops it."
+      : "Press Space to look at the cube for up to 15 seconds. Then hold Space until the time turns green and let go to start. Any key stops it. Press G for a new scramble.",
   },
   {
     title: "Sessions",

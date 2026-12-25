@@ -1,6 +1,9 @@
 // False while the element, or anything around it, is hidden
 export const isShown = (element) => Boolean(element) && element.offsetParent !== null;
 
+// A phone or tablet: no keys to mention
+export const isTouchDevice = () => window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+
 // Cut to the shown decimals, not rounded, like an official result: 9.996 is 9.99
 export const formatTime = (milliseconds, precision = 3) => {
   const scale = 10 ** precision;
