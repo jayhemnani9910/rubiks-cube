@@ -37,12 +37,14 @@ Not sure you scrambled it right? Click a move in the scramble and the cube shows
 
 The pencil next to the scramble lets you type or paste your own. Everything else is in the two panels on the right:
 
-- **Stats:** best, worst, mean and deviation, current and best Ao5, Ao12, Ao50, Ao100 and Ao1000 (click one to see its solves and copy them), your practice per day (solves, mean, best, minutes), your last 10 personal bests, solve history (set +2 or DNF, or delete a solve), a trend chart with Ao5 and Ao12 lines, and a histogram. Each cube size and session has its own numbers, and Clear Session wipes only the ones you're looking at.
-- **Settings:** timer or typed times, inspection, sounds, dark or light theme, 2 or 3 decimals, sessions (new, rename, delete), the tutorial, export as JSON (everything) or CSV (the solves you're looking at), and import.
+- **Stats:** best, worst, mean and deviation, current and best Mo3, Ao5, Ao12, Ao50, Ao100 and Ao1000 (click one to see its solves and copy them), your practice per day (solves, mean, best, minutes), your last 10 personal bests, solve history (set +2 or DNF, or delete a solve), a trend chart with Ao5 and Ao12 lines, and a histogram. Each cube size and session has its own numbers, and Clear Session wipes only the ones you're looking at.
+- **Settings:** timer or typed times, inspection, sounds, dark or light theme, 2 or 3 decimals, sessions (new, rename, delete), the tutorial, export as JSON (everything) CSV (the solves you're looking at) or a file for csTimer, and import.
 
 **Using a Stackmat or another timer?** Set "Enter times by" to Typing and type each time: `12.34`, `1234` and `1:02.50` all work, `12.34+` is a time with the +2 already in it, and `DNF` is a DNF.
 
 **Moving from csTimer?** In csTimer pick Export, then Export to file. Here, open Settings and Import that file. Each csTimer session becomes a session here, with its times, penalties, scrambles, comments and dates. Your own solves stay, and importing the same file again only adds what is new. Puzzles other than 2x2 to 7x7 cubes are left out. Importing this app's own JSON export replaces the data in your browser.
+
+**Going back?** "For csTimer" in Settings makes a file csTimer can import. csTimer replaces everything it has with that file, so import your csTimer solves here first.
 
 ## How it works
 
@@ -59,7 +61,7 @@ It's a static Vite app with no backend. Three.js draws the cube and Chart.js dra
 
 **Inspection** follows WCA timing: 15 seconds, then +2 up to 17 seconds, then DNF. The timer calls out 8 and 12 seconds like a judge does, with a beep if sounds are on.
 
-**Averages** drop the top and bottom 5%, rounded up. That's one solve from each end for Ao5 and Ao12, five for Ao100, fifty for Ao1000. Too many DNFs makes the average a DNF.
+**Averages** drop the top and bottom 5%, rounded up. That's one solve from each end for Ao5 and Ao12, five for Ao100, fifty for Ao1000. Mo3 is a plain mean of three, used for 6x6 and 7x7, so one DNF is enough. Too many DNFs makes the average a DNF.
 
 **Your data** stays in your browser: solves in IndexedDB, with no limit on how many, and settings in `localStorage`. There's no account, and your times don't leave your browser unless you export them. Settings reminds you when 100 or more solves are in no export yet.
 

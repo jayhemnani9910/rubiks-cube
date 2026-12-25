@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isCsTimerExport, readCsTimer } from "../src/js/cstimer.js";
+import { isCsTimerExport, readCsTimer, writeCsTimer } from "../src/js/cstimer.js";
 
 // Same shape as a real export: sessionData is a JSON string inside properties
 const exported = {
@@ -80,4 +80,29 @@ test("broken csTimer solves are left out and missing details do not stop the imp
     { timeMs: 11000, penalty: "plus2", cubeType: "3x3", scramble: "", createdAt: "" },
     { timeMs: 9000, penalty: "ok", cubeType: "3x3", scramble: "", createdAt: "" },
   ]);
+});
+
+test("a file written for csTimer reads back the same", () => {
+  const { sessions } = readCsTimer(exported);
+  const state = {
+    sessions: sessions.map(({ name }, i) => ({ id: `s${i}`, name })),
+    solves: sessions.flatMap(({ solves }, i) =>
+      solves.map((solve) => ({ ...solve, sessionId: `s${i}` }))
+    ),
+  };
+  const written = JSON.parse(JSON.stringify(writeCsTimer(state)));
+  assert.deepEqual(readCsTimer(written).sessions, sessions);
+  assert.equal(written.properties.sessionN, sessions.length);
+});
+
+test("a session with two cubes becomes two csTimer sessions", () => {
+  const solve = { sessionId: "a", timeMs: 9000, penalty: "dnf", createdAt: "" };
+  const data = writeCsTimer({
+    sessions: [{ id: "a", name: "Home" }, { id: "b", name: "Empty" }],
+    solves: [{ ...solve, cubeType: "3x3" }, { ...solve, cubeType: "7x7" }],
+  });
+  const info = JSON.parse(data.properties.sessionData);
+  assert.deepEqual(Object.values(info).map(({ name }) => name), ["Home 3x3", "Home 7x7"]);
+  assert.equal(info[2].opt.scrType, "777wca");
+  assert.deepEqual(data.session2, [[[-1, 9000], "", "", 0]]);
 });

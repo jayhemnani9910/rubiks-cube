@@ -1,6 +1,6 @@
 import { solvesToBackUp } from "./practice.js";
 import { getState, getActiveSolves, updateSettings, replaceState, addImportedSessions } from "./storage.js";
-import { isCsTimerExport, readCsTimer } from "./cstimer.js";
+import { isCsTimerExport, readCsTimer, writeCsTimer } from "./cstimer.js";
 import { formatTime, applyPenalty } from "./utils.js";
 
 const exportJsonButton = () => document.getElementById("export-json");
@@ -37,6 +37,15 @@ const exportJson = () => {
   const data = JSON.stringify(getState(), null, 2);
   downloadFile(data, "rubiks-cube-data.json", "application/json");
   renderBackupNote();
+};
+
+const exportCsTimer = () => {
+  const confirmed = window.confirm(
+    "Make a file for csTimer?\n\ncsTimer replaces all of its own solves and settings with the file you import there. If you have solves in csTimer, import those here first."
+  );
+  if (confirmed) {
+    downloadFile(JSON.stringify(writeCsTimer(getState())), "cstimer-import.txt", "text/plain");
+  }
 };
 
 const escapeCsv = (value) => {
@@ -183,6 +192,8 @@ export const initIO = () => {
   if (csvButton) {
     csvButton.addEventListener("click", exportCsv);
   }
+
+  document.getElementById("export-cstimer")?.addEventListener("click", exportCsTimer);
 
   const importTrigger = importButton();
   const fileInput = importFile();

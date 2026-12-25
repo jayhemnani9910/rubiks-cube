@@ -134,6 +134,12 @@ export const computeAverage = (values) => {
   return total / values.length;
 };
 
+// How many of the best and of the worst times an average leaves out: 5%, so 1 for
+// Ao5 and Ao12, 5 for Ao100. A mean of 3 counts them all.
+const trimOf = (count) => (count === 3 ? 0 : Math.ceil(count * 0.05));
+
+export const averageName = (count) => (count === 3 ? "Mo3" : `Ao${count}`);
+
 export const computeAverageOf = (solves, count) => {
   if (solves.length < count) {
     return null;
@@ -142,8 +148,7 @@ export const computeAverageOf = (solves, count) => {
   const recent = solves.slice(0, count);
   const numeric = recent.map((solve) => applyPenalty(solve));
   const dnfCount = numeric.filter((value) => value === null).length;
-  // Trim 5% from each end: 1 for ao5/ao12, 5 for ao100
-  const trim = Math.ceil(count * 0.05);
+  const trim = trimOf(count);
 
   if (dnfCount > trim) {
     return "DNF";
@@ -151,7 +156,7 @@ export const computeAverageOf = (solves, count) => {
 
   const sortable = numeric.map((value) => (value === null ? Infinity : value));
   sortable.sort((a, b) => a - b);
-  const trimmed = sortable.slice(trim, -trim);
+  const trimmed = sortable.slice(trim, count - trim);
   if (!trimmed.length || trimmed.some((value) => !Number.isFinite(value))) {
     return "DNF";
   }
@@ -164,7 +169,7 @@ export const computeAverageOf = (solves, count) => {
 export const rollingAverages = (solves, count) => {
   const values = solves.map((solve) => applyPenalty(solve) ?? Infinity);
   const result = new Array(solves.length).fill(null);
-  const trim = Math.ceil(count * 0.05);
+  const trim = trimOf(count);
   const sorted = [];
 
   // Where `value` is, or belongs, in the sorted window
@@ -229,12 +234,12 @@ export const formatSolve = (solve, precision) => {
 export const describeAverage = (solves, precision) => {
   const count = solves.length;
   const average = computeAverageOf(solves, count);
-  const trim = Math.ceil(count * 0.05);
+  const trim = trimOf(count);
   const byTime = solves
     .map((solve, index) => ({ index, value: applyPenalty(solve) ?? Infinity }))
     .sort((a, b) => (a.value === b.value ? 0 : a.value - b.value));
   const dropped = new Set(
-    [...byTime.slice(0, trim), ...byTime.slice(-trim)].map(({ index }) => index)
+    [...byTime.slice(0, trim), ...byTime.slice(count - trim)].map(({ index }) => index)
   );
   const lines = solves
     .map((solve, index) => {
@@ -243,7 +248,7 @@ export const describeAverage = (solves, precision) => {
     })
     .reverse();
   const value = average === "DNF" ? "DNF" : formatTime(average, precision);
-  return { title: `Ao${count}: ${value}`, lines };
+  return { title: `${averageName(count)}: ${value}`, lines };
 };
 
 const BIN_SIZES = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600];

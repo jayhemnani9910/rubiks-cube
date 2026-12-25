@@ -8,6 +8,8 @@ All notable changes to this project are written down here. The format follows [K
 
 - Random-state scrambles for 2x2 and 3x3, like the ones used in competition, from a solver that runs in a web worker.
 - Import a csTimer export: its sessions are added next to yours.
+- Export a file for csTimer, so you can go back.
+- Mean of 3, the average used for 6x6 and 7x7.
 - Type times in instead of using the timer.
 - Keyboard shortcuts window, from the menu, Settings or the `?` key.
 - A CSV export button in Settings.
@@ -33,7 +35,7 @@ All notable changes to this project are written down here. The format follows [K
 
 - New demo GIF and diagrams.
 - Solves are kept in IndexedDB, so a session has no 10,000 limit and long csTimer histories fit. Saved solves move over on the first visit; the old copy stays as a backup.
-- The app works offline after one visit instead of two.
+- The app works offline after one visit instead of two, on slow connections too.
 - Panels draw only what is on screen, and long histories load 100 at a time. Stopping the timer with 10,000 solves saved went from about 330 ms to 25 ms.
 - The histogram uses round time steps.
 - The cube shows its top, front and right faces, with rounded pieces, brighter colours, and an orange that is easy to tell from red.

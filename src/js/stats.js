@@ -2,6 +2,7 @@ import { getState, getActiveSolves } from "./storage.js";
 import {
   formatTime,
   applyPenalty,
+  averageName,
   bestAverageOf,
   computeAverage,
   computeAverageOf,
@@ -13,7 +14,7 @@ import { renderTrainer } from "./trainer/trainer.js";
 import { practiceByDay } from "./practice.js";
 import { openAverage } from "./average-view.js";
 
-const AVERAGES = [5, 12, 50, 100, 1000];
+const AVERAGES = [3, 5, 12, 50, 100, 1000];
 
 const statValue = (id) => document.getElementById(id);
 const pbList = () => document.getElementById("pb-list");
@@ -134,7 +135,7 @@ const renderAverages = (solves, precision) => {
       const row = document.createElement("tr");
       const name = document.createElement("th");
       name.scope = "row";
-      name.textContent = `Ao${count}`;
+      name.textContent = averageName(count);
       row.append(
         name,
         averageCell(

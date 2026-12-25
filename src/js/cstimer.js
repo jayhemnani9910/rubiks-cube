@@ -95,3 +95,46 @@ export const readCsTimer = (data) => {
 
   return { sessions, skipped };
 };
+
+const SCRAMBLE_TYPES = {
+  "2x2": "222so",
+  "3x3": "333",
+  "4x4": "444wca",
+  "5x5": "555wca",
+  "6x6": "666wca",
+  "7x7": "777wca",
+  PLL: "pll",
+  OLL: "oll",
+};
+
+const PENALTIES = { ok: 0, plus2: 2000, dnf: -1 };
+
+// Writes a file csTimer can import. A csTimer session has one kind of scramble, so a
+// session here becomes one for each cube used in it.
+export const writeCsTimer = ({ sessions, solves }) => {
+  const data = {};
+  const info = {};
+  sessions.forEach((session) => {
+    const own = solves.filter((solve) => solve.sessionId === session.id);
+    const cubes = new Set(own.map((solve) => solve.cubeType));
+    cubes.forEach((cubeType) => {
+      const number = Object.keys(info).length + 1;
+      info[number] = {
+        name: cubes.size > 1 ? `${session.name} ${cubeType}` : session.name,
+        opt: { scrType: SCRAMBLE_TYPES[cubeType] ?? "333" },
+        rank: number,
+      };
+      data[`session${number}`] = own
+        .filter((solve) => solve.cubeType === cubeType)
+        .map(({ penalty, timeMs, scramble, comment, createdAt }) => [
+          [PENALTIES[penalty] ?? 0, timeMs],
+          scramble ?? "",
+          comment ?? "",
+          Math.floor(Date.parse(createdAt) / 1000) || 0,
+        ])
+        .reverse();
+    });
+  });
+  data.properties = { sessionData: JSON.stringify(info), sessionN: Object.keys(info).length };
+  return data;
+};

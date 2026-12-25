@@ -111,3 +111,15 @@ test("the deviation needs two solves", () => {
   assert.equal(standardDeviation([1000]), null);
   assert.equal(standardDeviation([1000, 3000]), Math.SQRT2 * 1000);
 });
+
+test("a mean of 3 counts all three solves", () => {
+  const list = [9000, 12000, 15000, 30000].map((timeMs) => ({ timeMs, penalty: "ok" }));
+  assert.equal(computeAverageOf(list, 3), 12000);
+  assert.deepEqual(bestAverageOf(list, 3), { value: 12000, index: 0 });
+  const { title, lines } = describeAverage(list.slice(0, 3), 2);
+  assert.equal(title, "Mo3: 12.00");
+  assert.ok(lines.every(({ time }) => !time.startsWith("(")));
+  list[1].penalty = "dnf";
+  assert.equal(computeAverageOf(list, 3), "DNF");
+  assert.equal(rollingAverages(list, 3)[0], "DNF");
+});
