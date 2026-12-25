@@ -7,6 +7,17 @@ let broken = false;
 const waiting = new Map(); // cubeType -> callbacks, oldest first
 const ready = new Map(); // cubeType -> the next scramble, as a promise
 
+// Setting up takes a second or two, on a slow phone several
+const WORKER_TIMEOUT = 20000;
+
+const giveUp = () => {
+  broken = true;
+  worker?.terminate();
+  waiting.forEach((queue) => queue.forEach(({ reject }) => reject(new Error("Scramble worker failed"))));
+  waiting.clear();
+  ready.clear();
+};
+
 const ask = (cubeType, caseId) =>
   new Promise((resolve, reject) => {
     if (broken) {
@@ -14,7 +25,12 @@ const ask = (cubeType, caseId) =>
       return;
     }
     const queue = waiting.get(cubeType) ?? [];
-    queue.push({ resolve, reject });
+    const timer = setTimeout(giveUp, WORKER_TIMEOUT);
+    const settle = (done) => (value) => {
+      clearTimeout(timer);
+      done(value);
+    };
+    queue.push({ resolve: settle(resolve), reject: settle(reject) });
     waiting.set(cubeType, queue);
     worker.postMessage({ cubeType, caseId });
   });
@@ -29,12 +45,7 @@ const startWorker = () => {
   worker.addEventListener("message", ({ data }) => {
     waiting.get(data.cubeType)?.shift()?.resolve(data.sequence);
   });
-  worker.addEventListener("error", () => {
-    broken = true;
-    waiting.forEach((queue) => queue.forEach(({ reject }) => reject(new Error("Scramble worker failed"))));
-    waiting.clear();
-    ready.clear();
-  });
+  worker.addEventListener("error", giveUp);
 };
 
 // The prepared scramble is also saved, so the next visit does not wait for the solver

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  createId,
   addSolveCapped,
   applyPenalty,
   formatTime,
@@ -80,4 +81,9 @@ test("a typed time under a second can leave out the zero", () => {
 
 test("a typed time with hundreds of digits is not a time", () => {
   assert.equal(parseTypedTime(`${"9".repeat(400)}.1`), null);
+});
+
+test("200,000 ids are all different", () => {
+  const made = new Set(Array.from({ length: 200000 }, createId));
+  assert.equal(made.size, 200000);
 });

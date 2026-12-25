@@ -35,6 +35,7 @@ All notable changes to this project are written down here. The format follows [K
 
 - New demo GIF and diagrams.
 - Solves are kept in IndexedDB, so a session has no 10,000 limit and long csTimer histories fit. Saved solves move over on the first visit; the old copy stays as a backup.
+- Importing this app's own export adds the solves you do not have yet. It used to replace everything.
 - The app works offline after one visit instead of two, on slow connections too.
 - Panels draw only what is on screen, and long histories load 100 at a time. Stopping the timer with 10,000 solves saved went from about 330 ms to 25 ms.
 - The histogram uses round time steps.
@@ -51,6 +52,11 @@ All notable changes to this project are written down here. The format follows [K
 - The cube is no longer cut off after turning a phone or resizing the window.
 - The tutorial demo shows the cube turning, then puts your scramble back.
 - With the keyboard or a screen reader, an open panel keeps the focus and says what it is.
+- Right after a stop, the other hand or thumb no longer turns the cube, clears the scramble or presses +2 or DNF.
+- When the browser closes its database under an open page, the timer opens it again and saves the solve.
+- Solves made in a tab that still runs the old version are picked up.
+- Two solves can no longer get the same id.
+- A scramble solver that hangs no longer blocks the timer for good.
 - Small orange and red text is easier to read in the light theme.
 - `z` also stops a scramble that is still being made.
 - Chart labels no longer run out of their card.

@@ -63,8 +63,9 @@ export const parseTypedTime = (text) => {
   return { timeMs, penalty: dnf ? "dnf" : plus ? "plus2" : "ok" };
 };
 
+// Not crypto.randomUUID(), which is missing on a page opened over plain http
 export const createId = () =>
-  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  Array.from(crypto.getRandomValues(new Uint32Array(4)), (part) => part.toString(36)).join("-");
 
 export const EMPTY_SCRAMBLE = "\u00A0";
 

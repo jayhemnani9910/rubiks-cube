@@ -1,7 +1,7 @@
 import { handleInput } from "./input.js";
 import { initCube } from "./cube.js";
 import { editScramble, generateScramble, initScrambleSteps } from "./scramble.js";
-import { initTimer, isTimerRunning, stopTimer } from "./timer.js";
+import { initTimer, hasJustStopped, isTimerRunning, stopTimer } from "./timer.js";
 import { initLastSolve, setLastSolve } from "./last-solve.js";
 import { initTrainer } from "./trainer/trainer.js";
 import { initTypedEntry } from "./typed-entry.js";
@@ -60,11 +60,22 @@ document.addEventListener("keydown", (event) => {
   if (event.key.startsWith("Arrow") || event.code === "Space") {
     event.preventDefault();
   }
+  // Must not turn or clear the next scramble
+  if (hasJustStopped()) {
+    return;
+  }
   // Held keys auto-repeat; only the arrow keys (view rotation) should
   if (event.repeat && !event.key.startsWith("Arrow")) {
     return;
   }
   handleInput(event.key);
+});
+
+// Firefox presses a focused button when Space comes up, even if the timer took the key
+document.addEventListener("keyup", (event) => {
+  if (event.code === "Space" && event.target.tagName === "BUTTON" && !isOverlayOpen()) {
+    event.preventDefault();
+  }
 });
 
 document.querySelector(".generate")?.addEventListener("click", generateScramble);

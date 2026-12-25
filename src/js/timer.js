@@ -264,7 +264,7 @@ export const toggleTimer = () => {
   if (entryMode === "typing") {
     return;
   }
-  if (performance.now() - stoppedAt < RESTART_DELAY) {
+  if (hasJustStopped()) {
     return;
   }
   if (!isScrambleReady()) {
@@ -296,6 +296,9 @@ export const toggleTimer = () => {
   elapsed = 0;
   startTimer();
 };
+
+// The other hand often lands a moment after the one that stopped the clock
+export const hasJustStopped = () => performance.now() - stoppedAt < RESTART_DELAY;
 
 export const isTimerActive = () => timerRunning || inspectionActive;
 
@@ -355,7 +358,8 @@ export const initTimer = ({ onSolve } = {}) => {
     "click",
     (event) => {
       // Only the click that belongs to that touch; one from the keyboard has no detail
-      if (stoppedByTouch && event.detail) {
+      const secondThumb = hasJustStopped() && event.pointerType !== "mouse";
+      if ((stoppedByTouch || secondThumb) && event.detail) {
         event.preventDefault();
         event.stopPropagation();
       }
