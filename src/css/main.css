@@ -1079,6 +1079,9 @@ body.timing .timer-display {
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-inset);
   transition: border-color var(--duration-fast);
+  /* Rows out of sight are not drawn */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 124px;
 }
 
 .solve-item:hover {
