@@ -280,6 +280,7 @@ test("every export downloads, and the app's own file imports back", async ({ pag
   const [csvName, csv] = await save("#export-csv");
   expect(csvName).toMatch(/\.csv$/);
   expect(csv).toContain("good");
+  expect(csv.startsWith("\uFEFF")).toBe(true);
   const [, forCsTimer] = await save("#export-cstimer");
   expect(JSON.parse(forCsTimer).session1).toHaveLength(2);
   const [name, own] = await save("#export-json");

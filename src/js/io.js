@@ -109,7 +109,8 @@ const exportCsv = () => {
     .map((row) => row.map(escapeCsv).join(","))
     .join("\n");
 
-  downloadFile(csv, "rubiks-cube-solves.csv", "text/csv");
+  // Without this mark Excel shows an é in a note as Ã©
+  downloadFile(`\uFEFF${csv}`, "rubiks-cube-solves.csv", "text/csv");
 };
 
 const NOTHING_NEW = "Nothing new: these solves are already here.";

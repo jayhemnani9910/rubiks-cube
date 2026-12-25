@@ -78,6 +78,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- The CSV says it is UTF-8, so spreadsheets show accents in notes right.
 - With two decimals an average is the average of the times on screen, as in official results. It could be 0.01 off, and a time that looked the same could count as a record.
 - Picking a session of another cube size switches to that cube. The session looked empty.
 - With typed times, a digit or Backspace after a click elsewhere goes into the time field. It could change or delete the last solve.
