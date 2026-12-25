@@ -50,7 +50,7 @@ document.addEventListener("keydown", (event) => {
   if (isTimerRunning() && STOP_KEYS.test(event.key)) {
     event.preventDefault();
     if (!event.repeat) {
-      stopTimer();
+      stopTimer(event.timeStamp);
     }
     return;
   }

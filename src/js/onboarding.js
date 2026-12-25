@@ -1,4 +1,5 @@
 import { getState, updateTutorial } from "./storage.js";
+import { hideDialog, showDialog } from "./panels.js";
 import { isTouchDevice } from "./utils.js";
 
 const overlay = () => document.getElementById("onboarding");
@@ -39,10 +40,7 @@ const renderStep = () => {
 };
 
 const close = () => {
-  const el = overlay();
-  if (el) {
-    el.classList.add("hide");
-  }
+  hideDialog(overlay());
   updateTutorial({ onboardingSeen: true });
 };
 
@@ -56,7 +54,7 @@ export const initOnboarding = () => {
     return;
   }
 
-  el.classList.remove("hide");
+  showDialog(el);
   renderStep();
 
   nextButton()?.addEventListener("click", () => {

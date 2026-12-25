@@ -134,9 +134,12 @@ const updateInspectionDisplay = () => {
   } else if (elapsedSeconds < inspectionSeconds + 2) {
     display.textContent = `+2 (${Math.abs(remaining).toFixed(1)}s)`;
     display.classList.add("inspection-over");
-  } else {
+  } else if (holdTimeout !== null) {
     display.textContent = "DNF";
     display.classList.add("inspection-over");
+  } else {
+    // Walked away, or a stray tap: without this the screen would stay on for good
+    cancelInspection();
   }
 };
 
@@ -152,15 +155,17 @@ const animateTimer = () => {
 
 const animateInspection = () => {
   updateInspectionDisplay();
-  inspectionFrame = requestAnimationFrame(animateInspection);
+  if (inspectionActive) {
+    inspectionFrame = requestAnimationFrame(animateInspection);
+  }
 };
 
-const stopInspection = () => {
+const stopInspection = (at) => {
   if (!inspectionActive) {
     return "ok";
   }
 
-  const elapsedSeconds = (performance.now() - inspectionStart) / 1000;
+  const elapsedSeconds = (at - inspectionStart) / 1000;
   const inspectionSeconds =
     getCubeConfig(getState().settings.cubeType).inspectionSeconds ?? 15;
   inspectionPenalty = inspectionPenaltyFor(elapsedSeconds, inspectionSeconds);
@@ -180,10 +185,10 @@ const stopInspection = () => {
   return inspectionPenalty;
 };
 
-export const startTimer = () => {
+const startTimer = (at) => {
   timerRunning = true;
   solveContext = readSolveContext();
-  timerStart = performance.now() - elapsed;
+  timerStart = at;
   lastDisplayUpdate = 0;
   timerFrame = requestAnimationFrame(animateTimer);
   document.body.classList.add("timing");
@@ -236,9 +241,10 @@ const recordSolve = (timeMs, penalty, context) => {
   }
 };
 
-export const stopTimer = () => {
-  stoppedAt = performance.now();
-  elapsed = stoppedAt - timerStart;
+// `at` is the time of the key or touch, as a busy page can hear of it late
+export const stopTimer = (at) => {
+  stoppedAt = at;
+  elapsed = at - timerStart;
   timerRunning = false;
   letScreenSleep();
   document.body.classList.remove("timing");
@@ -310,12 +316,12 @@ const startHold = (at, by) => {
   }, HOLD_TIME);
 };
 
-const startInspection = () => {
+const startInspection = (at) => {
   elapsed = 0;
   inspectionActive = true;
   renderHint();
   inspectionPenalty = "ok";
-  inspectionStart = performance.now();
+  inspectionStart = at;
   lastCall = 0;
   document.body.classList.add("inspecting");
   keepScreenOn();
@@ -324,10 +330,9 @@ const startInspection = () => {
 };
 
 // Space or a touch going down: stops the clock, starts inspection, or gets ready to start.
-// `at` is the time of the event, as a busy page can hear of it late.
 export const pressTimer = (at, by) => {
   if (timerRunning) {
-    stopTimer();
+    stopTimer(at);
     return;
   }
 
@@ -338,7 +343,7 @@ export const pressTimer = (at, by) => {
   }
   showWholeScramble();
   if (wantsInspection() && !inspectionActive) {
-    startInspection();
+    startInspection(at);
   } else {
     startHold(at, by);
   }
@@ -353,9 +358,9 @@ export const releaseTimer = (at, by) => {
   cancelHold();
   // A panel may have opened, or a new scramble been asked for, in the meantime
   if (start && isScrambleReady() && !isOverlayOpen()) {
-    inspectionPenalty = stopInspection();
+    inspectionPenalty = stopInspection(at);
     elapsed = 0;
-    startTimer();
+    startTimer(at);
   }
 };
 
@@ -371,7 +376,7 @@ export const setInspectionEnabled = (enabled) => {
   updateSettings({ inspectionEnabled: enabled });
   renderHint();
   if (!enabled && inspectionActive) {
-    stopInspection();
+    stopInspection(performance.now());
     letScreenSleep();
   }
 };
@@ -430,7 +435,7 @@ export const initTimer = ({ onSolve } = {}) => {
         // The second finger of the touch that started the clock does not stop it
         if (event.isPrimary) {
           stoppedByTouch = true;
-          stopTimer();
+          stopTimer(event.timeStamp);
         }
       } else {
         stoppedByTouch = false;

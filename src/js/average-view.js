@@ -1,4 +1,5 @@
 import { getState } from "./storage.js";
+import { hideDialog, showDialog } from "./panels.js";
 import { describeAverage } from "./utils.js";
 
 const modal = () => document.getElementById("average-modal");
@@ -27,12 +28,12 @@ export const openAverage = (solves) => {
   shareText = [title, ...lines.map((l, i) => `${i + 1}. ${l.time}   ${l.scramble}`.trimEnd())].join("\n");
   copyButton().textContent = "Copy";
   focusBefore = document.activeElement;
-  modal().classList.remove("hide");
+  showDialog(modal());
   copyButton().focus();
 };
 
 const close = () => {
-  modal().classList.add("hide");
+  hideDialog(modal());
   focusBefore?.focus();
 };
 

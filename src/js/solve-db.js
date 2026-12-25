@@ -58,6 +58,9 @@ const write = (db, change) =>
 
 export const insertSolve = (db, solve) => write(db, (store) => store.add(solve));
 
+// Puts a solve back under the key it had, as the keys are the order
+export const putBackSolve = (db, solve, key) => write(db, (store) => store.put(solve, key));
+
 export const updateSolve = (db, solve) =>
   write(db, (store) => {
     const request = store.index("id").getKey(solve.id);
@@ -69,17 +72,22 @@ export const updateSolve = (db, solve) =>
     };
   });
 
-export const removeSolves = (db, ids) =>
-  write(db, (store) => {
+// Answers with the keys the solves had
+export const removeSolves = async (db, ids) => {
+  const keys = [];
+  await write(db, (store) => {
     ids.forEach((id) => {
       const request = store.index("id").getKey(id);
       request.onsuccess = () => {
         if (request.result !== undefined) {
+          keys.push(request.result);
           store.delete(request.result);
         }
       };
     });
   });
+  return keys;
+};
 
 // Adds the `solves` that are not there yet, which another tab may have done a moment
 // ago, or puts them in place of everything, together with the settings and

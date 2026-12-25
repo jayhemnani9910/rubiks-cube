@@ -3,7 +3,7 @@ import {
   rotateFacePrime,
   rotateCube,
 } from "./cube.js";
-import { clearScramble, generateScramble, stepScramble } from "./scramble.js";
+import { clearScramble, generateScramble, stepScramble, turnByHand } from "./scramble.js";
 import { pressTimer, resetTimer, isTimerActive } from "./timer.js";
 import { deleteLastSolve, toggleLastPenalty } from "./last-solve.js";
 import { isAnyPanelOpen, openShortcuts } from "./panels.js";
@@ -44,7 +44,7 @@ export const handleInput = (eventKey, at) => {
     case "d":
     case "f":
     case "b":
-      rotateFace(eventKey);
+      turnByHand(eventKey, rotateFace);
       break;
     case "R":
     case "L":
@@ -52,7 +52,7 @@ export const handleInput = (eventKey, at) => {
     case "D":
     case "F":
     case "B":
-      rotateFacePrime(eventKey);
+      turnByHand(eventKey, rotateFacePrime);
       break;
     case "g":
       generateScramble();

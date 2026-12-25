@@ -252,3 +252,41 @@ test.describe("on a phone", () => {
     expect(lines).toBeLessThan(2);
   });
 });
+
+test("inspection ends by itself after 17 seconds, without a solve", async ({ page }) => {
+  await openApp(page, { settings: { inspectionEnabled: true } });
+  await page.clock.install();
+  await page.keyboard.press("Space");
+  await page.clock.runFor(16500);
+  await expect(page.locator("#inspection")).toContainText("+2");
+  await page.clock.runFor(1000);
+  await expect(page.locator("body")).not.toHaveClass(/inspecting/);
+  await expect(page.locator("#inspection")).toBeHidden();
+  await expectSaved(page, 0);
+});
+
+test("a solve starts from the scramble, also after turning the cube by hand", async ({ page }) => {
+  await openApp(page, { settings: { inspectionEnabled: true } });
+  const cube = page.locator("#three-cube-container");
+  const before = await cube.screenshot();
+  await page.keyboard.press("r");
+  await expect.poll(async () => (await cube.screenshot()).equals(before)).toBe(false);
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Escape");
+  await expect.poll(async () => (await cube.screenshot()).equals(before)).toBe(true);
+});
+
+test("Tab stays inside an open dialog, and the page works again after it", async ({ page }) => {
+  await openApp(page);
+  await page.keyboard.press("?");
+  for (let i = 0; i < 20; i += 1) {
+    await page.keyboard.press("Tab");
+    const outside = await page.evaluate(
+      () => document.activeElement !== document.body && !document.activeElement.closest("#shortcuts-modal")
+    );
+    expect(outside).toBe(false);
+  }
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#shortcuts-modal")).toBeHidden();
+  await startTimer(page);
+});

@@ -1,5 +1,6 @@
 import { updateTutorial, getState } from "./storage.js";
 import { rotateFace, rotateFacePrime, resetCube } from "./cube.js";
+import { hideDialog, showDialog } from "./panels.js";
 import { keepingScramble } from "./scramble.js";
 
 const modal = () => document.getElementById("tutorial-modal");
@@ -155,18 +156,15 @@ export const openTutorial = () => {
   }
   const onboardingOverlay = onboarding();
   if (onboardingOverlay && !onboardingOverlay.classList.contains("hide")) {
-    onboardingOverlay.classList.add("hide");
+    hideDialog(onboardingOverlay);
     updateTutorial({ onboardingSeen: true });
   }
-  overlay.classList.remove("hide");
+  showDialog(overlay);
   renderTutorial();
 };
 
 const closeTutorial = () => {
-  const overlay = modal();
-  if (overlay) {
-    overlay.classList.add("hide");
-  }
+  hideDialog(modal());
   try {
     updateTutorial({ lastLessonId: lessons[lessonIndex]?.id ?? null });
   } catch (error) {
@@ -213,7 +211,7 @@ export const initTutorial = async () => {
   await loadTutorial();
   if (!lessons.length) {
     // Hide modal if it was somehow left open with no content
-    modal()?.classList.add("hide");
+    hideDialog(modal());
     return;
   }
 

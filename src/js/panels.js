@@ -20,8 +20,9 @@ const dialogs = () =>
     .filter(Boolean);
 
 // A panel, the onboarding or the tutorial is covering the timer
-export const isOverlayOpen = () =>
-  isAnyPanelOpen() || dialogs().some((d) => !d.classList.contains("hide"));
+const isDialogOpen = () => dialogs().some((d) => !d.classList.contains("hide"));
+
+export const isOverlayOpen = () => isAnyPanelOpen() || isDialogOpen();
 
 // The panels only draw what can be seen, so tell them when that changes
 const VIEW_EVENT = "panel-view-changed";
@@ -29,19 +30,34 @@ const viewChanged = () => document.dispatchEvent(new Event(VIEW_EVENT));
 
 export const onPanelView = (callback) => document.addEventListener(VIEW_EVENT, callback);
 
-// The page behind an open panel must not take the Tab key or be read out
-const setPageInert = (inert) => {
+// What is behind an open panel or dialog must not take the Tab key or be read out
+const updateInert = () => {
   document.querySelectorAll(".header, .hero").forEach((element) => {
-    element.inert = inert;
+    element.inert = isOverlayOpen();
   });
+  panels().forEach((panel) => {
+    panel.inert = isDialogOpen();
+  });
+};
+
+export const showDialog = (dialog) => {
+  dialog?.classList.remove("hide");
+  updateInert();
+};
+
+export const hideDialog = (dialog) => {
+  dialog?.classList.add("hide");
+  updateInert();
 };
 
 // Where the keyboard was before a panel opened; null when it was opened with a pointer
 let focusBeforePanel = null;
 
 const closeAllPanels = () => {
-  if (isAnyPanelOpen()) {
-    setPageInert(false);
+  const wasOpen = isAnyPanelOpen();
+  panels().forEach((panel) => panel.classList.add("hide"));
+  updateInert();
+  if (wasOpen) {
     // After a click, Space belongs to the timer again
     if (focusBeforePanel) {
       focusBeforePanel.focus();
@@ -49,7 +65,6 @@ const closeAllPanels = () => {
       document.activeElement?.blur();
     }
   }
-  panels().forEach((panel) => panel.classList.add("hide"));
   const o = overlay();
   if (o) {
     o.classList.add("hide");
@@ -64,7 +79,7 @@ const openPanel = (panel) => {
   const { activeElement } = document;
   focusBeforePanel = activeElement?.matches(":focus-visible") ? activeElement : null;
   panel.classList.remove("hide");
-  setPageInert(true);
+  updateInert();
   panel.focus();
   const o = overlay();
   if (o) {
@@ -91,12 +106,12 @@ let focusBeforeShortcuts = null;
 export const openShortcuts = () => {
   focusBeforeShortcuts = document.activeElement;
   closeAllPanels();
-  shortcutsModal()?.classList.remove("hide");
+  showDialog(shortcutsModal());
   document.getElementById("shortcuts-close")?.focus();
 };
 
 const closeShortcuts = () => {
-  shortcutsModal()?.classList.add("hide");
+  hideDialog(shortcutsModal());
   // Falls through to the page when the button that opened it is now hidden
   focusBeforeShortcuts?.focus();
 };

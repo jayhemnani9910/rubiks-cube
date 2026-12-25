@@ -9,6 +9,8 @@ const moveElements = () => [...document.querySelectorAll("#seq .scramble-move")]
 
 // How many moves of the scramble the cube shows; null when it is not being stepped through
 let step = null;
+// Turned by hand since, so the cube no longer shows the scramble
+let turned = false;
 
 // Shows the cube after the first `count` moves, to find where a scramble went wrong
 const goToStep = (count) => {
@@ -19,6 +21,7 @@ const goToStep = (count) => {
   showOnThreeCube(elements.slice(0, count).map((element) => element.textContent));
   elements.forEach((element, i) => element.classList.toggle("scramble-ahead", i >= count));
   step = count === elements.length ? null : count;
+  turned = false;
 };
 
 export const stepScramble = (by) => {
@@ -28,9 +31,14 @@ export const stepScramble = (by) => {
 
 // A solve starts from the whole scramble
 export const showWholeScramble = () => {
-  if (step !== null) {
+  if (step !== null || turned) {
     goToStep(moveElements().length);
   }
+};
+
+export const turnByHand = (face, turn) => {
+  turned = true;
+  turn(face);
 };
 
 export const initScrambleSteps = () => {
@@ -62,6 +70,7 @@ const showScramble = (sequence, cubeType, caseId = "") => {
       })
     );
     step = null;
+    turned = false;
     sequenceElement.dataset.cube = config.label;
     sequenceElement.dataset.caseId = caseId;
   }

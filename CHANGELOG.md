@@ -60,6 +60,11 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- Inspection ends after 17 seconds instead of running on with the screen kept awake.
+- A solve starts from the whole scramble, also when you turned the cube by hand before it.
+- The clock uses the moment of the key press or touch, so a busy page no longer adds time.
+- An import with broken values can no longer empty the history.
+- Tab stays inside an open window.
 - PLL and OLL training starts without inspection, and the Cases tab shows every algorithm, also on a phone.
 - On a 320 px phone the Import button is no longer cut off and long times fit.
 - The history scrolls as one list, not as a box inside the panel.

@@ -6,6 +6,7 @@ import {
   insertSolve,
   newestFirst,
   openSolveDb,
+  putBackSolve,
   readDb,
   removeSolves,
   updateSolve,
@@ -55,7 +56,11 @@ const isUsableSolve = (solve) =>
   solve !== null &&
   typeof solve === "object" &&
   Number.isFinite(solve.timeMs) &&
-  solve.timeMs >= 0;
+  solve.timeMs >= 0 &&
+  typeof cubeOf(solve) === "string" &&
+  Object.hasOwn(CUBE_CONFIG, cubeOf(solve));
+
+const textOf = (value) => (typeof value === "string" ? value : "");
 
 export const mergeState = (state) => {
   const settings = {
@@ -109,6 +114,9 @@ export const mergeState = (state) => {
     return {
       ...solve,
       id,
+      scramble: textOf(solve.scramble),
+      createdAt: textOf(solve.createdAt),
+      ...(solve.comment !== undefined && { comment: textOf(solve.comment) }),
       penalty: PENALTIES.has(solve.penalty) ? solve.penalty : "ok",
       sessionId: solve.sessionId ?? activeSessionId,
     };
@@ -674,20 +682,29 @@ export const addImportedSessions = (imported) => {
 
 // Answers with a function that takes it back
 export const deleteSolve = (id) => {
-  const solve = cachedState.solves.find((other) => other.id === id);
+  const index = cachedState.solves.findIndex((solve) => solve.id === id);
+  if (index < 0) {
+    return () => {};
+  }
+  const solve = cachedState.solves[index];
+  const newer = cachedState.solves[index - 1]?.id;
+  let key;
   updateState(
     (state) => ({ ...state, solves: state.solves.filter((other) => other !== solve) }),
-    (solveDb) => removeSolves(solveDb, [id])
+    async (solveDb) => {
+      [key] = await removeSolves(solveDb, [id]);
+    }
   );
-  return () => solve && restoreSolve(solve);
-};
-
-// Puts a deleted solve back where it was
-const restoreSolve = (solve) => {
-  updateState(
-    (state) => ({ ...state, solves: [solve, ...state.solves].sort(newestFirst) }),
-    (solveDb) => insertSolve(solveDb, solve)
-  );
+  return () =>
+    updateState(
+      (state) => {
+        const place = state.solves.findIndex((other) => other.id === newer) + 1;
+        return { ...state, solves: state.solves.toSpliced(place, 0, solve).sort(newestFirst) };
+      },
+      // Without a key another tab had deleted it too
+      (solveDb) =>
+        key === undefined ? insertSolve(solveDb, solve) : putBackSolve(solveDb, solve, key)
+    );
 };
 
 export const changeSolve = (id, fields) => {

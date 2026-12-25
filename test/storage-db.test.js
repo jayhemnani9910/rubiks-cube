@@ -51,7 +51,7 @@ const fakeDb = {
               delete: (key) => request((draft) => draft.meta.delete(key)),
             }
           : {
-              getAll: () => request((draft) => [...draft.values()]),
+              getAll: () => request((draft) => [...draft].sort(([a], [b]) => a - b).map(([, value]) => value)),
               clear: () => request((draft) => draft.clear()),
               add: (value) => request((draft) => draft.set((nextKey += 1), structuredClone(value))),
               put: (value, key) => request((draft) => draft.set(key, structuredClone(value))),
@@ -417,4 +417,29 @@ test("an export that cannot be saved changes nothing", async () => {
   writeFails = true;
   assert.equal(await storage.addFromExport({ solves: [solve("b")] }), null);
   assert.deepEqual(ids(storage), ["a"]);
+});
+
+test("a delete that is taken back keeps its place after a reload, also without dates", async () => {
+  oldSave([solve("c"), solve("b"), solve("a")]);
+  const storage = await load();
+  const undo = storage.deleteSolve("b");
+  assert.deepEqual(ids(storage), ["c", "a"]);
+  storage.addSolve(solve("d"));
+  undo();
+  assert.deepEqual(ids(storage), ["d", "c", "b", "a"]);
+  await settled();
+  assert.deepEqual(ids(await load()), ["d", "c", "b", "a"]);
+});
+
+test("a file with the wrong kinds of values cannot break the history", async () => {
+  const storage = await load();
+  const { solves } = storage.mergeState({
+    solves: [
+      { id: "a", timeMs: 1, scramble: 5, createdAt: 7, comment: {}, penalty: "ok" },
+      { id: "b", timeMs: 1, cubeType: "pyraminx" },
+      { id: "c", timeMs: 1, cubeType: ["3x3"] },
+    ],
+  });
+  assert.deepEqual(solves.map(({ id }) => id), ["a"]);
+  assert.deepEqual([solves[0].scramble, solves[0].createdAt, solves[0].comment], ["", "", ""]);
 });
