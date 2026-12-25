@@ -5,6 +5,7 @@ import {
   buildHistogram,
   computeAverageOf,
   describeAverage,
+  lastTimes,
   newRecords,
   nextAo5,
   rollingAverages,
@@ -144,4 +145,13 @@ test("the next Ao5 runs from a perfect solve to a DNF", () => {
   // 9 10 11 12: without the best and worst it is 9 10 11 or 10 11 12
   assert.deepEqual(nextAo5(solves([12000, 9000, 11000, 10000, 1])), [10000, 11000]);
   assert.deepEqual(nextAo5(solves(["dnf", 9000, 11000, 10000])), [10000, "DNF"]);
+});
+
+test("the last times come oldest first, with the best and worst of five in brackets", () => {
+  const list = [9000, 12000, 10000, 15000, 11000, 8000].map((timeMs) => ({ timeMs, penalty: "ok" }));
+  assert.deepEqual(lastTimes(list.slice(0, 2), 2), ["12.00", "9.00"]);
+  assert.deepEqual(lastTimes(list, 2), ["11.00", "(15.00)", "10.00", "12.00", "(9.00)"]);
+  list[0].penalty = "dnf";
+  assert.deepEqual(lastTimes(list, 2), ["11.00", "15.00", "(10.00)", "12.00", "(DNF(9.00))"]);
+  assert.deepEqual(lastTimes([], 2), []);
 });

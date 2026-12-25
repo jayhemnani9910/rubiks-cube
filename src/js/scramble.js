@@ -51,8 +51,16 @@ export const initScrambleSteps = () => {
   });
 };
 
+// The scramble on screen and the one before it
+let shown = null;
+let previous = null;
+
 const showScramble = (sequence, cubeType, caseId = "") => {
   const config = getCubeConfig(cubeType);
+  if (sequence.join(" ") !== shown?.sequence.join(" ")) {
+    previous = shown;
+  }
+  shown = { sequence, cubeType, caseId };
 
   resetCube();
 
@@ -88,6 +96,18 @@ export const clearScramble = () => {
   document.getElementById("seq")?.classList.remove("scramble-loading", "scramble-failed");
   resetCube();
 };
+
+// Puts an earlier scramble back, for example after a false start
+export const showAgain = (scramble) => {
+  if (scramble?.cubeType !== getState().settings.cubeType) {
+    return;
+  }
+  // Drops a new one that is still on its way
+  latestRequest += 1;
+  showScramble(scramble.sequence, scramble.cubeType, scramble.caseId);
+};
+
+export const showPreviousScramble = () => showAgain(isScrambleReady() ? previous : shown);
 
 export const generateScramble = async () => {
   const { cubeType } = getState().settings;

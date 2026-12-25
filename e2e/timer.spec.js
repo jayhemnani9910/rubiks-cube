@@ -362,3 +362,97 @@ test("cross training plans in the inspection and shows a shortest cross", async 
   await page.keyboard.press("Space");
   await expect(page.locator("#case-note")).toHaveText(/^4-move cross: x'( [URFDLB][2']?){4}$/);
 });
+
+test("the screen stays on between solves, until nobody touched it for five minutes", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.held = 0;
+    Object.defineProperty(navigator, "wakeLock", {
+      value: {
+        request: async () => {
+          const lock = new EventTarget();
+          window.held += 1;
+          lock.release = () => {
+            window.held -= 1;
+            lock.dispatchEvent(new Event("release"));
+          };
+          return lock;
+        },
+      },
+    });
+  });
+  await page.clock.install();
+  await openApp(page);
+  const held = () => page.evaluate(() => window.held);
+  expect(await held()).toBe(0);
+  await page.keyboard.down("Space");
+  await page.clock.runFor(400);
+  await page.keyboard.up("Space");
+  await page.clock.runFor(1000);
+  await page.keyboard.press("Space");
+  await expectSaved(page, 1);
+  await page.clock.runFor(30_000);
+  expect(await held()).toBe(1);
+  await page.clock.fastForward(5 * 60_000);
+  expect(await held()).toBe(0);
+  await page.click("#stats-bar");
+  expect(await held()).toBe(1);
+});
+
+test("the last five times and the count follow every change", async ({ page }) => {
+  const times = [10000, 14000, 12000, 11000, 13000];
+  await openApp(page, { solves: times.map((timeMs, i) => solve(`s${i}`, { timeMs })) });
+  const line = page.locator("#last-times");
+  await expect(line).toHaveText("5 solves: 13.000  11.000  12.000  (14.000)  (10.000)", { useInnerText: true });
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  await expect(line).toContainText("6 solves: 11.000  12.000  (14.000)  10.000  (0.");
+  await page.click('[data-penalty="dnf"]');
+  await expect(line).toContainText("(10.000)  (DNF(0.");
+  await page.locator("#last-solve").getByRole("button", { name: "Delete" }).click();
+  await expect(line).toContainText("5 solves:");
+});
+
+test("after a false start the same scramble can come back", async ({ page }) => {
+  await openApp(page);
+  const seq = page.locator("#seq");
+  const first = await seq.textContent();
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  await expectSaved(page, 1);
+  await expect(seq).not.toHaveText(first);
+  await expectScramble(page);
+  const second = await seq.textContent();
+  await page.waitForTimeout(500);
+  await page.keyboard.press("Delete");
+  await page.getByRole("button", { name: "Same scramble" }).click();
+  await expect(seq).toHaveText(first);
+  await page.keyboard.press("p");
+  await expect(seq).toHaveText(second);
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  await expectSaved(page, 1);
+  expect((await savedSolves(page))[0].scramble).toBe(second);
+});
+
+test("the app runs without what iOS 15 does not have", async ({ page }) => {
+  await page.addInitScript(() => {
+    ["toReversed", "toSorted", "toSpliced", "with"].forEach((name) => delete Array.prototype[name]);
+  });
+  await openApp(page, { settings: { cubeType: "PLL" } });
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  await expectSaved(page, 1);
+  await page.waitForTimeout(500);
+  await page.keyboard.press("Delete");
+  await page.click("#toast-action");
+  await expectSaved(page, 1);
+  await page.click("#stats-bar");
+  await page.click('[data-tab="cases"]');
+  await expect(page.locator("#case-rows tr")).toHaveCount(21);
+});
+
+test("the scramble is big enough to read from the table", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await openApp(page);
+  expect(await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById("seq")).fontSize))).toBeGreaterThanOrEqual(18);
+});

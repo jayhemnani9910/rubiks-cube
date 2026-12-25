@@ -6,6 +6,9 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Added
 
+- Your last five times and the number of solves on the main screen, with the best and worst in brackets.
+- The scramble before this one: press `P`, or "Same scramble" after you delete a false start.
+- A phone screen stays on between solves too, until five minutes after the last touch.
 - Cross training: 3x3 scrambles whose cross takes 2 to 7 moves on your colour, with a shortest solution after each try.
 - Read times from a Stackmat timer through the microphone input (beta: not tried on a real timer yet).
 - Move solves to another session: one, or that one and everything newer.
@@ -66,6 +69,9 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- The app also runs on iPhones with iOS 15.4 to 16.3.
+- Random-state scrambles come back by themselves after a phone put the page to sleep, not only after a reload.
+- Scrambles are bigger and brighter.
 - The keyboard keeps its place in the history after you change, move or delete a solve.
 - Green text is easier to read on the light theme.
 - The timer and the stats stay on the screen on small phones, also with the 100 moves of a 7x7. The cube gets smaller instead.

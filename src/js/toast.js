@@ -9,10 +9,9 @@ export const hideToast = () => {
   toast()?.classList.add("hide");
 };
 
-// A short message with one button, for example to take back a delete
-export const showToast = (text, label, action) => {
-  document.getElementById("toast-text").textContent = text;
-  const button = document.getElementById("toast-action");
+const setButton = (id, label, action) => {
+  const button = document.getElementById(id);
+  button.classList.toggle("hide", !label);
   button.textContent = label;
   button.onclick = () => {
     hideToast();
@@ -20,6 +19,13 @@ export const showToast = (text, label, action) => {
     button.blur();
     action();
   };
+};
+
+// A short message with one or two buttons, for example to take back a delete
+export const showToast = (text, [label, action], [otherLabel, otherAction] = ["", null]) => {
+  document.getElementById("toast-text").textContent = text;
+  setButton("toast-action", label, action);
+  setButton("toast-other", otherLabel, otherAction);
   toast().classList.remove("hide");
   clearTimeout(hideTimer);
   hideTimer = setTimeout(hideToast, SHOWN_FOR);

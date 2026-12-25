@@ -8,6 +8,7 @@ import {
   computeAverage,
   computeAverageOf,
   isShown,
+  lastTimes,
   nextAo5,
   standardDeviation,
 } from "./utils.js";
@@ -202,6 +203,8 @@ const setTexts = (texts) =>
     }
   });
 
+const countText = (count) => `${count.toLocaleString()} solve${count === 1 ? "" : "s"}`;
+
 export const renderStats = () => {
   const { precision } = getState().settings;
   const solves = getActiveSolves();
@@ -214,6 +217,10 @@ export const renderStats = () => {
     "stat-ao5": formatStat(computeAverageOf(solves, 5), precision, formatAverage),
     "stat-ao12": formatStat(computeAverageOf(solves, 12), precision, formatAverage),
   });
+
+  const last = document.getElementById("last-times");
+  last?.classList.toggle("hide", !solves.length);
+  setTexts({ "last-times": `${countText(solves.length)}: ${lastTimes(solves, precision).join("  ")}` });
 
   renderLastSolve();
   renderTrainer();
@@ -230,7 +237,7 @@ export const renderStats = () => {
     "stat-worst": formatStat(worst, precision),
     "stat-mean": formatStat(computeAverage(times), precision, formatAverage),
     "stat-deviation": formatStat(standardDeviation(times), precision, formatAverage),
-    "stat-count": `${solves.length.toLocaleString()} solve${solves.length === 1 ? "" : "s"}${
+    "stat-count": `${countText(solves.length)}${
       dnfs ? `, ${dnfs.toLocaleString()} DNF` : ""
     }`,
   });

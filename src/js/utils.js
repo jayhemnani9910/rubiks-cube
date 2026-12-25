@@ -242,6 +242,12 @@ export const formatSolve = (solve, precision) => {
   return solve.penalty === "plus2" ? `${formatTime(solve.timeMs + 2000, precision)}+` : time;
 };
 
+// The last five times, oldest first. With five of them the best and worst are in brackets.
+export const lastTimes = (solves, precision) =>
+  solves.length < 5
+    ? solves.map((solve) => formatSolve(solve, precision)).reverse()
+    : describeAverage(solves.slice(0, 5), precision).lines.map(({ time }) => time);
+
 // An average written out to share, first solve first, dropped times in brackets.
 // `solves` holds just the solves of this average, newest first.
 export const describeAverage = (solves, precision) => {

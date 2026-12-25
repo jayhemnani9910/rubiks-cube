@@ -1,6 +1,7 @@
 import { getActiveSolves, getState, updateSolvePenalty, deleteSolve } from "./storage.js";
 import { showCaseNote } from "./trainer/trainer.js";
 import { isTimerActive, showSolve, resetTimer } from "./timer.js";
+import { showAgain } from "./scramble.js";
 import { showToast } from "./toast.js";
 import { newRecords } from "./utils.js";
 
@@ -68,22 +69,32 @@ export const syncClock = (id) => {
 let onChange = () => {};
 
 // Deletes at once; the message brings it back
-export const deleteWithUndo = (id) => {
+export const deleteWithUndo = (id, ...other) => {
   const undo = deleteSolve(id);
   syncClock(id);
   onChange();
-  showToast("Solve deleted", "Undo", () => {
+  const takeBack = () => {
     undo();
     syncClock(id);
     onChange();
-  });
+  };
+  showToast("Solve deleted", ["Undo", takeBack], ...other);
 };
 
 export const deleteLastSolve = () => {
   const solve = lastSolve();
-  if (solve) {
-    deleteWithUndo(solve.id);
+  if (!solve) {
+    return;
   }
+  // After a false start the cube in your hands still has that scramble
+  const { cubeType, caseId } = solve;
+  const sequence = solve.scramble?.split(/\s+/).filter(Boolean) ?? [];
+  const again = () => {
+    if (!isTimerActive()) {
+      showAgain({ sequence, cubeType, caseId });
+    }
+  };
+  deleteWithUndo(solve.id, ...(sequence.length ? [["Same scramble", again]] : []));
 };
 
 // Asking for the same penalty again takes it back

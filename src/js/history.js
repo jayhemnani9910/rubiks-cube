@@ -71,9 +71,8 @@ const moveTo = (ids, sessionId) => {
   };
   move(sessionId);
   const name = getSessions().find(({ id }) => id === sessionId)?.name;
-  showToast(`${ids.length === 1 ? "Solve" : `${ids.length.toLocaleString()} solves`} moved to ${name}`, "Undo", () =>
-    move(from)
-  );
+  const what = ids.length === 1 ? "Solve" : `${ids.length.toLocaleString()} solves`;
+  showToast(`${what} moved to ${name}`, ["Undo", () => move(from)]);
 };
 
 // Asks where to, for solves timed in the wrong session

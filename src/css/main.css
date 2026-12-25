@@ -173,6 +173,8 @@ a {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  /* Safari before 17.6 does not know this one */
   justify-content: safe center;
   padding: var(--space-5);
   gap: var(--space-5);
@@ -257,11 +259,10 @@ a {
 
 .scramble-text {
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 1.125rem;
   font-weight: 400;
-  line-height: 1.6;
-  letter-spacing: 0.03em;
-  color: var(--color-text-secondary);
+  line-height: 1.4;
+  color: var(--color-text);
   word-break: break-word;
   text-align: center;
   flex: 1;
@@ -519,8 +520,11 @@ button:disabled {
 /* Read from the table, not from the hand */
 @media (min-width: 700px) and (min-height: 700px) {
   .scramble-bar { max-width: 760px; }
-  .scramble-text { font-size: 1rem; }
+  .scramble-text { font-size: 1.25rem; }
 }
+
+/* About 40 moves */
+.scramble-text[data-cube="4x4"] { font-size: 1rem; }
 
 /* 60 to 100 moves */
 .scramble-text:is([data-cube="5x5"], [data-cube="6x6"], [data-cube="7x7"]) {
@@ -530,13 +534,13 @@ button:disabled {
 }
 
 @media (max-width: 700px) and (orientation: portrait) {
-  .scramble-bar:has([data-cube="5x5"], [data-cube="6x6"], [data-cube="7x7"]) {
+  .scramble-bar:has([data-cube="4x4"], [data-cube="5x5"], [data-cube="6x6"], [data-cube="7x7"]) {
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--space-1) var(--space-3);
   }
 
-  .scramble-text:is([data-cube="5x5"], [data-cube="6x6"], [data-cube="7x7"]) {
+  .scramble-text:is([data-cube="4x4"], [data-cube="5x5"], [data-cube="6x6"], [data-cube="7x7"]) {
     flex: 1 0 100%;
     order: -1;
   }
@@ -546,6 +550,15 @@ button:disabled {
   .hero { padding-block: var(--space-1); row-gap: var(--space-1); }
   .timer-display { font-size: 3.25rem; }
   .hero .stats-bar { padding-block: var(--space-1); }
+}
+
+@media (max-width: 340px), (max-height: 380px) {
+  .scramble-text { font-size: 1rem; }
+  .scramble-text[data-cube="4x4"] { font-size: 0.8125rem; }
+}
+
+@media (min-height: 800px) {
+  .scramble-text:is([data-cube="5x5"], [data-cube="6x6"], [data-cube="7x7"]) { font-size: 0.875rem; }
 }
 
 @media (max-width: 300px) {
@@ -591,7 +604,8 @@ body.timing .timer-display {
 
 /* ===== Stats Bar — Frosted Glass ===== */
 .stats-bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
   align-items: center;
   padding: var(--space-3) var(--space-4);
   background: var(--glass-bg);
@@ -600,6 +614,15 @@ body.timing .timer-display {
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-inset), var(--shadow-md);
   gap: 0;
+  max-width: 100%;
+}
+
+.last-times {
+  grid-column: 1 / -1;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+  white-space: pre-wrap;
 }
 
 .stat-pill {
