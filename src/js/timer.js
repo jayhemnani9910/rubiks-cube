@@ -301,6 +301,7 @@ export const setInspectionEnabled = (enabled) => {
   updateSettings({ inspectionEnabled: enabled });
   if (!enabled && inspectionActive) {
     stopInspection();
+    letScreenSleep();
   }
 };
 
@@ -322,7 +323,12 @@ export const initTimer = ({ onSolve } = {}) => {
   updateTimerDisplay();
 
   // Touch devices have no Space key, so tapping the timer toggles it
-  timerArea()?.addEventListener("pointerdown", toggleTimer);
+  timerArea()?.addEventListener("pointerdown", (event) => {
+    // Two thumbs landing together are one touch
+    if (event.isPrimary) {
+      toggleTimer();
+    }
+  });
 
   // While timing, a touch anywhere stops the clock and does nothing else
   document.addEventListener(
@@ -330,8 +336,11 @@ export const initTimer = ({ onSolve } = {}) => {
     (event) => {
       if (timerRunning && event.pointerType !== "mouse") {
         event.stopPropagation();
-        stoppedByTouch = true;
-        stopTimer();
+        // The second finger of the touch that started the clock does not stop it
+        if (event.isPrimary) {
+          stoppedByTouch = true;
+          stopTimer();
+        }
       } else {
         stoppedByTouch = false;
       }
@@ -341,10 +350,12 @@ export const initTimer = ({ onSolve } = {}) => {
   document.addEventListener(
     "click",
     (event) => {
-      if (stoppedByTouch) {
+      // Only the click that belongs to that touch; one from the keyboard has no detail
+      if (stoppedByTouch && event.detail) {
         event.preventDefault();
         event.stopPropagation();
       }
+      stoppedByTouch = false;
     },
     true
   );

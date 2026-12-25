@@ -63,6 +63,7 @@ const exportCsv = () => {
     "penalty",
     "scramble",
     "created_at",
+    "comment",
   ];
 
   const rows = filtered.map((solve) => [
@@ -73,6 +74,7 @@ const exportCsv = () => {
     solve.penalty ?? "ok",
     solve.scramble ?? "",
     solve.createdAt ?? "",
+    solve.comment ?? "",
   ]);
 
   const csv = [header, ...rows]

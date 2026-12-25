@@ -71,3 +71,9 @@ test("typed text that is not a time is refused", () => {
     assert.equal(parseTypedTime(text), null, text);
   }
 });
+
+test("a typed time under a second can leave out the zero", () => {
+  assert.deepEqual(parseTypedTime(".85"), { timeMs: 850, penalty: "ok" });
+  assert.deepEqual(parseTypedTime("DNF(.9)"), { timeMs: 900, penalty: "dnf" });
+  assert.equal(parseTypedTime("."), null);
+});

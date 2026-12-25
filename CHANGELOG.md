@@ -39,6 +39,8 @@ All notable changes to this project are written down here. The format follows [K
 
 - The Best, Ao5 and Ao12 bar opens the statistics, as it always looked like it would.
 - Small grey text is easier to read in both themes.
+- A palm on Ctrl or Alt no longer keeps the clock running, and two thumbs landing together count as one touch.
+- CSV export includes comments, and text in it cannot run as a spreadsheet formula.
 - The cube is no longer cut off after turning a phone or resizing the window.
 - Chart labels no longer run out of their card.
 - A second hand or a bouncing key right after a stop no longer starts the next solve.

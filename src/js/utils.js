@@ -20,10 +20,10 @@ export const formatTime = (milliseconds, precision = 3) => {
   return paddedSeconds;
 };
 
-// Reads a typed time: 12.34, 1:02.50, 1234 (12.34), 12.34+ (a +2 already counted in),
+// Reads a typed time: 12.34, .85, 1:02.50, 1234 (12.34), 12.34+ (a +2 already counted in),
 // DNF or DNF(12.34). Returns { timeMs, penalty }, or null when it is not a time.
 export const parseTypedTime = (text) => {
-  const typed = text.trim().toLowerCase().replace(",", ".");
+  const typed = text.trim().toLowerCase().replace(",", ".").replace(/^(dnf\()?\./, "$10.");
   if (typed === "dnf") {
     return { timeMs: 0, penalty: "dnf" };
   }

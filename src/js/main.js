@@ -25,15 +25,16 @@ import { warmUp } from "./random-state/scrambler.js";
 warmUp(getState().settings.cubeType);
 
 // Letters, digits, Space and the big keys around them, but not volume or function keys
-const STOP_KEYS = /^(.|Enter|Shift|Tab|Backspace|Arrow.*)$/;
+const STOP_KEYS = /^(.|Enter|Shift|Tab|Backspace|Control|Alt|Meta|Arrow.*)$/;
 
 document.addEventListener("keydown", (event) => {
   const tagName = event.target.tagName;
   if (tagName === "INPUT" || tagName === "SELECT" || tagName === "TEXTAREA") {
     return;
   }
-  // Leave browser shortcuts (Ctrl/Cmd/Alt + key) alone
-  if (event.ctrlKey || event.metaKey || event.altKey) {
+  // Leave browser shortcuts (Ctrl/Cmd/Alt + key) alone, but a palm on Ctrl
+  // must not keep the clock running
+  if ((event.ctrlKey || event.metaKey || event.altKey) && !isTimerRunning()) {
     return;
   }
   // Keys belong to whatever is covering the timer (Space presses its buttons),
