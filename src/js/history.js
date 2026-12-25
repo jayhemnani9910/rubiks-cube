@@ -169,7 +169,7 @@ const rememberFocus = (list) => {
   const control = activeElement.closest(".solve-move") ? "solve-move-button" : activeElement.classList[0];
   return () => {
     const next = list.children[Math.min(index, list.children.length - 1)];
-    next?.querySelector(`.${control}`)?.focus();
+    (next?.querySelector(`.${control}`) ?? document.querySelector('[data-tab="history"]')).focus();
   };
 };
 
@@ -206,6 +206,7 @@ export const renderSolves = () => {
     if (clear) {
       clear.classList.add("hide");
     }
+    restoreFocus();
     return;
   }
 
@@ -302,6 +303,12 @@ export const bindHistory = () => {
 
   const list = solveList();
   if (list) {
+    // Focus moves on to the next solve, so a held Enter would delete them all
+    list.addEventListener("keydown", (event) => {
+      if (event.repeat && event.key === "Enter") {
+        event.preventDefault();
+      }
+    });
     list.addEventListener("change", (event) => {
       const target = event.target;
       if (!target.classList.contains("solve-penalty")) {

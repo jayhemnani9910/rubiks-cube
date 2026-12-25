@@ -102,6 +102,8 @@ export const warmUp = (cubeType) => {
   if (!RANDOM_STATE_CUBES.has(cubeType)) {
     return;
   }
+  // Also with a saved scramble: the file must be here before the network is gone
+  ensureWorker();
   if (ready.has(cubeType)) {
     return;
   }

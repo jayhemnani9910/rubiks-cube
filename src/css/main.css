@@ -538,6 +538,9 @@ button:disabled {
 }
 
 @media (max-width: 700px) and (orientation: portrait) {
+  /* The three lines of most scrambles, so the cube does not jump while one is made */
+  .scramble-text { min-height: 4.2em; }
+
   .scramble-bar:has([data-cube="4x4"], [data-cube="5x5"], [data-cube="6x6"], [data-cube="7x7"]) {
     flex-wrap: wrap;
     justify-content: center;

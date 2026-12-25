@@ -1,5 +1,5 @@
 // The shortest cross on each colour for a 3x3 scramble
-import { MOVES, isRedundant, moveName } from "./random-state/cubie.js";
+import { MOVES, isRedundant, moveName, randomInt } from "./random-state/cubie.js";
 
 // How to hold the cube, from white on top and green in front, so that the colour is at
 // the bottom, and what each face is called then: `faces` lists U R F D L B in that order
@@ -70,16 +70,26 @@ const getDistances = () => {
   return table;
 };
 
-// How many moves the yellow cross of a cube needs
-export const crossLength = ({ ep, eo }) => {
-  let places = 0;
-  let flips = 0;
-  for (let edge = 3; edge >= 0; edge -= 1) {
-    const place = ep.indexOf(FIRST_EDGE + edge);
-    places = places * PLACES + place;
-    flips |= eo[place] << edge;
+const statesByLength = new Map();
+
+// The place and flip of the four yellow cross edges, for a random cross of `length` moves
+export const randomCross = (length) => {
+  if (!statesByLength.has(length)) {
+    const states = [];
+    getDistances().forEach((distance, state) => {
+      if (distance === length) {
+        states.push(state);
+      }
+    });
+    statesByLength.set(length, states);
   }
-  return getDistances()[places * FLIPS + flips];
+  const states = statesByLength.get(length);
+  const state = states[randomInt(states.length)];
+  return [0, 1, 2, 3].map((edge) => ({
+    edge: FIRST_EDGE + edge,
+    place: Math.floor(state / FLIPS / PLACES ** edge) % PLACES,
+    flip: (state >> edge) & 1,
+  }));
 };
 
 // The same scramble with another colour where yellow was

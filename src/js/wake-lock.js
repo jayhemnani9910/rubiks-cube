@@ -20,8 +20,10 @@ const request = async () => {
       return;
     }
     lock = granted;
-    lock.addEventListener("release", () => {
-      lock = null;
+    granted.addEventListener("release", () => {
+      if (lock === granted) {
+        lock = null;
+      }
     });
   } catch {
     // Refused, for example on low battery; it goes on without
@@ -39,7 +41,9 @@ export const letScreenSleep = () => {
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
     wanted = false;
-    lock?.release();
+    const held = lock;
+    lock = null;
+    held?.release();
   }, IDLE_TIME);
 };
 

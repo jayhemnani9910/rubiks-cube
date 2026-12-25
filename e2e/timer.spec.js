@@ -482,3 +482,21 @@ test("a cross belongs to its colour, and Z does not lose the scramble", async ({
   await page.keyboard.press("p");
   await expect(seq).toHaveText(green);
 });
+
+test("a slow cross length does not come up more often", async ({ page }) => {
+  const times = { 2: 900000, 3: 900000, 4: 1, 5: 1, 6: 1, 7: 1 };
+  await openApp(page, {
+    settings: { cubeType: "CROSS" },
+    solves: Object.entries(times).map(([caseId, timeMs]) => solve(caseId, { cubeType: "CROSS", caseId, timeMs })),
+  });
+  const seen = new Set();
+  const seq = page.locator("#seq");
+  for (let i = 0; i < 20; i += 1) {
+    const before = await seq.textContent();
+    await page.keyboard.press("g");
+    await expect(seq).not.toHaveText(before);
+    await expectScramble(page);
+    seen.add(await seq.getAttribute("data-case-id"));
+  }
+  expect(seen.size).toBeGreaterThan(2);
+});

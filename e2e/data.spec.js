@@ -236,3 +236,23 @@ test("a case name on a cube without cases does not empty the history", async ({ 
   await page.click('[data-tab="history"]');
   await expect(page.locator(".solve-item")).toHaveCount(2);
 });
+
+test("a held Enter deletes one solve, and focus stays in the panel after the last one", async ({ page }) => {
+  await openApp(page, { solves: ["d", "c", "b", "a"].map((id) => solve(id)) });
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="history"]');
+  await page.keyboard.press("Tab");
+  await page.locator(".solve-delete").first().focus();
+  // Without an up in between, each one after the first is a repeat
+  for (let i = 0; i < 4; i += 1) {
+    await page.keyboard.down("Enter");
+  }
+  await page.keyboard.up("Enter");
+  await expectSaved(page, 3);
+  await expect(page.locator(".solve-item")).toHaveCount(3);
+  for (let left = 2; left >= 0; left -= 1) {
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".solve-item")).toHaveCount(left);
+  }
+  await expect(page.locator('[data-tab="history"]')).toBeFocused();
+});

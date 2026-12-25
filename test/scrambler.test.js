@@ -48,3 +48,18 @@ test("a scramble worker that never answers is given up after a while", async () 
   assert.equal(workers.length, 3);
   mock.timers.reset();
 });
+
+test("the worker is fetched too when a scramble was saved, for use offline", async () => {
+  let started = 0;
+  globalThis.Worker = class {
+    constructor() {
+      started += 1;
+    }
+    addEventListener() {}
+    postMessage() {}
+  };
+  globalThis.localStorage = { getItem: () => '{"3x3":["R","U"]}', setItem: () => {} };
+  const { warmUp } = await import("../src/js/random-state/scrambler.js?fresh");
+  warmUp("3x3");
+  assert.equal(started, 1);
+});
