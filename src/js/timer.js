@@ -36,12 +36,15 @@ let onSolveCallback = null;
 let solveContext = null;
 
 const readSolveContext = () => {
-  const scramble = document.getElementById("seq")?.textContent?.trim();
+  const sequence = document.getElementById("seq");
+  const scramble = sequence?.textContent?.trim();
+  const caseId = sequence?.dataset.caseId;
   const { cubeType, sessionId } = getState().settings;
   return {
     scramble: scramble && scramble !== EMPTY_SCRAMBLE ? scramble : "",
     cubeType,
     sessionId,
+    ...(caseId && { caseId }),
   };
 };
 

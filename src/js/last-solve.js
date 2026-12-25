@@ -1,4 +1,5 @@
 import { getActiveSolves, updateSolvePenalty, deleteSolve } from "./storage.js";
+import { showCaseNote } from "./trainer/trainer.js";
 import { showSolve, resetTimer } from "./timer.js";
 
 const bar = () => document.getElementById("last-solve");
@@ -16,6 +17,7 @@ export const renderLastSolve = () => {
     return;
   }
   const solve = lastSolve();
+  showCaseNote(solve);
   bar().classList.toggle("last-solve-empty", !solve);
   bar()
     .querySelectorAll("[data-penalty]")

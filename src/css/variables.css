@@ -100,6 +100,7 @@
   --face-down: #fbbf24;
   --face-right: #dc2626;
   --face-left: #ea580c;
+  --case-other: #57534e;
 
   /* ── JS-referenced aliases (do not remove) ── */
   --color-muted: var(--color-text-secondary);

@@ -7,7 +7,7 @@ let broken = false;
 const waiting = new Map(); // cubeType -> callbacks, oldest first
 const ready = new Map(); // cubeType -> the next scramble, as a promise
 
-const ask = (cubeType) =>
+const ask = (cubeType, caseId) =>
   new Promise((resolve, reject) => {
     if (broken) {
       reject(new Error("The scramble worker is not available"));
@@ -16,7 +16,7 @@ const ask = (cubeType) =>
     const queue = waiting.get(cubeType) ?? [];
     queue.push({ resolve, reject });
     waiting.set(cubeType, queue);
-    worker.postMessage(cubeType);
+    worker.postMessage({ cubeType, caseId });
   });
 
 const startWorker = () => {
@@ -69,14 +69,18 @@ const prepare = (cubeType) => {
   return next;
 };
 
+const ensureWorker = () => {
+  if (!worker && !broken) {
+    startWorker();
+  }
+};
+
 // Starts on the first scramble before the page needs it
 export const warmUp = (cubeType) => {
   if (!RANDOM_STATE_CUBES.has(cubeType)) {
     return;
   }
-  if (!worker && !broken) {
-    startWorker();
-  }
+  ensureWorker();
   if (ready.has(cubeType)) {
     return;
   }
@@ -96,4 +100,16 @@ export const nextRandomState = async (cubeType) => {
   writeSaved(cubeType, null);
   prepare(cubeType);
   return sequence;
+};
+
+// A scramble that ends in one last-layer case
+export const nextCaseScramble = async (type, caseId) => {
+  ensureWorker();
+  try {
+    return await ask(type, caseId);
+  } catch {
+    // No worker: a short freeze is better than a scramble for another case
+    const { caseScramble } = await import("../trainer/case-scramble.js");
+    return caseScramble(type, caseId);
+  }
 };

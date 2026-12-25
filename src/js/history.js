@@ -6,6 +6,7 @@ import {
   deleteSolve,
 } from "./storage.js";
 import { formatTime, applyPenalty, isShown } from "./utils.js";
+import { caseName } from "./trainer/trainer.js";
 import { renderStats } from "./stats.js";
 import { renderCharts } from "./charts.js";
 
@@ -114,7 +115,8 @@ export const renderSolves = () => {
     const meta = document.createElement("div");
     meta.className = "solve-meta";
     const scrambleText = solve.scramble || "No scramble";
-    meta.textContent = solve.comment ? `${scrambleText} (${solve.comment})` : scrambleText;
+    const notes = [solve.caseId && caseName(solve.cubeType, solve.caseId), solve.comment].filter(Boolean);
+    meta.textContent = notes.length ? `${scrambleText} (${notes.join(", ")})` : scrambleText;
 
     item.append(header, meta);
     list.append(item);

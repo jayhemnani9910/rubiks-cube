@@ -70,6 +70,8 @@
         <div class="timer-area">
             <div id="inspection" class="inspection-display hide">15</div>
             <div id="timer" class="timer-display" role="timer">0.000</div>
+            <!-- Training: what the last case was. Takes the place of the hint. -->
+            <div id="case-note" class="case-note hide"></div>
             <div class="timer-hint">Press Space or tap to start</div>
             <form id="typed-entry" class="typed-entry hide" autocomplete="off">
                 <input id="typed-time" class="typed-time" type="text" inputmode="text" placeholder="Type a time" aria-label="Solve time" aria-describedby="typed-preview" enterkeyhint="done">
@@ -178,6 +180,7 @@
             <button type="button" class="tab-btn active" data-tab="stats">Stats</button>
             <button type="button" class="tab-btn" data-tab="history">History</button>
             <button type="button" class="tab-btn" data-tab="charts">Charts</button>
+            <button type="button" class="tab-btn hide" data-tab="cases">Cases</button>
         </div>
         <div class="panel-content">
             <!-- Stats Tab -->
@@ -218,6 +221,21 @@
                 <ol id="solve-list" class="solve-list"></ol>
                 <button type="button" id="solve-more" class="btn-full hide">Show more</button>
                 <button type="button" id="clear-solves" class="btn-danger">Clear Session</button>
+            </div>
+            <!-- Cases Tab: last-layer training only -->
+            <div id="tab-cases" class="tab-content hide">
+                <div class="case-tools">
+                    <span id="case-count"></span>
+                    <button type="button" data-cases="all">All on</button>
+                    <button type="button" data-cases="none">All off</button>
+                </div>
+                <p class="setting-note">Slow and new cases come up more often. Average is over your last 12 of a case.</p>
+                <table class="average-table case-table">
+                    <thead>
+                        <tr><th scope="col">Case</th><th scope="col">Tries</th><th scope="col">Average</th><th scope="col">Best</th></tr>
+                    </thead>
+                    <tbody id="case-rows"></tbody>
+                </table>
             </div>
             <!-- Charts Tab -->
             <div id="tab-charts" class="tab-content hide">

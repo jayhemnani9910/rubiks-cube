@@ -49,6 +49,19 @@ export const CUBE_CONFIG = {
     inspectionSeconds: 15,
     moves: [...BASE_MOVES, ...WIDE_MOVES, ...TRIPLE_WIDE_MOVES],
   },
+  // Last-layer training on a 3x3; kept apart so its times never mix with full solves
+  PLL: {
+    label: "3x3 PLL",
+    scrambleLength: 20,
+    inspectionSeconds: 15,
+    moves: BASE_MOVES,
+  },
+  OLL: {
+    label: "3x3 OLL",
+    scrambleLength: 20,
+    inspectionSeconds: 15,
+    moves: BASE_MOVES,
+  },
 };
 
 export const CUBE_TYPES = Object.keys(CUBE_CONFIG).map((id) => ({
@@ -92,7 +105,7 @@ export const buildScramble = (cubeType) => {
 // Reads a typed or pasted scramble. Returns its moves, or null when any of them is
 // not a turn this cube can make.
 export const parseScramble = (text, cubeType) => {
-  const size = Number.parseInt(cubeType, 10);
+  const size = Number.parseInt(cubeType, 10) || 3;
   const tokens = text.replace(/[\u2018\u2019\u2032`]/g, "'").trim().split(/\s+/).filter(Boolean);
   const moves = tokens.map((token) => {
     const match = /^(\d)?([RLUDFB])(w)?(2'|2|')?$/.exec(token);

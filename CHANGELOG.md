@@ -17,6 +17,7 @@ All notable changes to this project are written down here. The format follows [K
 - Ao5 and Ao12 lines on the trend chart, for the last 100, last 1,000 or all solves.
 - +2, DNF and Delete buttons under the timer for the solve just made.
 - Inspection calls at 8 and 12 seconds.
+- Last-layer trainer: all 21 PLL and 57 OLL cases, with times per case.
 - Type or paste your own scramble.
 - A layout for phones held sideways.
 - Demo GIF, changelog, and tests for scrambles and time formatting, which now run in CI.

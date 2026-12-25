@@ -3,6 +3,7 @@ import { initCube } from "./cube.js";
 import { editScramble, generateScramble } from "./scramble.js";
 import { initTimer, isTimerRunning, stopTimer } from "./timer.js";
 import { initLastSolve, setLastSolve } from "./last-solve.js";
+import { initTrainer } from "./trainer/trainer.js";
 import { initTypedEntry } from "./typed-entry.js";
 import { initSettings } from "./settings.js";
 import { bindHistory, renderSolves } from "./history.js";
@@ -103,6 +104,7 @@ const renderAll = () => {
   renderCharts();
 };
 
+initTrainer({ onChange: generateScramble });
 initLastSolve({ onChange: renderAll });
 onExternalChange(renderAll);
 onPanelView(renderAll);

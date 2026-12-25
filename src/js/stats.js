@@ -9,6 +9,7 @@ import {
   standardDeviation,
 } from "./utils.js";
 import { renderLastSolve } from "./last-solve.js";
+import { renderTrainer } from "./trainer/trainer.js";
 import { openAverage } from "./average-view.js";
 
 const AVERAGES = [5, 12, 50, 100, 1000];
@@ -173,6 +174,7 @@ export const renderStats = () => {
   });
 
   renderLastSolve();
+  renderTrainer();
 
   if (!isShown(document.getElementById("tab-stats"))) {
     return;

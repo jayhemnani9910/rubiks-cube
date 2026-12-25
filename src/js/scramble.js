@@ -7,6 +7,7 @@ import {
   syncPreviewFromState,
   getCubeSize,
 } from "./dynamic-cube.js";
+import { isTraining, nextTraining } from "./trainer/trainer.js";
 import { RANDOM_STATE_CUBES, nextRandomState } from "./random-state/scrambler.js";
 
 export const updateCubeNote = () => {
@@ -16,7 +17,7 @@ export const updateCubeNote = () => {
   }
 };
 
-const showScramble = (sequence, cubeType) => {
+const showScramble = (sequence, cubeType, caseId = "") => {
   const config = getCubeConfig(cubeType);
 
   resetCube();
@@ -38,6 +39,7 @@ const showScramble = (sequence, cubeType) => {
     sequenceElement.classList.remove("scramble-loading");
     sequenceElement.textContent = sequence.join(" ");
     sequenceElement.dataset.cube = config.label;
+    sequenceElement.dataset.caseId = caseId;
   }
 
   const cubeLabel = document.getElementById("cube-label");
@@ -53,7 +55,7 @@ export const generateScramble = async () => {
   latestRequest += 1;
   const request = latestRequest;
 
-  if (!RANDOM_STATE_CUBES.has(cubeType)) {
+  if (!isTraining() && !RANDOM_STATE_CUBES.has(cubeType)) {
     showScramble(buildScramble(cubeType), cubeType);
     return;
   }
@@ -63,8 +65,13 @@ export const generateScramble = async () => {
   const sequenceElement = document.getElementById("seq");
   sequenceElement?.classList.add("scramble-loading");
   let sequence;
+  let caseId;
   try {
-    sequence = await nextRandomState(cubeType);
+    if (isTraining()) {
+      ({ sequence, caseId } = await nextTraining());
+    } else {
+      sequence = await nextRandomState(cubeType);
+    }
   } catch (error) {
     console.warn("Random-state scrambles unavailable, using random moves.", error);
     sequence = buildScramble(cubeType);
@@ -73,19 +80,20 @@ export const generateScramble = async () => {
   if (request !== latestRequest) {
     return;
   }
-  showScramble(sequence, cubeType);
+  showScramble(sequence, cubeType, caseId);
 };
 
 // Runs something that turns the cube, then puts the scramble on screen back
 export const keepingScramble = async (action) => {
   const { cubeType } = getState().settings;
   const before = document.getElementById("seq")?.textContent.trim();
+  const caseId = document.getElementById("seq")?.dataset.caseId;
   const request = latestRequest;
   resetCube();
   await action();
   // A newer scramble is already on the cube
   if (before && request === latestRequest) {
-    showScramble(before.split(/\s+/), cubeType);
+    showScramble(before.split(/\s+/), cubeType, caseId);
   }
 };
 
@@ -94,7 +102,7 @@ export const editScramble = () => {
   const { cubeType } = getState().settings;
   const current = document.getElementById("seq")?.textContent ?? "";
   const text = window.prompt(
-    `Type or paste a ${cubeType} scramble`,
+    `Type or paste a ${getCubeConfig(cubeType).label} scramble`,
     current === EMPTY_SCRAMBLE ? "" : current
   );
   if (!text?.trim()) {
@@ -102,7 +110,7 @@ export const editScramble = () => {
   }
   const sequence = parseScramble(text, cubeType);
   if (!sequence) {
-    window.alert(`That is not a ${cubeType} scramble. Use moves like R, U' and F2.`);
+    window.alert(`That is not a ${getCubeConfig(cubeType).label} scramble. Use moves like R, U' and F2.`);
     return;
   }
   // Drops a random one that is still on its way

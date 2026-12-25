@@ -62,6 +62,7 @@ a {
 /* ===== Header — Floating Glass Bar ===== */
 .header {
   height: var(--header-height);
+  flex-shrink: 0;
   padding: 0 var(--space-5);
   display: flex;
   align-items: center;
@@ -360,6 +361,41 @@ a {
 .inspection-display.inspection-over {
   color: var(--color-accent);
   text-shadow: var(--glow-amber-md);
+}
+
+/* ===== Trainer ===== */
+.case-note {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.case-note:not(.hide) ~ .timer-hint { display: none; }
+
+.timing .case-note,
+.inspecting .case-note { visibility: hidden; }
+
+.case-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.case-tools span { margin-right: auto; }
+
+.case-table label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.case-picture {
+  width: 44px;
+  height: 44px;
+  stroke: #111;
+  stroke-width: 0.06;
 }
 
 /* ===== Last Solve ===== */

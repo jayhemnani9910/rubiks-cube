@@ -1,0 +1,103 @@
+import { getActiveSolves, getState, updateSettings } from "../storage.js";
+import { formatTime, isShown } from "../utils.js";
+import { randomInt } from "../random-state/cubie.js";
+import { nextCaseScramble } from "../random-state/scrambler.js";
+import { CASES } from "./cases.js";
+import { casePicture } from "./case-picture.js";
+import { caseStats, pickCase } from "./pick.js";
+
+export const isTraining = () => Object.hasOwn(CASES, getState().settings.cubeType);
+
+export const caseName = (type, id) => (type === "PLL" ? `${id} perm` : `OLL ${id}`);
+
+// Skipped cases are saved, so a case is on until it is switched off
+const isOn = (type, id) => !getState().settings.skippedCases.includes(`${type} ${id}`);
+
+const activeIds = (type) => CASES[type].map(({ id }) => id).filter((id) => isOn(type, id));
+
+let lastId = null;
+
+// -> { sequence, caseId } for a case that needs the practice
+export const nextTraining = async () => {
+  const type = getState().settings.cubeType;
+  const chosen = activeIds(type);
+  // With all of them off there is nothing to pick from, so use every case
+  const ids = chosen.length ? chosen : CASES[type].map(({ id }) => id);
+  const caseId = pickCase(ids, caseStats(getActiveSolves()), lastId, randomInt(2 ** 30) / 2 ** 30);
+  lastId = caseId;
+  return { caseId, sequence: await nextCaseScramble(type, caseId) };
+};
+
+// Tells what the case just solved was, and an algorithm for it
+export const showCaseNote = (solve) => {
+  const note = document.getElementById("case-note");
+  if (!note) {
+    return;
+  }
+  const item = solve?.caseId && CASES[solve.cubeType]?.find(({ id }) => id === solve.caseId);
+  note.classList.toggle("hide", !item);
+  note.textContent = item ? `${caseName(solve.cubeType, item.id)}: ${item.alg}` : "";
+};
+
+const caseRow = (type, item, stats, precision) => {
+  const row = document.createElement("tr");
+  const name = caseName(type, item.id);
+  const time = (value) => (value ? formatTime(value, precision) : "--");
+  row.innerHTML = `
+    <th scope="row"><label>
+      <input type="checkbox" value="${item.id}" ${isOn(type, item.id) ? "checked" : ""}>
+      ${casePicture(type, item)}<span>${name}</span>
+    </label></th>
+    <td>${stats?.count ?? 0}</td><td>${time(stats?.average)}</td><td>${time(stats?.best)}</td>`;
+  row.title = item.alg;
+  return row;
+};
+
+export const renderTrainer = () => {
+  const training = isTraining();
+  const button = document.querySelector('[data-tab="cases"]');
+  button?.classList.toggle("hide", !training);
+  if (!training) {
+    // Its tab is gone, so go back to the first one
+    if (button?.classList.contains("active")) {
+      document.querySelector('[data-tab="stats"]')?.click();
+    }
+    return;
+  }
+  const rows = document.getElementById("case-rows");
+  if (!rows || !isShown(document.getElementById("tab-cases"))) {
+    return;
+  }
+  const { cubeType: type, precision } = getState().settings;
+  const stats = caseStats(getActiveSolves());
+  const slowness = ({ id }) => stats.get(id)?.average ?? 0;
+  const slowestFirst = CASES[type].toSorted((a, b) => slowness(b) - slowness(a));
+  rows.replaceChildren(...slowestFirst.map((item) => caseRow(type, item, stats.get(item.id), precision)));
+  document.getElementById("case-count").textContent =
+    `${activeIds(type).length} of ${CASES[type].length} on`;
+};
+
+const setCases = (type, ids, on) => {
+  const keys = new Set(ids.map((id) => `${type} ${id}`));
+  const others = getState().settings.skippedCases.filter((key) => !keys.has(key));
+  updateSettings({ skippedCases: on ? others : [...others, ...keys] });
+};
+
+// `onChange` runs when other cases may come up than before
+export const initTrainer = ({ onChange }) => {
+  document.getElementById("case-rows")?.addEventListener("change", ({ target }) => {
+    const { cubeType } = getState().settings;
+    setCases(cubeType, [target.value], target.checked);
+    document.getElementById("case-count").textContent =
+      `${activeIds(cubeType).length} of ${CASES[cubeType].length} on`;
+    onChange();
+  });
+  document.querySelectorAll("[data-cases]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const { cubeType } = getState().settings;
+      setCases(cubeType, CASES[cubeType].map(({ id }) => id), button.dataset.cases === "all");
+      renderTrainer();
+      onChange();
+    });
+  });
+};
