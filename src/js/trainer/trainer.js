@@ -104,6 +104,7 @@ export const renderTrainer = () => {
   document.getElementById("cross-color-row").classList.toggle("hide", type !== "CROSS");
   document.getElementById("cross-color").value = crossColor;
   document.getElementById("case-order").classList.toggle("hide", type === "CROSS");
+  document.getElementById("yellow-top").classList.toggle("hide", type === "CROSS");
   const stats = caseStats(cutTimes(getActiveSolves(), precision));
   const slowness = ({ id }) => stats.get(id)?.average ?? 0;
   const slowestFirst = [...CASES[type]].sort((a, b) => slowness(b) - slowness(a));

@@ -604,13 +604,16 @@ const maxSolves = () => (db ? Infinity : MAX_LOCAL_SOLVES);
 
 // By now there is something worth keeping
 const KEEP_DATA_AT = 50;
+let askedToKeepData = false;
 
 export const addSolve = (solve) => {
   updateState(
     (state) => ({ ...state, solves: addSolveCapped(state.solves, solve, maxSolves()) }),
     (solveDb) => insertSolve(solveDb, solve)
   );
-  if (cachedState.solves.length === KEEP_DATA_AT) {
+  // Once a visit, as the browser may have said no the last time
+  if (!askedToKeepData && cachedState.solves.length >= KEEP_DATA_AT) {
+    askedToKeepData = true;
     askToKeepData();
   }
 };

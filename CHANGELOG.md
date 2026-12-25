@@ -6,6 +6,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Added
 
+- The Cases tab says how to train the last layer with yellow on top.
 - 6x6 and 7x7 show their Mo3 under the timer, in place of the Ao12.
 - Deleting a session, or adding an export of this app, first says which sessions, cubes and how many solves.
 - On an iPhone or iPad, a reminder after ten solves to add the app to the Home Screen, as Safari can delete the data of sites.
@@ -78,6 +79,8 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- The browser is asked to keep your solves on each visit once there are 50 or more. It was asked only at solve 50, so never for those who already had more.
+- The letter keys work on keyboards that type other letters, like Russian or Greek ones.
 - The CSV says it is UTF-8, so spreadsheets show accents in notes right.
 - With two decimals an average is the average of the times on screen, as in official results. It could be 0.01 off, and a time that looked the same could count as a record.
 - Picking a session of another cube size switches to that cube. The session looked empty.

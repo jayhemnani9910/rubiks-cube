@@ -477,3 +477,27 @@ test("before an import every new solve is counted, also those without a session"
     { name: "Without a session", count: 1, into: undefined },
   ]);
 });
+
+test("the browser is asked once a visit to keep the data, from 50 solves on", async (t) => {
+  let asked = 0;
+  const { storage: real } = navigator;
+  Object.defineProperty(navigator, "storage", {
+    configurable: true,
+    value: { persist: async () => (asked += 1) },
+  });
+  t.after(() => Object.defineProperty(navigator, "storage", { configurable: true, value: real }));
+  const many = (count, name) => Array.from({ length: count }, (_, i) => solve(`${name}${i}`));
+
+  let storage = await load();
+  many(49, "a").forEach(storage.addSolve);
+  assert.equal(asked, 0);
+  many(11, "b").forEach(storage.addSolve);
+  assert.equal(asked, 1);
+  await settled();
+
+  // The next visit, with more than 50 from the start
+  storage = await load();
+  assert.equal(asked, 1);
+  many(10, "c").forEach(storage.addSolve);
+  assert.equal(asked, 2);
+});
