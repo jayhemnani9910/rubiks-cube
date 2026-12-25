@@ -6,6 +6,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Added
 
+- Import a Twisty Timer backup.
 - Undo after deleting a solve, in place of the question before it.
 - A line under the timer when you beat your best single or average.
 - Keys for the last solve: `2` for +2, `X` for DNF, `Delete` to delete it.

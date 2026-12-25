@@ -1,6 +1,7 @@
 import { solvesToBackUp } from "./practice.js";
 import { getState, getActiveSolves, updateSettings, replaceState, addFromExport, addImportedSessions } from "./storage.js";
 import { isCsTimerExport, readCsTimer, writeCsTimer } from "./cstimer.js";
+import { isTwistyTimerBackup, readTwistyTimer } from "./twisty-timer.js";
 import { formatTime, applyPenalty } from "./utils.js";
 
 const exportJsonButton = () => document.getElementById("export-json");
@@ -115,22 +116,21 @@ const plural = (count, word) => `${count.toLocaleString()} ${word}${count === 1 
 const NO_ROOM = "Import failed: there is not enough browser storage for this file.";
 
 // Returns whether anything was imported
-const importCsTimer = async (data) => {
-  const { sessions, skipped } = readCsTimer(data);
+const importSessions = async ({ sessions, skipped }, from) => {
   const skippedText = skipped.length
     ? `\n\nLeft out, because this app only has 2x2 to 7x7 cubes: ${skipped
         .map(({ name, count }) => `${name} (${plural(count, "solve")})`)
         .join(", ")}.`
     : "";
   if (!sessions.length) {
-    window.alert(`No solves to import from this csTimer file.${skippedText}`);
+    window.alert(`No solves to import from this ${from} file.${skippedText}`);
     return false;
   }
 
   const total = sessions.reduce((sum, session) => sum + session.solves.length, 0);
   const names = sessions.map(({ name, solves }) => `${name}: ${plural(solves.length, "solve")}`);
   const confirmed = window.confirm(
-    `Add ${plural(total, "solve")} from csTimer? Your own solves stay.\n\n${names.join("\n")}${skippedText}`
+    `Add ${plural(total, "solve")} from ${from}? Your own solves stay.\n\n${names.join("\n")}${skippedText}`
   );
   if (!confirmed) {
     return false;
@@ -176,19 +176,28 @@ const importOwn = async (data) => {
   return added > 0;
 };
 
+const importText = (text) => {
+  if (isTwistyTimerBackup(text)) {
+    return importSessions(readTwistyTimer(text), "Twisty Timer");
+  }
+  const parsed = JSON.parse(text);
+  if (isCsTimerExport(parsed)) {
+    return importSessions(readCsTimer(parsed), "csTimer");
+  }
+  if (!Array.isArray(parsed?.solves)) {
+    throw new Error("Not a solves export");
+  }
+  return importOwn(parsed);
+};
+
 const importFrom = async (file) => {
   try {
-    const parsed = JSON.parse(await file.text());
-    const isCsTimer = isCsTimerExport(parsed);
-    if (!isCsTimer && !Array.isArray(parsed?.solves)) {
-      throw new Error("Not a solves export");
-    }
-    if (await (isCsTimer ? importCsTimer(parsed) : importOwn(parsed))) {
+    if (await importText(await file.text())) {
       window.location.reload();
     }
   } catch (error) {
     console.error("Import failed.", error);
-    window.alert("Import failed. Please pick an export from this app or from csTimer.");
+    window.alert("Import failed. Please pick an export from this app, csTimer or Twisty Timer.");
   }
 };
 

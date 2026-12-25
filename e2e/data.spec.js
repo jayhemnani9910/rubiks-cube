@@ -127,3 +127,18 @@ test("the app works offline after one visit, and asks no other site for anything
   expect(await page.evaluate(() => document.fonts.check("16px 'Outfit Variable'"))).toBe(true);
   expect(outside).toEqual([]);
 });
+
+test("a Twisty Timer backup is added next to your own solves", async ({ page }) => {
+  await openApp(page, { solves: [solve("own")] });
+  page.on("dialog", (dialog) => dialog.accept());
+  await importFile(
+    page,
+    "Puzzle,Category,Time(millis),Date(millis),Scramble,Penalty,Comment\n" +
+      '"333";"Normal";"12340";"1700000000000";"R U";"0";"lucky"\n' +
+      '"222";"Normal";"6000";"1700000060000";"R U2";"1";""\n'
+  );
+  await expectSaved(page, 3);
+  await expect(page.locator("#session-select")).toContainText("Twisty Timer");
+  const plus2 = (await savedSolves(page)).find(({ cubeType }) => cubeType === "2x2");
+  expect([plus2.timeMs, plus2.penalty]).toEqual([4000, "plus2"]);
+});

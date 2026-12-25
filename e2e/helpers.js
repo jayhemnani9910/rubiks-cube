@@ -67,7 +67,7 @@ export const importFile = async (page, data) => {
   await page.setInputFiles("#import-file", {
     name: "export.json",
     mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(data)),
+    buffer: Buffer.from(typeof data === "string" ? data : JSON.stringify(data)),
   });
   await reloaded;
   await expectScramble(page);
