@@ -26,6 +26,7 @@ const DEFAULT_STATE = {
     soundEnabled: false,
     precision: 3,
     entryMode: "timer",
+    skippedCases: [],
   },
   tutorial: {
     completed: {},
@@ -41,6 +42,11 @@ const createDefaultSession = (id) => ({
   name: "Session 1",
   createdAt: new Date().toISOString(),
 });
+
+const cubeOf = (solve) => solve.cubeType ?? "3x3";
+
+// Solves without a date count as the oldest
+const newestFirst = (a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "");
 
 const PENALTIES = new Set(["ok", "plus2", "dnf"]);
 
@@ -72,6 +78,9 @@ export const mergeState = (state) => {
   }
   if (settings.entryMode !== "timer" && settings.entryMode !== "typing") {
     settings.entryMode = DEFAULT_STATE.settings.entryMode;
+  }
+  if (!Array.isArray(settings.skippedCases)) {
+    settings.skippedCases = [];
   }
   const tutorial = {
     ...DEFAULT_STATE.tutorial,
@@ -150,22 +159,79 @@ const askToKeepData = () => {
   globalThis.navigator?.storage?.persist?.().catch(() => {});
 };
 
+// Solves found in the database while localStorage was cleared: put them where they can
+// be opened again, and show the newest
+const withRecoveredSessions = (state) => {
+  const known = new Set(state.sessions.map((session) => session.id));
+  const lost = [...new Set(state.solves.map((solve) => solve.sessionId))].filter((id) => !known.has(id));
+  if (!lost.length) {
+    return state;
+  }
+  const used = new Set(state.solves.map((solve) => solve.sessionId));
+  const [newest] = state.solves;
+  return {
+    ...state,
+    sessions: [
+      ...state.sessions.filter((session) => used.has(session.id)),
+      ...lost.map((id, i) => ({
+        id,
+        name: `Recovered ${i + 1}`,
+        createdAt: new Date().toISOString(),
+      })),
+    ],
+    settings: { ...state.settings, sessionId: newest.sessionId, cubeType: cubeOf(newest) },
+  };
+};
+
+const saveFirstHead = (state) => {
+  const head = JSON.stringify(headOf(state));
+  try {
+    localStorage.setItem(HEAD_KEY, head);
+  } catch {
+    // Full: the solves are safely copied by now, so the old copy can make room
+    const old = localStorage.getItem(STORAGE_KEY);
+    localStorage.removeItem(STORAGE_KEY);
+    try {
+      localStorage.setItem(HEAD_KEY, head);
+    } catch (error) {
+      if (old !== null) {
+        localStorage.setItem(STORAGE_KEY, old);
+      }
+      throw error;
+    }
+  }
+};
+
+// First visit since solves moved to the database, or localStorage was cleared since.
+// Solves already in the database always stay.
+const moveIntoDb = async (opened, stored) => {
+  const ids = new Set(stored.map((solve) => solve.id));
+  const missing = cachedState.solves.filter((solve) => !ids.has(solve.id));
+  let solves = missing;
+  if (stored.length) {
+    solves = missing.length ? [...stored, ...missing].sort(newestFirst) : stored;
+  }
+  const state = withRecoveredSessions(mergeState({ ...cachedState, solves }));
+  if (missing.length) {
+    await rewriteSolves(opened, state.solves);
+    if ((await readSolves(opened)).length !== state.solves.length) {
+      throw new Error("Not every solve was copied");
+    }
+  }
+  saveFirstHead(state);
+  return state;
+};
+
 // Opens the solve database, and moves the solves of older versions into it
 export const loadSolves = async () => {
   const moved = readKey(HEAD_KEY) !== null;
   let opened = null;
   try {
     opened = await openSolveDb();
-    if (moved) {
-      cachedState = mergeState({ ...cachedState, solves: await readSolves(opened) });
-      db = opened;
-      return;
-    }
-    await rewriteSolves(opened, cachedState.solves);
-    if ((await readSolves(opened)).length !== cachedState.solves.length) {
-      throw new Error("Not every solve was copied");
-    }
-    localStorage.setItem(HEAD_KEY, JSON.stringify(headOf(cachedState)));
+    const stored = await readSolves(opened);
+    cachedState = moved
+      ? mergeState({ ...cachedState, solves: stored })
+      : await moveIntoDb(opened, stored);
     db = opened;
   } catch (error) {
     console.warn("The solve database is not available.", error);
@@ -391,7 +457,6 @@ export const addSolve = (solve) => {
   }
 };
 
-const cubeOf = (solve) => solve.cubeType ?? "3x3";
 const solveKey = (solve) => [solve.createdAt, solve.timeMs, solve.scramble, cubeOf(solve)].join("|");
 
 // Adds sessions read from another timer next to the ones already here. A session that
@@ -436,10 +501,7 @@ export const addImportedSessions = (imported) => {
       }
       sessions.push({ id: sessionId, name: label, createdAt: new Date().toISOString() });
     }
-    // Newest first, like every solve list; solves without a date count as the oldest
-    const own = [...fresh, ...here].sort((a, b) =>
-      (b.createdAt ?? "").localeCompare(a.createdAt ?? "")
-    );
+    const own = [...fresh, ...here].sort(newestFirst);
     const perCube = {};
     const kept = own.filter((solve) => {
       const cube = cubeOf(solve);

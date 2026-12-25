@@ -1,0 +1,204 @@
+import assert from "node:assert/strict";
+import { beforeEach, test } from "node:test";
+
+// Just enough of IndexedDB for solve-db.js: one store with counting keys. Transactions
+// run one after another, each on a copy that replaces the records only when it succeeds.
+let records;
+let nextKey;
+let openFails;
+let writeFails;
+let lastTransaction = Promise.resolve();
+const runTransaction = (transaction, steps) => {
+  const draft = new Map(records);
+  while (steps.length) {
+    steps.shift()(draft);
+  }
+  if (writeFails) {
+    transaction.error = new Error("full");
+    transaction.onabort?.();
+    return;
+  }
+  records = draft;
+  transaction.oncomplete?.();
+};
+const fakeDb = {
+  close: () => {},
+  transaction: () => {
+    const steps = [];
+    const request = (work) => {
+      const pending = {};
+      steps.push((draft) => {
+        pending.result = work(draft);
+        pending.onsuccess?.();
+      });
+      return pending;
+    };
+    const transaction = {
+      objectStore: () => ({
+        getAll: () => request((draft) => [...draft.values()]),
+        clear: () => request((draft) => draft.clear()),
+        add: (value) => request((draft) => draft.set((nextKey += 1), structuredClone(value))),
+        put: (value, key) => request((draft) => draft.set(key, structuredClone(value))),
+        delete: (key) => request((draft) => draft.delete(key)),
+        index: () => ({
+          getKey: (id) => request((draft) => [...draft].find(([, value]) => value.id === id)?.[0]),
+        }),
+      }),
+    };
+    lastTransaction = lastTransaction.then(() => runTransaction(transaction, steps));
+    return transaction;
+  },
+};
+globalThis.indexedDB = {
+  open: () => {
+    if (openFails) {
+      throw new Error("blocked");
+    }
+    const request = { result: fakeDb };
+    queueMicrotask(() => request.onsuccess());
+    return request;
+  },
+};
+
+let local;
+let quota;
+globalThis.localStorage = {
+  getItem: (key) => local.get(key) ?? null,
+  removeItem: (key) => local.delete(key),
+  setItem: (key, value) => {
+    const others = [...local].reduce((sum, [k, v]) => sum + (k === key ? 0 : v.length), 0);
+    if (others + value.length > quota) {
+      throw new DOMException("full", "QuotaExceededError");
+    }
+    local.set(key, value);
+  },
+};
+let alerts;
+globalThis.alert = (message) => alerts.push(message);
+console.warn = () => {};
+console.error = () => {};
+
+let loads = 0;
+// A page load: a new copy of the module, reading whatever is saved now
+const load = async () => {
+  loads += 1;
+  const storage = await import(`../src/js/storage.js?load=${loads}`);
+  await storage.loadSolves();
+  return storage;
+};
+const settled = () => new Promise((resolve) => setTimeout(resolve, 20));
+const ids = (storage) => storage.getState().solves.map((solve) => solve.id);
+const saved = () => [...records.values()].map((solve) => solve.id).reverse();
+const solve = (id, extra) => ({
+  id,
+  timeMs: 9000,
+  penalty: "ok",
+  cubeType: "3x3",
+  sessionId: "s",
+  ...extra,
+});
+const oldSave = (solves) =>
+  local.set(
+    "rubiksCubeState",
+    JSON.stringify({ settings: { sessionId: "s" }, sessions: [{ id: "s", name: "Main" }], solves })
+  );
+
+beforeEach(() => {
+  records = new Map();
+  nextKey = 0;
+  openFails = false;
+  writeFails = false;
+  local = new Map();
+  quota = Infinity;
+  alerts = [];
+});
+
+test("old solves move to the database in order, and the old copy stays", async () => {
+  oldSave([solve("c"), solve("b"), solve("a")]);
+  const before = local.get("rubiksCubeState");
+  assert.deepEqual(ids(await load()), ["c", "b", "a"]);
+  assert.deepEqual(saved(), ["c", "b", "a"]);
+  assert.equal(local.get("rubiksCubeState"), before);
+});
+
+test("solves, penalties and deletes are there after a reload", async () => {
+  oldSave([solve("b"), solve("a")]);
+  const first = await load();
+  first.addSolve(solve("c"));
+  first.updateSolvePenalty("b", "dnf");
+  first.deleteSolve("a");
+  await settled();
+  const second = await load();
+  assert.deepEqual(ids(second), ["c", "b"]);
+  assert.equal(second.getState().solves[1].penalty, "dnf");
+});
+
+test("solves survive when only localStorage is cleared", async () => {
+  oldSave([solve("a")]);
+  const first = await load();
+  first.addSolve(solve("b", { cubeType: "4x4", createdAt: "2026-01-01T00:00:00.000Z" }));
+  await settled();
+  local.clear();
+  const second = await load();
+  assert.deepEqual(ids(second), ["b", "a"]);
+  assert.deepEqual(saved(), ["b", "a"]);
+  // They must also be in a session that can be opened
+  assert.deepEqual(second.getActiveSolves().map((s) => s.id), ["b"]);
+  assert.deepEqual(second.getSessions().map((s) => s.id), ["s"]);
+});
+
+test("losing only the settings key keeps newer solves next to the old copy", async () => {
+  oldSave([solve("a")]);
+  const first = await load();
+  first.addSolve(solve("b", { createdAt: "2026-01-01T00:00:00.000Z" }));
+  await settled();
+  local.delete("rubiksCubeSettings");
+  assert.deepEqual(ids(await load()), ["b", "a"]);
+  assert.deepEqual(saved(), ["b", "a"]);
+});
+
+test("a full localStorage still moves over, by giving up the old copy", async () => {
+  const old = Array.from({ length: 50 }, (_, i) => solve(`a${i}`));
+  oldSave(old);
+  quota = local.get("rubiksCubeState").length + 10;
+  const storage = await load();
+  storage.addSolve(solve("b"));
+  await settled();
+  assert.equal(local.has("rubiksCubeState"), false);
+  assert.deepEqual(ids(await load()), ["b", ...old.map((s) => s.id)]);
+});
+
+test("a database that will not open after the move is reported and nothing is lost", async () => {
+  oldSave([solve("a")]);
+  const first = await load();
+  first.addSolve(solve("b"));
+  await settled();
+  const before = local.get("rubiksCubeState");
+  openFails = true;
+  const second = await load();
+  assert.equal(alerts.length, 1);
+  second.addSolve(solve("lost"));
+  assert.equal(second.replaceState({ solves: [] }), false);
+  assert.equal(local.get("rubiksCubeState"), before);
+  openFails = false;
+  assert.deepEqual(ids(await load()), ["b", "a"]);
+});
+
+test("without a database everything is saved the old way", async () => {
+  openFails = true;
+  oldSave([solve("a")]);
+  const storage = await load();
+  storage.addSolve(solve("b"));
+  assert.deepEqual(ids(await load()), ["b", "a"]);
+  assert.equal(alerts.length, 0);
+});
+
+test("an import that the database refuses changes nothing", async () => {
+  oldSave([solve("a")]);
+  const storage = await load();
+  writeFails = true;
+  assert.equal(await storage.replaceState({ solves: [solve("x")] }), false);
+  writeFails = false;
+  assert.deepEqual(ids(storage), ["a"]);
+  assert.deepEqual(ids(await load()), ["a"]);
+});
