@@ -236,6 +236,7 @@ export const renderSolves = () => {
 
     const penaltySelect = document.createElement("select");
     penaltySelect.className = "solve-penalty";
+    penaltySelect.setAttribute("aria-label", `Penalty of solve ${filteredSolves.length - index}`);
     penaltySelect.innerHTML = `
       <option value="ok">OK</option>
       <option value="plus2">+2</option>
@@ -250,7 +251,7 @@ export const renderSolves = () => {
     deleteButton.className = "solve-delete";
     deleteButton.textContent = "\u00d7";
     deleteButton.title = "Delete this solve";
-    deleteButton.setAttribute("aria-label", "Delete this solve");
+    deleteButton.setAttribute("aria-label", `Delete solve ${filteredSolves.length - index}`);
 
     const actions = document.createElement("div");
     actions.className = "solve-actions";

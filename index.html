@@ -28,7 +28,7 @@
             <span class="header-title">Cube Timer</span>
         </div>
         <div class="header-center">
-            <select id="cube-select" class="cube-selector"></select>
+            <select id="cube-select" aria-label="Cube" class="cube-selector"></select>
         </div>
         <div class="header-right">
             <button type="button" id="stats-toggle" class="header-btn" aria-label="Stats">
@@ -47,6 +47,7 @@
 
     <!-- Main Hero Area -->
     <main class="hero">
+        <h1 class="sr-only">Cube Timer</h1>
         <!-- Scramble Display -->
         <div class="scramble-bar">
             <button type="button" class="generate scramble-btn" title="New scramble (G)" aria-label="New scramble">
@@ -113,7 +114,7 @@
     </main>
 
     <!-- Settings Panel (Slide from right) -->
-    <aside id="settings-panel" class="slide-panel hide" role="dialog" aria-modal="true" aria-label="Settings" tabindex="-1">
+    <div id="settings-panel" class="slide-panel hide" role="dialog" aria-modal="true" aria-label="Settings" tabindex="-1">
         <div class="panel-header">
             <span class="panel-title">Settings</span>
             <button type="button" class="panel-close" aria-label="Close" data-close="settings-panel">×</button>
@@ -159,7 +160,7 @@
             </div>
             <div class="setting-group">
                 <div class="setting-label">Session</div>
-                <select id="session-select" class="session-select"></select>
+                <select id="session-select" aria-label="Session" class="session-select"></select>
                 <div class="session-actions">
                     <button type="button" id="session-new">New</button>
                     <button type="button" id="session-rename">Rename</button>
@@ -184,10 +185,10 @@
                 <p class="setting-note">Import reads exports from this app, csTimer and Twisty Timer.</p>
             </div>
         </div>
-    </aside>
+    </div>
 
     <!-- Stats Panel (Slide from right) -->
-    <aside id="stats-panel" class="slide-panel hide" role="dialog" aria-modal="true" aria-label="Statistics" tabindex="-1">
+    <div id="stats-panel" class="slide-panel hide" role="dialog" aria-modal="true" aria-label="Statistics" tabindex="-1">
         <div class="panel-header">
             <span class="panel-title">Statistics</span>
             <button type="button" class="panel-close" aria-label="Close" data-close="stats-panel">×</button>
@@ -289,10 +290,10 @@
                 </div>
             </div>
         </div>
-    </aside>
+    </div>
 
     <!-- Menu Panel (Slide from left - mobile) -->
-    <aside id="menu-panel" class="slide-panel slide-left hide" role="dialog" aria-modal="true" aria-label="Menu" tabindex="-1">
+    <div id="menu-panel" class="slide-panel slide-left hide" role="dialog" aria-modal="true" aria-label="Menu" tabindex="-1">
         <div class="panel-header">
             <span class="panel-title">Menu</span>
             <button type="button" class="panel-close" aria-label="Close" data-close="menu-panel">×</button>
@@ -312,7 +313,7 @@
                 <p>Cube Timer v0.1.0</p>
             </div>
         </div>
-    </aside>
+    </div>
 
     <!-- Panel Overlay -->
     <div id="panel-overlay" class="panel-overlay hide"></div>
