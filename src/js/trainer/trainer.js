@@ -47,9 +47,8 @@ const caseRow = (type, item, stats, precision) => {
     <th scope="row"><label>
       <input type="checkbox" value="${item.id}" ${isOn(type, item.id) ? "checked" : ""}>
       ${casePicture(type, item)}<span>${name}</span>
-    </label></th>
+    </label><div class="case-alg">${item.alg}</div></th>
     <td>${stats?.count ?? 0}</td><td>${time(stats?.average, formatAverage)}</td><td>${time(stats?.best, formatTime)}</td>`;
-  row.title = item.alg;
   return row;
 };
 

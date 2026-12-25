@@ -55,6 +55,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- PLL and OLL training starts without inspection, and the Cases tab shows every algorithm, also on a phone.
 - On a 320 px phone the Import button is no longer cut off and long times fit.
 - The history scrolls as one list, not as a box inside the panel.
 - The page uses no processor time while nothing moves. A glow behind the cube kept it redrawing all the time.

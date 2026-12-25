@@ -114,6 +114,20 @@ test("the PLL trainer saves which case it was", async ({ page }) => {
   expect((await savedSolves(page))[0].caseId).toBeTruthy();
 });
 
+test("training skips inspection and lists the algorithms", async ({ page }) => {
+  await openApp(page, { settings: { inspectionEnabled: true } });
+  await page.selectOption("#cube-select", "PLL");
+  await expect(page.locator("#seq")).toHaveAttribute("data-case-id", /./);
+  await expect(page.locator("#timer-hint")).toHaveText("Hold Space or the timer, let go to start");
+  await page.evaluate(() => document.activeElement.blur());
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  await expectSaved(page, 1);
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="cases"]');
+  await expect(page.locator(".case-alg").first()).toBeVisible();
+});
+
 test("the hint says what the next press does", async ({ page }) => {
   await openApp(page, { settings: { inspectionEnabled: true } });
   await expect(page.locator("#timer-hint")).toHaveText("Press Space or the timer to inspect");

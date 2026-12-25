@@ -1,5 +1,5 @@
 import { getState, updateSettings } from "./storage.js";
-import { cancelInspection, refreshTimer, setInspectionEnabled } from "./timer.js";
+import { cancelInspection, refreshTimer, renderHint, setInspectionEnabled } from "./timer.js";
 import { renderSolves } from "./history.js";
 import { renderStats } from "./stats.js";
 import { renderCharts } from "./charts.js";
@@ -83,6 +83,7 @@ export const initSettings = () => {
       // It was for the other cube
       cancelInspection();
       updateSettings({ cubeType: value });
+      renderHint();
       rebuildThreeCube(); // Rebuild 3D cube for new size
       resetCube();
       generateScramble();

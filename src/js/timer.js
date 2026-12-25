@@ -10,6 +10,7 @@ import {
 import { getCubeConfig } from "./cubes.js";
 import { isScrambleReady, showWholeScramble } from "./scramble.js";
 import { isOverlayOpen } from "./panels.js";
+import { isTraining } from "./trainer/trainer.js";
 import { keepScreenOn, letScreenSleep } from "./wake-lock.js";
 import { playInspectionCall, playStartSound, playStopSound } from "./sound.js";
 
@@ -63,14 +64,16 @@ const timerDisplay = () => document.getElementById("timer");
 const inspectionDisplay = () => document.getElementById("inspection");
 const timerArea = () => document.querySelector(".timer-area");
 
+// Training is about seeing the case at once, so there is nothing to inspect
+const wantsInspection = () => getState().settings.inspectionEnabled && !isTraining();
+
 // What the next press does: with inspection on, the first one only starts that
-const renderHint = () => {
+export const renderHint = () => {
   const hint = document.getElementById("timer-hint");
   if (!hint) {
     return;
   }
-  const inspectionNext = getState().settings.inspectionEnabled && !inspectionActive;
-  if (inspectionNext) {
+  if (wantsInspection() && !inspectionActive) {
     hint.textContent = isTouchDevice() ? "Tap the timer to inspect" : "Press Space or the timer to inspect";
   } else {
     hint.textContent = isTouchDevice()
@@ -328,13 +331,13 @@ export const pressTimer = (at, by) => {
     return;
   }
 
-  const { inspectionEnabled, entryMode } = getState().settings;
+  const { entryMode } = getState().settings;
   // Times are typed in, so nothing should start the clock
   if (entryMode === "typing" || holdTimeout || hasJustStopped(at) || !isScrambleReady()) {
     return;
   }
   showWholeScramble();
-  if (inspectionEnabled && !inspectionActive) {
+  if (wantsInspection() && !inspectionActive) {
     startInspection();
   } else {
     startHold(at, by);

@@ -412,6 +412,14 @@ a {
   cursor: pointer;
 }
 
+.case-alg {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--color-text-tertiary);
+}
+
+.case-table td { vertical-align: top; }
+
 .case-picture {
   width: 44px;
   height: 44px;

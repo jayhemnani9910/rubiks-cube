@@ -31,7 +31,7 @@ Press `g` for a scramble, `Space` to start inspection, then hold `Space` until t
 | `Escape` | Reset the timer, or close an open panel |
 | `?` | Show the shortcuts |
 
-Pick the cube size at the top of the page. Pick **3x3 PLL** or **3x3 OLL** from the cube menu to train last-layer cases. You get scrambles that end in one case, see its name and an algorithm after each try, and slow cases come up more often. The Cases tab in the stats panel shows your times per case and lets you switch cases off. These times stay out of your 3x3 stats.
+Pick the cube size at the top of the page. Pick **3x3 PLL** or **3x3 OLL** from the cube menu to train last-layer cases. You get scrambles that end in one case, see its name and an algorithm after each try, and slow cases come up more often. Training has no inspection. The Cases tab in the stats panel shows your times and an algorithm per case and lets you switch cases off. These times stay out of your 3x3 stats.
 
 Not sure you scrambled it right? Click a move in the scramble and the cube shows how it should look at that point.
 
