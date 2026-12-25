@@ -21,19 +21,22 @@ Open the URL Vite prints. Edits hot-reload. Opening `index.html` directly won't 
 - `src/css/`: theme variables and styles
 - `public/`: files shipped as they are (manifest, service worker, icons, data)
 - `test/`: tests, run with `node --test`
+- `e2e/`: browser tests with Playwright
 - `docs/`: diagrams (D2 sources and SVGs) and the demo GIF
 
 ## Checks
 
-CI runs these three on every pull request. Run them before you open one:
+CI runs these four on every pull request. Run them before you open one:
 
 ```bash
 npm run lint
 npm test
 npm run build
+npx playwright install chromium-headless-shell   # once
+npm run test:e2e
 ```
 
-The tests cover scrambles, the trainer cases, averages, typed times, imports and saving. They do not open a page, so for anything you can see or touch, try it in a browser and say what you checked in the PR.
+The tests cover scrambles, the trainer cases, averages, typed times, imports and saving. `npm run test:e2e` builds the app and uses it in a real browser: timing, typing, touch, imports, two tabs and offline. For how something looks, try it yourself and say what you checked in the PR.
 
 ## Style
 

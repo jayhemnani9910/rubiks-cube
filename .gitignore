@@ -13,6 +13,10 @@ src/wasm/solver.wasm
 .DS_Store
 Thumbs.db
 
+# Playwright
+test-results/
+playwright-report/
+
 # Logs
 *.log
 npm-debug.log*
