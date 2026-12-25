@@ -98,6 +98,7 @@ a {
 .header-btn {
   width: 40px;
   height: 40px;
+  padding: 0;
   display: grid;
   place-items: center;
   background: transparent;
@@ -187,6 +188,7 @@ a {
   flex-shrink: 0;
   width: 38px;
   height: 38px;
+  padding: 0;
   display: grid;
   place-items: center;
   background: var(--glass-bg);
@@ -232,8 +234,8 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: clamp(220px, 40vw, 320px);
-  height: clamp(220px, 40vw, 320px);
+  width: clamp(200px, min(80vw, 40vh), 400px);
+  aspect-ratio: 1;
   position: relative;
   transition: opacity var(--duration-slow) var(--ease-out);
 }
@@ -261,6 +263,13 @@ a {
   background: transparent;
   position: relative;
   z-index: 1;
+  cursor: grab;
+  /* Dragging turns the cube instead of scrolling the page */
+  touch-action: none;
+}
+
+.three-cube-container[data-dragging] {
+  cursor: grabbing;
 }
 
 .three-cube-container canvas {
@@ -276,6 +285,7 @@ a {
   align-items: center;
   gap: var(--space-2);
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
   touch-action: manipulation;
 }
@@ -284,7 +294,7 @@ a {
   font-family: var(--font-display);
   font-size: clamp(4rem, 18vw, 7rem);
   font-weight: 800;
-  letter-spacing: -0.03em;
+  letter-spacing: 0.03em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--color-text);
@@ -503,6 +513,7 @@ body.timing .timer-display {
 .panel-close {
   width: 36px;
   height: 36px;
+  padding: 0;
   display: grid;
   place-items: center;
   background: transparent;

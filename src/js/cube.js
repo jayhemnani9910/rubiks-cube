@@ -1,17 +1,53 @@
 import { EMPTY_SCRAMBLE } from "./utils.js";
 import { syncPreview } from "./preview.js";
 import { getCubeSize, resetCubeState, applyMoveToState } from "./dynamic-cube.js";
-import { initThreeCube, rotateFace as threeRotateFace, resetCube as threeResetCube, rotateCubeView, applyScramble as threeApplyScramble, rebuildCube } from "./three-cube/ThreeCube.js";
+import { initThreeCube, rotateFace as threeRotateFace, resetCube as threeResetCube, rotateCubeView, dragCubeView, applyScramble as threeApplyScramble, rebuildCube } from "./three-cube/ThreeCube.js";
 
 let threeCube = null;
 let pendingRebuildSize = null;
 
 const VIEW_ROTATIONS = [
-  { axis: 'y', angle: Math.PI / 6 },   // left
+  { axis: 'y', angle: -Math.PI / 6 },  // left
   { axis: 'x', angle: -Math.PI / 6 },  // up
-  { axis: 'y', angle: -Math.PI / 6 },  // right
+  { axis: 'y', angle: Math.PI / 6 },   // right
   { axis: 'x', angle: Math.PI / 6 },   // down
 ];
+
+// A full swipe across the cube turns it about half way round
+const DRAG_RADIANS = Math.PI;
+
+const initDrag = (container) => {
+  container.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || container.dataset.dragging) {
+      return;
+    }
+    let { clientX, clientY } = event;
+    const { pointerId } = event;
+    const scale = DRAG_RADIANS / container.clientWidth;
+    container.dataset.dragging = "true";
+    container.setPointerCapture(pointerId);
+
+    const move = (moved) => {
+      if (moved.pointerId !== pointerId) {
+        return;
+      }
+      dragCubeView((moved.clientY - clientY) * scale, (moved.clientX - clientX) * scale);
+      ({ clientX, clientY } = moved);
+    };
+    const end = (ended) => {
+      if (ended.pointerId !== pointerId) {
+        return;
+      }
+      delete container.dataset.dragging;
+      container.removeEventListener("pointermove", move);
+      container.removeEventListener("pointerup", end);
+      container.removeEventListener("pointercancel", end);
+    };
+    container.addEventListener("pointermove", move);
+    container.addEventListener("pointerup", end);
+    container.addEventListener("pointercancel", end);
+  });
+};
 
 export const initCube = async () => {
   const container = document.getElementById("three-cube-container");
@@ -25,6 +61,7 @@ export const initCube = async () => {
     const initSize = pendingRebuildSize ?? size;
     pendingRebuildSize = null;
     threeCube = await initThreeCube(container, initSize);
+    initDrag(container);
   } catch (error) {
     console.error("Failed to initialize Three.js cube:", error);
     container.style.display = "none";

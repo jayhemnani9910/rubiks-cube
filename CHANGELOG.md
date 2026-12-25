@@ -11,6 +11,8 @@ All notable changes to this project are written down here. The format follows [K
 - Type times in instead of using the timer.
 - Keyboard shortcuts window, from the menu, Settings or the `?` key.
 - A CSV export button in Settings.
+- Drag the cube with a finger or the mouse to look at any side.
+- While timing, a touch anywhere or any letter, number, Enter, Tab, Shift or Backspace key stops the clock, and the phone screen stays on.
 - Demo GIF, changelog, and tests for scrambles and time formatting, which now run in CI.
 - Delete a single solve from the history list.
 - A new scramble appears after every solve.
@@ -19,11 +21,16 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Changed
 
+- The cube shows its top, front and right faces, with rounded pieces, brighter colours, and an orange that is easy to tell from red.
+- The left and right arrow keys turn the cube the way they point.
 - Each cube and session keeps up to 10000 solves, up from 1000.
 - The Pages deploy runs lint and tests first, on Node 24.
 
 ### Fixed
 
+- A second hand or a bouncing key right after a stop no longer starts the next solve.
+- Icons sit in the middle of their buttons, and the digits of the timer no longer overlap.
+- Screen readers no longer read out the running timer.
 - The service worker removed every cache on the origin, including other GitHub Pages projects'. It now removes only its own.
 - A solve is saved with the scramble, cube and session it started with, and its PB is judged there.
 - Solves in one tab no longer overwrite solves from another tab.

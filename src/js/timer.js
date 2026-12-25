@@ -7,6 +7,7 @@ import {
   EMPTY_SCRAMBLE,
 } from "./utils.js";
 import { getCubeConfig } from "./cubes.js";
+import { keepScreenOn, letScreenSleep } from "./wake-lock.js";
 import { playStartSound, playStopSound } from "./sound.js";
 
 let timerRunning = false;
@@ -20,6 +21,11 @@ let inspectionActive = false;
 let inspectionStart = 0;
 let inspectionFrame = null;
 let inspectionPenalty = "ok";
+
+// Two hands or a bouncing key right after a stop must not start the next solve
+const RESTART_DELAY = 500;
+let stoppedAt = -Infinity;
+let stoppedByTouch = false;
 
 let onSolveCallback = null;
 
@@ -135,6 +141,7 @@ export const startTimer = () => {
   lastDisplayUpdate = 0;
   timerFrame = requestAnimationFrame(animateTimer);
   document.body.classList.add("timing");
+  keepScreenOn();
   playStartSound();
 };
 
@@ -184,8 +191,10 @@ const recordSolve = (timeMs, penalty, context) => {
 };
 
 export const stopTimer = () => {
-  elapsed = performance.now() - timerStart;
+  stoppedAt = performance.now();
+  elapsed = stoppedAt - timerStart;
   timerRunning = false;
+  letScreenSleep();
   document.body.classList.remove("timing");
   if (timerFrame) {
     cancelAnimationFrame(timerFrame);
@@ -211,6 +220,7 @@ export const resetTimer = () => {
   timerRunning = false;
   elapsed = 0;
   inspectionPenalty = "ok";
+  letScreenSleep();
   document.body.classList.remove("timing");
 
   if (timerFrame) {
@@ -240,12 +250,16 @@ export const toggleTimer = () => {
   if (entryMode === "typing") {
     return;
   }
+  if (performance.now() - stoppedAt < RESTART_DELAY) {
+    return;
+  }
   if (inspectionEnabled) {
     if (!inspectionActive) {
       elapsed = 0;
       inspectionActive = true;
       inspectionPenalty = "ok";
       inspectionStart = performance.now();
+      keepScreenOn();
       const display = inspectionDisplay();
       if (display) {
         display.classList.remove("hide");
@@ -284,4 +298,29 @@ export const initTimer = ({ onSolve } = {}) => {
 
   // Touch devices have no Space key, so tapping the timer toggles it
   timerArea()?.addEventListener("pointerdown", toggleTimer);
+
+  // While timing, a touch anywhere stops the clock and does nothing else
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (timerRunning && event.pointerType !== "mouse") {
+        event.stopPropagation();
+        stoppedByTouch = true;
+        stopTimer();
+      } else {
+        stoppedByTouch = false;
+      }
+    },
+    true
+  );
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (stoppedByTouch) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    },
+    true
+  );
 };
