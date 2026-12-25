@@ -118,11 +118,55 @@ const buildTables = () => {
 
 const faceOf = (move) => Math.floor(move / 3);
 
+// The whole cube turned a third around its URF corner
+const TURN = {
+  cp: [0, 4, 5, 1, 3, 7, 6, 2],
+  co: [1, 2, 1, 2, 2, 1, 2, 1],
+  ep: [1, 8, 5, 9, 3, 11, 7, 10, 0, 4, 6, 2],
+  eo: [1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1],
+};
+const TURN_BACK = multiply(TURN, TURN);
+const turned = (cube) => multiply(multiply(TURN, cube), TURN_BACK);
+const isSame = (a, b) =>
+  ["cp", "co", "ep", "eo"].every((part) => a[part].every((value, i) => value === b[part][i]));
+// What each move looks like on the turned cube
+const turnedMove = MOVES.map((move) => MOVES.findIndex((other) => isSame(other, turned(move))));
+
+const inverse = (cube) => {
+  const result = { cp: [], co: [], ep: [], eo: [] };
+  cube.cp.forEach((from, i) => {
+    result.cp[from] = i;
+    result.co[from] = (3 - cube.co[i]) % 3;
+  });
+  cube.ep.forEach((from, i) => {
+    result.ep[from] = i;
+    result.eo[from] = cube.eo[i];
+  });
+  return result;
+};
+
+// The same cube seen in other ways, each with how to turn its solution back. What takes
+// long in one is mostly quick in another.
+const viewsOf = (cube) => {
+  const twice = turned(turned(cube));
+  const back = (moves) => moves.map((move) => turnedMove.indexOf(move));
+  return [
+    [cube, (moves) => moves],
+    [turned(cube), back],
+    [twice, (moves) => back(back(moves))],
+  ].flatMap(([view, original]) => [
+    [view, original],
+    [inverse(view), (moves) => original(invertMoves(moves))],
+  ]);
+};
+
 // Moves that solve the cube, at most `maxLength` of them
-export const solve3x3 = (cube, maxLength = MAX_LENGTH) => {
+export const solve3x3 = (original, maxLength = MAX_LENGTH) => {
   tables ??= buildTables();
   const t = tables;
   const path = [];
+  // The view being searched
+  let cube;
 
   const phase2 = (corners, edges, slice, left, lastFace) => {
     if (left === 0) {
@@ -196,16 +240,22 @@ export const solve3x3 = (cube, maxLength = MAX_LENGTH) => {
     return false;
   };
 
-  const twist = orientationIndex(cube.co, 3);
-  const flip = orientationIndex(cube.eo, 2);
-  const slice = sliceIndex(cube.ep);
-  const start = Math.max(
-    t.twistPrune[twist * SLICES + slice],
-    t.flipPrune[flip * SLICES + slice]
-  );
-  for (let length = start; length <= maxLength; length += 1) {
-    if (phase1(twist, flip, slice, length, -1)) {
-      return path;
+  const views = viewsOf(original).map(([view, toOriginal]) => {
+    const twist = orientationIndex(view.co, 3);
+    const flip = orientationIndex(view.eo, 2);
+    const slice = sliceIndex(view.ep);
+    const start = Math.max(
+      t.twistPrune[twist * SLICES + slice],
+      t.flipPrune[flip * SLICES + slice]
+    );
+    return { view, toOriginal, twist, flip, slice, start };
+  });
+  for (let length = 0; length <= maxLength; length += 1) {
+    for (const { view, toOriginal, twist, flip, slice, start } of views) {
+      cube = view;
+      if (length >= start && phase1(twist, flip, slice, length, -1)) {
+        return toOriginal(path);
+      }
     }
   }
   return null;
