@@ -158,6 +158,22 @@ const editNote = (item) => {
   });
 };
 
+// Where the keyboard is in the list, to put it back in a new one; null after a click, as
+// Space would then press the button of another solve
+const rememberFocus = (list) => {
+  const { activeElement } = document;
+  const item = activeElement?.closest(".solve-item");
+  if (!item || !activeElement.matches(":focus-visible")) {
+    return () => {};
+  }
+  const index = [...list.children].indexOf(item);
+  const control = activeElement.closest(".solve-move") ? "solve-move-button" : activeElement.classList[0];
+  return () => {
+    const next = list.children[Math.min(index, list.children.length - 1)];
+    next?.querySelector(`.${control}`)?.focus();
+  };
+};
+
 export const renderSolves = () => {
   const { settings } = getState();
   const list = solveList();
@@ -181,6 +197,7 @@ export const renderSolves = () => {
     more.textContent = `Show ${Math.min(left, PAGE_SIZE)} more of ${left.toLocaleString()}`;
   }
 
+  const restoreFocus = rememberFocus(list);
   list.innerHTML = "";
 
   if (!filteredSolves.length) {
@@ -275,6 +292,7 @@ export const renderSolves = () => {
     item.append(header, meta, about);
     list.append(item);
   });
+  restoreFocus();
 };
 
 export const bindHistory = () => {

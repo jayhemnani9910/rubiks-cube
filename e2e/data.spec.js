@@ -183,3 +183,23 @@ test("deleting a session takes the undo of its solves away", async ({ page }) =>
   await page.click("#session-delete");
   await expect(page.locator("#toast")).toBeHidden();
 });
+
+test("the keyboard keeps its place in the history after a change", async ({ page }) => {
+  await openApp(page, { solves: [solve("c"), solve("b"), solve("a")] });
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="history"]');
+  const at = () =>
+    page.evaluate(() => {
+      const { activeElement } = document;
+      return `${activeElement.closest(".solve-item")?.dataset.solveId} ${activeElement.className}`;
+    });
+  await page.keyboard.press("Tab");
+  await page.locator(".solve-penalty").nth(1).focus();
+  await page.keyboard.press("d");
+  await expect.poll(async () => (await savedSolves(page))[1].penalty).toBe("dnf");
+  expect(await at()).toBe("b solve-penalty");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expectSaved(page, 2);
+  expect(await at()).toBe("a solve-delete");
+});

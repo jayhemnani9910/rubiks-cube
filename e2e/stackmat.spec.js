@@ -23,10 +23,16 @@ const fakeMicrophone = () => {
   };
 };
 
+// Each packet three times, as a real timer never stops sending
 const play = (page, packets) =>
   page.evaluate(
     (samples) => window.playSignal(samples),
-    [...makeSignal(packets.map(([status, digits]) => packetBytes(status, digits)), { sampleRate: RATE, pauseBits: 60 })]
+    [
+      ...makeSignal(
+        packets.flatMap(([status, digits]) => Array(3).fill(packetBytes(status, digits))),
+        { sampleRate: RATE, pauseBits: 40 }
+      ),
+    ]
   );
 
 test("a solve on a Stackmat is saved with its scramble, once", async ({ page }) => {

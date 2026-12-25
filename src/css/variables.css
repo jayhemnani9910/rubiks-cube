@@ -113,6 +113,7 @@
   /* The accent is too light for text here */
   --color-accent-text: #a34a06;
   --color-danger-text: #b91c1c;
+  --color-success: #15803d;
   --color-accent-dim: rgba(217, 119, 6, 0.12);
   --color-accent-glow: rgba(217, 119, 6, 0.18);
   --color-accent-subtle: rgba(217, 119, 6, 0.06);
