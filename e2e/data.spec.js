@@ -318,4 +318,16 @@ test.describe("on an iPhone", () => {
     await oneSolve();
     await expect(banner).toBeHidden();
   });
+
+  test("the advice can be dismissed in a browser without service workers", async ({ page }) => {
+    await page.addInitScript(() => {
+      delete Navigator.prototype.serviceWorker;
+    });
+    await openApp(page, { solves: Array.from({ length: 9 }, (_, i) => solve(`s${i}`)) });
+    await startTimer(page);
+    await page.keyboard.press("Space");
+    await expect(page.locator("#install-banner")).toBeVisible();
+    await page.click("#install-dismiss");
+    await expect(page.locator("#install-banner")).toBeHidden();
+  });
 });

@@ -1,10 +1,15 @@
-import { showToast } from "./toast.js";
+import { isToastOpen, showToast } from "./toast.js";
 
 const HOUR = 60 * 60 * 1000;
 
 // An open app keeps running the version it started with, and the server no longer has the
 // files of that one
 const offerNewVersion = async () => {
+  if (isToastOpen()) {
+    // Not over an undo
+    setTimeout(offerNewVersion, 10_000);
+    return;
+  }
   const running = document.querySelector("script[type=module][src]")?.getAttribute("src");
   try {
     const response = await fetch("./index.html", {
@@ -63,14 +68,6 @@ export const suggestHomeScreen = (solveCount) => {
 };
 
 export const initPwa = () => {
-  if (!("serviceWorker" in navigator)) {
-    return;
-  }
-
-  if (window.location.protocol === "file:") {
-    return;
-  }
-
   const banner = document.getElementById("install-banner");
   const installButton = document.getElementById("install-button");
   const dismissButton = document.getElementById("install-dismiss");
@@ -120,6 +117,10 @@ export const initPwa = () => {
 
   if (installNote) {
     installNote.classList.toggle("hide", !(isIos() && !isStandalone()));
+  }
+
+  if (!("serviceWorker" in navigator) || window.location.protocol === "file:") {
+    return;
   }
 
   // On the first visit the page loads before the worker is there to cache it, and a new

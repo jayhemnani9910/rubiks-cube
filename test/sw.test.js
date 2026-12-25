@@ -20,7 +20,7 @@ const makePhone = () => {
     if (phone.network === "off") {
       throw new TypeError("offline");
     }
-    const body = phone.files.get(full(request).slice(BASE.length) || "index.html");
+    const body = phone.files.get(full(request).slice(BASE.length).split("?")[0] || "index.html");
     return new Response(body ?? "", { status: body === undefined ? 404 : 200 });
   };
   const open = async (name) => {
@@ -141,6 +141,20 @@ test("a new service worker under an open app brings all files of its version", a
   await phone.install("v2");
   phone.network = "off";
   assert.equal(await phone.start(), "BBBBBBBB");
+});
+
+test("a release without a new service worker works offline once it was opened", async () => {
+  const phone = await installed();
+  phone.release("BBBBBBBB");
+  assert.match(await phone.ask("?source=pwa", "navigate"), /BBBBBBBB/);
+  phone.network = "off";
+  assert.equal(await phone.start(), "BBBBBBBB");
+});
+
+test("offline there is no answer to whether there is a new version", async () => {
+  const phone = await installed();
+  phone.network = "off";
+  assert.equal(await phone.ask("index.html", "cors"), null);
 });
 
 test("a release that is only half there leaves the version that works", async () => {

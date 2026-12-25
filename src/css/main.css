@@ -208,6 +208,7 @@ a {
   .hero {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
+    /* Safari before 17.6 starts at the top instead; plain `center` would cut the top off */
     align-content: safe center;
     justify-items: center;
     column-gap: var(--space-6);
@@ -654,6 +655,7 @@ body.timing .timer-display {
   font-size: 0.75rem;
   color: var(--color-text-secondary);
   white-space: pre-wrap;
+  text-wrap: balance;
 }
 
 .stat-pill {

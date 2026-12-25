@@ -28,12 +28,17 @@ const isHashedAsset = (url) => {
 
 // The scripts and styles a page or script of this app names
 const namedFiles = (text) =>
-  [...new Set(text.match(/[\w-]+-[\w-]{8}\.(js|css)\b/g))].map((name) => `./assets/${name}`);
+  [...new Set([...text.matchAll(/["'`](?:\.\/)?(?:assets\/)?([\w-]+-[\w-]{8}\.(?:js|css))["'`]/g)].map(([, name]) => `./assets/${name}`))];
 
 // Saves the page once all files of that version are saved. A page without its files is a
 // dead app offline; until then the saved page of the version before still works.
 const savePage = async (response) => {
   const cache = await caches.open(CACHE_NAME);
+  const page = await response.clone().text();
+  const saved = await cache.match("./index.html");
+  if (saved && (await saved.text()) === page) {
+    return;
+  }
   const readFile = async (name) => {
     const saved = await cache.match(name, { ignoreVary: true });
     if (saved) {
@@ -46,7 +51,7 @@ const savePage = async (response) => {
     await cache.put(name, file.clone());
     return file.text();
   };
-  const files = namedFiles(await response.clone().text());
+  const files = namedFiles(page);
   const texts = await Promise.all(files.map(readFile));
   // What the scripts load later: the cube, the charts, the solver
   const later = texts.flatMap(namedFiles).filter((name) => !files.includes(name));
@@ -103,8 +108,12 @@ self.addEventListener("fetch", (event) => {
   // Network-first for HTML (ensures fresh content), but bad wifi can keep you waiting forever
   if (isHtml) {
     const fromNetwork = fetch(event.request);
-    // Only for a page that opens: the app also asks for it, to see if it is still the newest
-    if (event.request.mode === "navigate" && APP_SHELL.includes(url.pathname)) {
+    // The app also asks for the page, to see if it is still the newest: no saved one then
+    if (event.request.mode !== "navigate") {
+      event.respondWith(fromNetwork);
+      return;
+    }
+    if (APP_SHELL.includes(url.pathname)) {
       event.waitUntil(
         fromNetwork
           .then((response) => (response.ok ? savePage(response.clone()) : undefined))
@@ -115,6 +124,8 @@ self.addEventListener("fetch", (event) => {
       caches
         .open(CACHE_NAME)
         .then((cache) => cache.match("./index.html"))
+        // Cache storage can fail; the network still works
+        .catch(() => undefined)
         .then((saved) =>
           saved
             ? Promise.race([

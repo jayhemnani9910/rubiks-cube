@@ -4,6 +4,8 @@ let hideTimer = null;
 
 const toast = () => document.getElementById("toast");
 
+export const isToastOpen = () => !toast()?.classList.contains("hide");
+
 export const hideToast = () => {
   clearTimeout(hideTimer);
   toast()?.classList.add("hide");
