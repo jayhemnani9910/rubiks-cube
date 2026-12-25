@@ -1,9 +1,9 @@
 const CACHE_PREFIX = "rubiks-cube-";
 const CACHE_NAME = `${CACHE_PREFIX}v24`;
+// How long to wait for the network when there is a saved page
+const NETWORK_WAIT = 3000;
 // Static assets that don't change (images, icons)
 const STATIC_ASSETS = [
-  "./",
-  "./index.html",
   "./manifest.json",
   "./favicon.ico",
   "./assets/main.png",
@@ -26,9 +26,47 @@ const isHashedAsset = (url) => {
   return pathname.includes("/assets/") && /-[A-Za-z0-9_-]{8}\.(js|css|woff2)$/.test(pathname);
 };
 
+// The scripts and styles a page or script of this app names
+const namedFiles = (text) =>
+  [...new Set(text.match(/[\w-]+-[\w-]{8}\.(js|css)\b/g))].map((name) => `./assets/${name}`);
+
+// Saves the page once all files of that version are saved. A page without its files is a
+// dead app offline; until then the saved page of the version before still works.
+const savePage = async (response) => {
+  const cache = await caches.open(CACHE_NAME);
+  const readFile = async (name) => {
+    const saved = await cache.match(name, { ignoreVary: true });
+    if (saved) {
+      return saved.text();
+    }
+    const file = await fetch(name);
+    if (!file.ok) {
+      throw new Error(`${name} is not there`);
+    }
+    await cache.put(name, file.clone());
+    return file.text();
+  };
+  const files = namedFiles(await response.clone().text());
+  const texts = await Promise.all(files.map(readFile));
+  // What the scripts load later: the cube, the charts, the solver
+  const later = texts.flatMap(namedFiles).filter((name) => !files.includes(name));
+  await Promise.all([...new Set(later)].map(readFile));
+  await cache.put("./index.html", response);
+};
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).then(() => self.skipWaiting())
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(STATIC_ASSETS))
+      .then(() => fetch("./index.html", { cache: "no-cache" }))
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error("No page to save");
+        }
+        return savePage(response);
+      })
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -62,18 +100,29 @@ self.addEventListener("fetch", (event) => {
   const accepts = event.request.headers.get("accept") || "";
   const isHtml = event.request.mode === "navigate" || accepts.includes("text/html");
 
-  // Network-first for HTML (ensures fresh content)
+  // Network-first for HTML (ensures fresh content), but bad wifi can keep you waiting forever
   if (isHtml) {
+    const fromNetwork = fetch(event.request);
+    // Only for a page that opens: the app also asks for it, to see if it is still the newest
+    if (event.request.mode === "navigate" && APP_SHELL.includes(url.pathname)) {
+      event.waitUntil(
+        fromNetwork
+          .then((response) => (response.ok ? savePage(response.clone()) : undefined))
+          .catch(() => {})
+      );
+    }
     event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          if (response.ok && APP_SHELL.includes(url.pathname)) {
-            const responseClone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", responseClone));
-          }
-          return response;
-        })
-        .catch(() => caches.match("./index.html"))
+      caches
+        .open(CACHE_NAME)
+        .then((cache) => cache.match("./index.html"))
+        .then((saved) =>
+          saved
+            ? Promise.race([
+                fromNetwork.catch(() => saved),
+                new Promise((resolve) => setTimeout(resolve, NETWORK_WAIT, saved)),
+              ])
+            : fromNetwork
+        )
     );
     return;
   }
