@@ -108,6 +108,8 @@ self.addEventListener("fetch", (event) => {
   // Network-first for HTML (ensures fresh content), but bad wifi can keep you waiting forever
   if (isHtml) {
     const fromNetwork = fetch(event.request);
+    // A failure is dealt with below, but maybe only after a look in the cache
+    fromNetwork.catch(() => {});
     // The app also asks for the page, to see if it is still the newest: no saved one then
     if (event.request.mode !== "navigate") {
       event.respondWith(fromNetwork);

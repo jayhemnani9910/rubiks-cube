@@ -208,6 +208,10 @@ test("the keyboard keeps its place in the history after a change", async ({ page
 test("an app left open offers the new version, and only when there is one", async ({ page, context }) => {
   await page.clock.install();
   await openApp(page);
+  // The service worker saves the page last
+  await expect
+    .poll(() => page.evaluate(async () => Boolean(await caches.match("./index.html"))))
+    .toBe(true);
   const comeBack = () =>
     page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   const looked = () => page.waitForResponse(/index\.html/);

@@ -39,12 +39,14 @@ const isStandalone = () =>
 
 const DISMISSED_KEY = "rubiksCubeInstallDismissed";
 
+let dismissed = false;
+
 // Storage can be blocked; then the banner just shows each visit
 const wasDismissed = () => {
   try {
-    return Boolean(localStorage.getItem(DISMISSED_KEY));
+    return dismissed || Boolean(localStorage.getItem(DISMISSED_KEY));
   } catch {
-    return false;
+    return dismissed;
   }
 };
 
@@ -106,6 +108,7 @@ export const initPwa = () => {
 
   if (dismissButton) {
     dismissButton.addEventListener("click", () => {
+      dismissed = true;
       try {
         localStorage.setItem(DISMISSED_KEY, "true");
       } catch {
