@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { devices, expect, test } from "@playwright/test";
 import {
   expectSaved,
   expectScramble,
@@ -228,6 +229,10 @@ test("an app left open offers the new version, and only when there is one", asyn
   await expect(page.locator("#toast")).toBeVisible();
   await page.getByRole("button", { name: "Later" }).click();
   await expect(page.locator("#toast")).toBeHidden();
+  // The answer names a file that is not there, so it must not be what opens offline
+  await context.setOffline(true);
+  await page.reload();
+  await expectScramble(page);
 });
 
 test("a case name on a cube without cases does not empty the history", async ({ page }) => {
@@ -255,4 +260,62 @@ test("a held Enter deletes one solve, and focus stays in the panel after the las
     await expect(page.locator(".solve-item")).toHaveCount(left);
   }
   await expect(page.locator('[data-tab="history"]')).toBeFocused();
+});
+
+test("every export downloads, and the app's own file imports back", async ({ page }) => {
+  await openApp(page, { solves: [solve("b", { comment: "good" }), solve("a", { penalty: "plus2" })] });
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.click("#settings-toggle");
+  const save = async (button) => {
+    const download = page.waitForEvent("download");
+    await page.click(button);
+    const file = await download;
+    return [file.suggestedFilename(), await readFile(await file.path(), "utf8")];
+  };
+  const [csvName, csv] = await save("#export-csv");
+  expect(csvName).toMatch(/\.csv$/);
+  expect(csv).toContain("good");
+  const [, forCsTimer] = await save("#export-cstimer");
+  expect(JSON.parse(forCsTimer).session1).toHaveLength(2);
+  const [name, own] = await save("#export-json");
+  expect(name).toBe("rubiks-cube-data.json");
+  expect(JSON.parse(own).solves).toHaveLength(2);
+
+  await page.keyboard.press("Escape");
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="history"]');
+  await page.locator(".solve-delete").first().click();
+  await expectSaved(page, 1);
+  await page.keyboard.press("Escape");
+  await importFile(page, own);
+  await expectSaved(page, 2);
+});
+
+test.describe("on an iPhone", () => {
+  test.use({ userAgent: devices["iPhone 14"].userAgent });
+
+  test("the tenth solve brings the Home Screen advice, until it is dismissed", async ({ page }) => {
+    await openApp(page, { solves: Array.from({ length: 8 }, (_, i) => solve(`s${i}`)) });
+    const banner = page.locator("#install-banner");
+    const oneSolve = async () => {
+      await startTimer(page);
+      await page.keyboard.press("Space");
+      await page.waitForTimeout(600);
+      await expectScramble(page);
+    };
+    await oneSolve();
+    await expect(banner).toBeHidden();
+    await oneSolve();
+    await expect(banner).toContainText("Home Screen");
+    await expect(page.locator("#install-button")).toBeHidden();
+    await page.locator("#last-solve").getByRole("button", { name: "Delete" }).click();
+    await expect(banner).toBeHidden();
+    await page.click("#toast-action");
+    await expect(banner).toBeVisible();
+    await page.click("#install-dismiss");
+    await page.reload();
+    await expectScramble(page);
+    await oneSolve();
+    await expect(banner).toBeHidden();
+  });
 });

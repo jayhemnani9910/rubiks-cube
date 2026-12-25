@@ -11,7 +11,7 @@ import { renderStats } from "./stats.js";
 import { initCharts, renderCharts } from "./charts.js";
 import { initSessions, refreshSessionOptions } from "./sessions.js";
 import { initIO, renderBackupNote } from "./io.js";
-import { initPwa } from "./pwa.js";
+import { initPwa, suggestHomeScreen } from "./pwa.js";
 import { hideToast } from "./toast.js";
 import { initTutorial } from "./tutorial.js";
 import { initOnboarding } from "./onboarding.js";
@@ -94,6 +94,7 @@ initTimer({
     renderSolves();
     renderStats();
     renderCharts();
+    suggestHomeScreen(getState().solves.length);
     // Every solve gets a fresh scramble, like other timers
     generateScramble();
   },

@@ -6,6 +6,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Added
 
+- On an iPhone or iPad, a reminder after ten solves to add the app to the Home Screen, as Safari can delete the data of sites.
 - An app left open says when a new version is ready.
 - Your last five times and the number of solves on the main screen, with the best and worst in brackets.
 - The scramble before this one: press `P`, or "Same scramble" after you delete a false start.
@@ -75,6 +76,8 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- The app starts without a network right after a new version came out. The saved page could name files that were never saved.
+- On wifi that never answers the saved app opens after 3 seconds, not a blank page.
 - The timer no longer waits for the 3D cube: on a slow phone it is ready after 0.6 instead of 1.9 seconds, and it works without the cube too.
 - Screen readers now name the cube and session menus, the penalty and the delete button of each solve.
 - The app also runs on iPhones with iOS 15.4 to 16.3.

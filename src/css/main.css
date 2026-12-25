@@ -1373,16 +1373,18 @@ input:focus-visible {
   z-index: 250;
 }
 
-.timing .toast { display: none; }
+.timing .toast,
+.timing .install-banner,
+/* Same place, and an undo cannot wait */
+.toast:not(.hide) ~ .install-banner { display: none; }
 
 /* ===== Install Banner ===== */
 .install-banner {
   position: fixed;
   left: 50%;
-  bottom: 1.5rem;
+  bottom: 1rem;
   transform: translateX(-50%);
-  background: var(--glass-bg-strong);
-  backdrop-filter: var(--glass-blur-strong);
+  background: var(--color-surface-solid);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-xl);
   padding: var(--space-3) var(--space-5);
@@ -1390,7 +1392,8 @@ input:focus-visible {
   align-items: center;
   gap: var(--space-4);
   z-index: 300;
-  max-width: min(90vw, 400px);
+  width: max-content;
+  max-width: min(100vw - 2rem, 400px);
   box-shadow: var(--shadow-lg), var(--glow-amber-sm);
   font-size: 0.8125rem;
   font-weight: 500;

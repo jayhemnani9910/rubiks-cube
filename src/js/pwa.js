@@ -24,6 +24,44 @@ const offerNewVersion = async () => {
   }
 };
 
+// iPads say they are a Mac
+const isIos = () =>
+  /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+  (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+const isStandalone = () =>
+  window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+
+const DISMISSED_KEY = "rubiksCubeInstallDismissed";
+
+// Storage can be blocked; then the banner just shows each visit
+const wasDismissed = () => {
+  try {
+    return Boolean(localStorage.getItem(DISMISSED_KEY));
+  } catch {
+    return false;
+  }
+};
+
+const showBanner = () => {
+  if (!wasDismissed()) {
+    document.getElementById("install-banner")?.classList.remove("hide");
+  }
+};
+
+const ENOUGH_TO_LOSE = 10;
+
+// Safari has no install question of its own, and can delete the solves
+export const suggestHomeScreen = (solveCount) => {
+  if (solveCount < ENOUGH_TO_LOSE || !isIos() || isStandalone()) {
+    return;
+  }
+  document.getElementById("install-text").textContent =
+    "Tap Share, then Add to Home Screen. Safari can delete your times after a week without a visit.";
+  document.getElementById("install-button").classList.add("hide");
+  showBanner();
+};
+
 export const initPwa = () => {
   if (!("serviceWorker" in navigator)) {
     return;
@@ -39,35 +77,12 @@ export const initPwa = () => {
   const installNote = document.getElementById("install-note");
 
   let deferredPrompt = null;
-  const dismissedKey = "rubiksCubeInstallDismissed";
 
   const hideBanner = () => {
     if (banner) {
       banner.classList.add("hide");
     }
   };
-
-  // Storage can be blocked; then the banner just shows each visit
-  const wasDismissed = () => {
-    try {
-      return Boolean(localStorage.getItem(dismissedKey));
-    } catch {
-      return false;
-    }
-  };
-
-  const showBanner = () => {
-    const dismissed = wasDismissed();
-    if (!banner || dismissed) {
-      return;
-    }
-    banner.classList.remove("hide");
-  };
-
-  const isIos = () => /iphone|ipad|ipod/i.test(window.navigator.userAgent);
-  const isStandalone =
-    window.matchMedia("(display-mode: standalone)").matches ||
-    window.navigator.standalone === true;
 
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
@@ -95,7 +110,7 @@ export const initPwa = () => {
   if (dismissButton) {
     dismissButton.addEventListener("click", () => {
       try {
-        localStorage.setItem(dismissedKey, "true");
+        localStorage.setItem(DISMISSED_KEY, "true");
       } catch {
         // Not remembered, but still hidden for this visit
       }
@@ -104,7 +119,7 @@ export const initPwa = () => {
   }
 
   if (installNote) {
-    installNote.classList.toggle("hide", !(isIos() && !isStandalone));
+    installNote.classList.toggle("hide", !(isIos() && !isStandalone()));
   }
 
   // On the first visit the page loads before the worker is there to cache it, and a new

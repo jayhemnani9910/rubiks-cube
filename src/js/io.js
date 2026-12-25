@@ -18,7 +18,8 @@ const downloadFile = (content, filename, type) => {
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(url);
+  // Safari can still be reading it
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 };
 
 // These solves are only in this browser, and browsers do clear old data
