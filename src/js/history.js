@@ -237,7 +237,7 @@ export const renderSolves = () => {
 
     const actions = document.createElement("div");
     actions.className = "solve-actions";
-    if ((solve.cubeType ?? "3x3") === "3x3" && crossScramble(solve.scramble)) {
+    if (["3x3", "CROSS"].includes(solve.cubeType ?? "3x3") && crossScramble(solve.scramble)) {
       const crossButton = document.createElement("button");
       crossButton.type = "button";
       crossButton.className = "solve-cross";

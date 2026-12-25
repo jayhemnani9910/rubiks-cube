@@ -12,6 +12,8 @@ const HOLDS = [
   { color: "Orange", rotation: "z'", faces: "LUFRDB" },
 ];
 
+export const CROSS_COLORS = HOLDS.map(({ color }) => color);
+
 const FACE_ORDER = "URFDLB";
 const PLACES = 12;
 const FIRST_EDGE = 4; // DR DF DL DB are the edges 4 to 7
@@ -66,6 +68,24 @@ const getDistances = () => {
   }
   distances = table;
   return table;
+};
+
+// How many moves the yellow cross of a cube needs
+export const crossLength = ({ ep, eo }) => {
+  let places = 0;
+  let flips = 0;
+  for (let edge = 3; edge >= 0; edge -= 1) {
+    const place = ep.indexOf(FIRST_EDGE + edge);
+    places = places * PLACES + place;
+    flips |= eo[place] << edge;
+  }
+  return getDistances()[places * FLIPS + flips];
+};
+
+// The same scramble with another colour where yellow was
+export const recolorScramble = (sequence, color) => {
+  const { faces } = HOLDS.find((hold) => hold.color === color);
+  return sequence.map((token) => FACE_ORDER[faces.indexOf(token[0])] + token.slice(1));
 };
 
 const toMove = (token, faces) =>

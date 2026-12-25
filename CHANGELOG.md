@@ -6,6 +6,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Added
 
+- Cross training: 3x3 scrambles whose cross takes 2 to 7 moves on your colour, with a shortest solution after each try.
 - Read times from a Stackmat timer through the microphone input (beta: not tried on a real timer yet).
 - Move solves to another session: one, or that one and everything newer.
 - Hide the time while solving (Settings).

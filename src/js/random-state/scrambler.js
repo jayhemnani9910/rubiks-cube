@@ -18,7 +18,7 @@ const giveUp = () => {
   ready.clear();
 };
 
-const ask = (cubeType, caseId) =>
+const ask = (cubeType, caseId, color) =>
   new Promise((resolve, reject) => {
     if (broken) {
       reject(new Error("The scramble worker is not available"));
@@ -32,7 +32,7 @@ const ask = (cubeType, caseId) =>
     };
     queue.push({ resolve: settle(resolve), reject: settle(reject) });
     waiting.set(cubeType, queue);
-    worker.postMessage({ cubeType, caseId });
+    worker.postMessage({ cubeType, caseId, color });
   });
 
 const startWorker = () => {
@@ -117,14 +117,14 @@ export const nextRandomState = async (cubeType) => {
   return sequence;
 };
 
-// A scramble that ends in one last-layer case
-export const nextCaseScramble = async (type, caseId) => {
+// A scramble that ends in one training case
+export const nextCaseScramble = async (type, caseId, color) => {
   ensureWorker();
   try {
-    return await ask(type, caseId);
+    return await ask(type, caseId, color);
   } catch {
     // No worker: a short freeze is better than a scramble for another case
     const { caseScramble } = await import("../trainer/case-scramble.js");
-    return caseScramble(type, caseId);
+    return caseScramble(type, caseId, color);
   }
 };

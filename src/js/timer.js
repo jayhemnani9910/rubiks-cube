@@ -10,7 +10,7 @@ import {
 import { getCubeConfig } from "./cubes.js";
 import { isScrambleReady, showWholeScramble } from "./scramble.js";
 import { isOverlayOpen } from "./panels.js";
-import { isTraining } from "./trainer/trainer.js";
+import { isTrainingLastLayer } from "./trainer/trainer.js";
 import { keepScreenOn, letScreenSleep } from "./wake-lock.js";
 import { playInspectionCall, playStartSound, playStopSound } from "./sound.js";
 
@@ -69,8 +69,8 @@ const timerDisplay = () => document.getElementById("timer");
 const inspectionDisplay = () => document.getElementById("inspection");
 const timerArea = () => document.querySelector(".timer-area");
 
-// Training is about seeing the case at once, so there is nothing to inspect
-const wantsInspection = () => getState().settings.inspectionEnabled && !isTraining();
+// The last layer is seen at once, so there is nothing to inspect
+const wantsInspection = () => getState().settings.inspectionEnabled && !isTrainingLastLayer();
 
 // What the next press does: with inspection on, the first one only starts that
 export const renderHint = () => {

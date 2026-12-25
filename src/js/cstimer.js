@@ -105,6 +105,7 @@ const SCRAMBLE_TYPES = {
   "7x7": "777wca",
   PLL: "pll",
   OLL: "oll",
+  CROSS: "easyc",
 };
 
 const PENALTIES = { ok: 0, plus2: 2000, dnf: -1 };

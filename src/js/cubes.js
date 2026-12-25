@@ -49,7 +49,7 @@ export const CUBE_CONFIG = {
     inspectionSeconds: 15,
     moves: [...BASE_MOVES, ...WIDE_MOVES, ...TRIPLE_WIDE_MOVES],
   },
-  // Last-layer training on a 3x3; kept apart so its times never mix with full solves
+  // Training on a 3x3; kept apart so its times never mix with full solves
   PLL: {
     label: "3x3 PLL",
     scrambleLength: 20,
@@ -58,6 +58,12 @@ export const CUBE_CONFIG = {
   },
   OLL: {
     label: "3x3 OLL",
+    scrambleLength: 20,
+    inspectionSeconds: 15,
+    moves: BASE_MOVES,
+  },
+  CROSS: {
+    label: "3x3 Cross",
     scrambleLength: 20,
     inspectionSeconds: 15,
     moves: BASE_MOVES,

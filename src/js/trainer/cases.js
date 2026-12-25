@@ -88,4 +88,7 @@ const OLL = [
   { id: "57", corners: "0000", edges: "0101", alg: "R U R' U' M' U R U' r'" },
 ];
 
-export const CASES = { PLL, OLL };
+// How many moves the cross needs. One move is no exercise, and eight almost never happens.
+const CROSS = ["2", "3", "4", "5", "6", "7"].map((id) => ({ id }));
+
+export const CASES = { PLL, OLL, CROSS };

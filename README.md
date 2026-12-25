@@ -33,7 +33,7 @@ Press `g` for a scramble, `Space` to start inspection, then hold `Space` until t
 | `Delete` or `Backspace` | Delete the last solve |
 | `?` | Show the shortcuts |
 
-Pick the cube size at the top of the page. Pick **3x3 PLL** or **3x3 OLL** from the cube menu to train last-layer cases. You get scrambles that end in one case, see its name and an algorithm after each try, and slow cases come up more often. Training has no inspection. The Cases tab in the stats panel shows your times and an algorithm per case and lets you switch cases off. These times stay out of your 3x3 stats.
+Pick the cube size at the top of the page. Pick **3x3 PLL** or **3x3 OLL** from the cube menu to train last-layer cases. You get scrambles that end in one case, see its name and an algorithm after each try, and slow cases come up more often. Training has no inspection. The Cases tab in the stats panel shows your times and an algorithm per case and lets you switch cases off. **3x3 Cross** does the same for the cross: pick your colour and how many moves it takes, plan it in the inspection, stop when the cross is done and see a shortest way. These times stay out of your 3x3 stats.
 
 Not sure you scrambled it right? Click a move in the scramble and the cube shows how it should look at that point.
 

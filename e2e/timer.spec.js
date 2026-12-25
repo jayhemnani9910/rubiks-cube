@@ -343,3 +343,22 @@ test("the timer is on the screen for every cube, also with 100 moves on a phone"
     }
   }
 });
+
+test("cross training plans in the inspection and shows a shortest cross", async ({ page }) => {
+  await openApp(page, { settings: { inspectionEnabled: true } });
+  await page.selectOption("#cube-select", "CROSS");
+  await expect(page.locator("#seq")).toHaveAttribute("data-case-id", /[2-7]/);
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="cases"]');
+  await page.selectOption("#cross-color", "Green");
+  await page.click('[data-cases="none"]');
+  await page.locator('#case-rows input[value="4"]').check();
+  await expect(page.locator("#seq")).toHaveAttribute("data-case-id", "4");
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.press("Space");
+  await expect(page.locator("body")).toHaveClass(/inspecting/);
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  await expect(page.locator("#case-note")).toHaveText(/^4-move cross: x'( [URFDLB][2']?){4}$/);
+});

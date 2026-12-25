@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { multiply, solvedCube, MOVES, moveName } from "../src/js/random-state/cubie.js";
+import { CROSS_COLORS, solveCrosses } from "../src/js/cross.js";
 import { CASES } from "../src/js/trainer/cases.js";
 import { caseCube, caseScramble } from "../src/js/trainer/case-scramble.js";
 import { topStickers } from "../src/js/trainer/case-picture.js";
@@ -126,4 +127,13 @@ test("slow and new cases come up more, and never the same one twice in a row", (
   assert.equal(pickCase(["A"], stats, "A", 0.5), "A");
   assert.equal(pickCase(["A", "B"], stats, null, 0), "A");
   assert.equal(pickCase(["A", "B"], stats, null, 0.999), "B");
+});
+
+test("a cross scramble needs just that many moves on that colour", () => {
+  CASES.CROSS.forEach(({ id }) => {
+    CROSS_COLORS.forEach((color) => {
+      const cross = solveCrosses(caseScramble("CROSS", id, color)).find((c) => c.color === color);
+      assert.equal(cross.moves.length, Number(id), `${id} ${color}`);
+    });
+  });
 });

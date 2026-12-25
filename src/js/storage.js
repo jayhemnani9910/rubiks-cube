@@ -1,4 +1,5 @@
 import { addSolveCapped, createId } from "./utils.js";
+import { CROSS_COLORS } from "./cross.js";
 import { CUBE_CONFIG } from "./cubes.js";
 import {
   forgetHead,
@@ -31,6 +32,7 @@ const DEFAULT_STATE = {
     precision: 3,
     entryMode: "timer",
     skippedCases: [],
+    crossColor: "White",
     lastExportAt: null,
   },
   tutorial: {
@@ -84,6 +86,9 @@ export const mergeState = (state) => {
   }
   if (!["timer", "typing", "stackmat"].includes(settings.entryMode)) {
     settings.entryMode = DEFAULT_STATE.settings.entryMode;
+  }
+  if (!CROSS_COLORS.includes(settings.crossColor)) {
+    settings.crossColor = DEFAULT_STATE.settings.crossColor;
   }
   if (!Array.isArray(settings.skippedCases)) {
     settings.skippedCases = [];
