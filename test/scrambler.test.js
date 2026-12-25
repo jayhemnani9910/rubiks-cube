@@ -3,8 +3,14 @@ import { mock, test } from "node:test";
 
 test("a scramble worker that never answers is given up after a while", async () => {
   let stopped = false;
+  const workers = [];
   globalThis.Worker = class {
-    addEventListener() {}
+    constructor() {
+      workers.push(this);
+    }
+    addEventListener(type, listener) {
+      this[type] = listener;
+    }
     postMessage() {}
     terminate() {
       stopped = true;
@@ -19,5 +25,9 @@ test("a scramble worker that never answers is given up after a while", async () 
   await assert.rejects(next, /failed/);
   assert.ok(stopped);
   await assert.rejects(nextRandomState("3x3"));
+  // A phone that slept looks the same, so a new worker started, and once it answers it is used
+  assert.equal(workers.length, 2);
+  workers[1].message({ data: { cubeType: "3x3", sequence: ["R", "U"] } });
+  assert.deepEqual(await nextRandomState("3x3"), ["R", "U"]);
   mock.timers.reset();
 });

@@ -4,6 +4,9 @@ export const RANDOM_STATE_CUBES = new Set(["2x2", "3x3"]);
 
 let worker = null;
 let broken = false;
+// The last one did not answer in time, for example as the phone put the page to sleep.
+// Nobody waits for the new one until it has answered.
+let recovering = false;
 const waiting = new Map(); // cubeType -> callbacks, oldest first
 const ready = new Map(); // cubeType -> the next scramble, as a promise
 
@@ -11,8 +14,8 @@ const ready = new Map(); // cubeType -> the next scramble, as a promise
 const WORKER_TIMEOUT = 20000;
 
 const giveUp = () => {
-  broken = true;
   worker?.terminate();
+  worker = null;
   waiting.forEach((queue) => queue.forEach(({ reject }) => reject(new Error("Scramble worker failed"))));
   waiting.clear();
   ready.clear();
@@ -20,12 +23,16 @@ const giveUp = () => {
 
 const ask = (cubeType, caseId, color) =>
   new Promise((resolve, reject) => {
+    ensureWorker();
     if (broken) {
       reject(new Error("The scramble worker is not available"));
       return;
     }
     const queue = waiting.get(cubeType) ?? [];
-    const timer = setTimeout(giveUp, WORKER_TIMEOUT);
+    const timer = setTimeout(() => {
+      recovering = true;
+      giveUp();
+    }, WORKER_TIMEOUT);
     const settle = (done) => (value) => {
       clearTimeout(timer);
       done(value);
@@ -43,9 +50,19 @@ const startWorker = () => {
     return;
   }
   worker.addEventListener("message", ({ data }) => {
+    recovering = false;
     waiting.get(data.cubeType)?.shift()?.resolve(data.sequence);
   });
-  worker.addEventListener("error", giveUp);
+  worker.addEventListener("error", () => {
+    broken = true;
+    giveUp();
+  });
+};
+
+const ensureWorker = () => {
+  if (!worker && !broken) {
+    startWorker();
+  }
 };
 
 // The prepared scramble is also saved, so the next visit does not wait for the solver
@@ -80,23 +97,16 @@ const prepare = (cubeType) => {
   return next;
 };
 
-const ensureWorker = () => {
-  if (!worker && !broken) {
-    startWorker();
-  }
-};
-
 // Starts on the first scramble before the page needs it
 export const warmUp = (cubeType) => {
   if (!RANDOM_STATE_CUBES.has(cubeType)) {
     return;
   }
-  ensureWorker();
   if (ready.has(cubeType)) {
     return;
   }
   const saved = readSaved()[cubeType];
-  if (isSequence(saved)) {
+  if (isSequence(saved) && !recovering) {
     ready.set(cubeType, Promise.resolve(saved));
   } else {
     prepare(cubeType);
@@ -106,6 +116,9 @@ export const warmUp = (cubeType) => {
 // Rejects when the worker cannot run; the caller then uses random moves
 export const nextRandomState = async (cubeType) => {
   warmUp(cubeType);
+  if (recovering) {
+    throw new Error("The scramble worker is starting again");
+  }
   const next = ready.get(cubeType);
   const sequence = await next;
   // Used up, so make another. Of several requests while it was being made only the last
@@ -119,9 +132,13 @@ export const nextRandomState = async (cubeType) => {
 
 // A scramble that ends in one training case
 export const nextCaseScramble = async (type, caseId, color) => {
-  ensureWorker();
   try {
-    return await ask(type, caseId, color);
+    const answer = ask(type, caseId, color);
+    if (!recovering) {
+      return await answer;
+    }
+    answer.catch(() => {});
+    throw new Error("The scramble worker is starting again");
   } catch {
     // No worker: a short freeze is better than a scramble for another case
     const { caseScramble } = await import("../trainer/case-scramble.js");
