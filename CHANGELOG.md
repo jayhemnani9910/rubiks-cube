@@ -10,6 +10,7 @@ All notable changes to this project are written down here. The format follows [K
 - Import a csTimer export: its sessions are added next to yours.
 - Export a file for csTimer, so you can go back.
 - Mean of 3, the average used for 6x6 and 7x7.
+- The shortest cross on each colour for any 3x3 solve in the history.
 - Type times in instead of using the timer.
 - Keyboard shortcuts window, from the menu, Settings or the `?` key.
 - A CSV export button in Settings.

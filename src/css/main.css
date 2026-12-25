@@ -981,10 +981,12 @@ body.timing .timer-display {
 }
 
 .solve-delete,
+.solve-cross,
 .solve-penalty { min-height: 28px; }
 
 .slide-panel:focus { outline: none; }
 
+.solve-cross,
 .solve-delete {
   background: transparent;
   border: 1px solid var(--glass-border);
@@ -1008,6 +1010,17 @@ body.timing .timer-display {
   font-size: 0.6875rem;
   color: var(--color-text-tertiary);
   word-break: break-word;
+}
+
+.solve-cross { font-size: 0.6875rem; }
+
+.solve-crosses {
+  margin-top: var(--space-2);
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
 }
 
 .btn-danger {

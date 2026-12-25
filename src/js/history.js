@@ -5,6 +5,8 @@ import {
   clearSolvesForSelection,
   deleteSolve,
 } from "./storage.js";
+import { parseScramble } from "./cubes.js";
+import { solveCrosses } from "./cross.js";
 import { formatTime, applyPenalty, isShown } from "./utils.js";
 import { caseName } from "./trainer/trainer.js";
 import { renderStats } from "./stats.js";
@@ -27,6 +29,28 @@ const getDisplayTime = (solve, precision) => {
     return "DNF";
   }
   return formatTime(adjusted, precision);
+};
+
+// Shows or hides the shortest crosses of a solve, to compare with the one you did
+const toggleCrosses = (item, button) => {
+  const shown = item.querySelector(".solve-crosses");
+  button.setAttribute("aria-expanded", String(!shown));
+  if (shown) {
+    shown.remove();
+    return;
+  }
+  const { scramble } = getState().solves.find((solve) => solve.id === item.dataset.solveId);
+  const list = document.createElement("ul");
+  list.className = "solve-crosses";
+  list.append(
+    ...solveCrosses(parseScramble(scramble, "3x3")).map(({ color, rotation, moves }) => {
+      const line = document.createElement("li");
+      const hold = rotation && `(${rotation}) `;
+      line.textContent = `${color}, ${moves.length}: ${hold}${moves.join(" ") || "already done"}`;
+      return line;
+    })
+  );
+  item.append(list);
 };
 
 export const renderSolves = () => {
@@ -108,6 +132,15 @@ export const renderSolves = () => {
 
     const actions = document.createElement("div");
     actions.className = "solve-actions";
+    if (solve.cubeType === "3x3" && solve.scramble && parseScramble(solve.scramble, "3x3")) {
+      const crossButton = document.createElement("button");
+      crossButton.type = "button";
+      crossButton.className = "solve-cross";
+      crossButton.textContent = "Cross";
+      crossButton.title = "Show the shortest cross on each colour";
+      crossButton.setAttribute("aria-expanded", "false");
+      actions.append(crossButton);
+    }
     actions.append(penaltySelect, deleteButton);
 
     header.append(label, time, actions);
@@ -149,6 +182,11 @@ export const bindHistory = () => {
     });
 
     list.addEventListener("click", (event) => {
+      const cross = event.target.closest(".solve-cross");
+      if (cross) {
+        toggleCrosses(cross.closest(".solve-item"), cross);
+        return;
+      }
       const button = event.target.closest(".solve-delete");
       const item = button?.closest(".solve-item");
       if (!item?.dataset.solveId) {

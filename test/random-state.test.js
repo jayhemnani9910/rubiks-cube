@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { solveCrosses } from "../src/js/cross.js";
 import {
   isOddPermutation,
   permutationFromIndex,
@@ -47,8 +48,8 @@ const solvedStickers = () => {
   return stickers;
 };
 const parse = (key) => key.split("|").map((part) => part.split(",").map(Number));
-const applyScramble = (scramble) => {
-  let stickers = solvedStickers();
+const applyScramble = (scramble, start = solvedStickers()) => {
+  let stickers = start;
   for (const token of scramble) {
     const n = FACES[token[0]];
     const quarters = token.endsWith("2") ? 2 : token.endsWith("'") ? 3 : 1;
@@ -144,4 +145,44 @@ test("permutation numbers go both ways", () => {
   for (const index of [0, 1, 719, 20000, 40319]) {
     assert.equal(permutationIndex(permutationFromIndex(index, 8)), index);
   }
+});
+
+// Turning the whole cube: x follows R, z follows F
+const holdCube = (stickers, rotation) => {
+  if (!rotation) return stickers;
+  const n = FACES[rotation[0] === "x" ? "R" : "F"];
+  const quarters = rotation.endsWith("2") ? 2 : rotation.endsWith("'") ? 3 : 1;
+  let held = stickers;
+  for (let q = 0; q < quarters; q += 1) {
+    held = new Map(
+      [...held].map(([key, color]) => [parse(key).map((v) => clean(turnPoint(n, v))).join("|"), color])
+    );
+  }
+  return held;
+};
+const FACE_OF = { White: "U", Yellow: "D", Green: "F", Blue: "B", Red: "R", Orange: "L" };
+
+test("every cross is solved at the bottom, held as it says", () => {
+  for (let i = 0; i < 25; i += 1) {
+    const scramble = scramble3x3();
+    const stickers = applyScramble(scramble);
+    for (const { color, rotation, moves } of solveCrosses(scramble)) {
+      const after = applyScramble(moves, holdCube(stickers, rotation));
+      const at = (position, facing) => after.get(`${clean(position)}|${clean(FACES[facing])}`);
+      for (const side of "RFLB") {
+        const edge = place(`D${side}`);
+        assert.equal(at(edge, "D"), FACE_OF[color]);
+        assert.equal(at(edge, side), at(FACES[side], side));
+      }
+    }
+  }
+});
+
+test("a cross never needs more than 8 moves, and a solved cube none", () => {
+  for (let i = 0; i < 1000; i += 1) {
+    const scramble = Array.from({ length: 20 }, () => "URFDLB"[Math.floor(Math.random() * 6)]);
+    assert.ok(solveCrosses(scramble).every(({ moves }) => moves.length <= 8));
+  }
+  assert.ok(solveCrosses([]).every(({ moves }) => moves.length === 0));
+  assert.deepEqual(solveCrosses(["R"]).map(({ moves }) => moves.length), [0, 1, 1, 1, 1, 1]);
 });
