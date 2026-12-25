@@ -29,7 +29,26 @@ const viewChanged = () => document.dispatchEvent(new Event(VIEW_EVENT));
 
 export const onPanelView = (callback) => document.addEventListener(VIEW_EVENT, callback);
 
+// The page behind an open panel must not take the Tab key or be read out
+const setPageInert = (inert) => {
+  document.querySelectorAll(".header, .hero").forEach((element) => {
+    element.inert = inert;
+  });
+};
+
+// Where the keyboard was before a panel opened; null when it was opened with a pointer
+let focusBeforePanel = null;
+
 const closeAllPanels = () => {
+  if (isAnyPanelOpen()) {
+    setPageInert(false);
+    // After a click, Space belongs to the timer again
+    if (focusBeforePanel) {
+      focusBeforePanel.focus();
+    } else {
+      document.activeElement?.blur();
+    }
+  }
   panels().forEach((panel) => panel.classList.add("hide"));
   const o = overlay();
   if (o) {
@@ -42,7 +61,11 @@ const openPanel = (panel) => {
     return;
   }
   closeAllPanels();
+  const { activeElement } = document;
+  focusBeforePanel = activeElement?.matches(":focus-visible") ? activeElement : null;
   panel.classList.remove("hide");
+  setPageInert(true);
+  panel.focus();
   const o = overlay();
   if (o) {
     o.classList.remove("hide");
@@ -101,6 +124,7 @@ const initTabs = () => {
       // Update tab buttons
       panel.querySelectorAll(".tab-btn").forEach((b) => {
         b.classList.toggle("active", b === btn);
+        b.setAttribute("aria-selected", String(b === btn));
       });
 
       // Update tab content

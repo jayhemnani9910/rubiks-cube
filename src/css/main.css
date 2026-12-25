@@ -975,6 +975,11 @@ body.timing .timer-display {
   color: var(--color-text);
 }
 
+.solve-delete,
+.solve-penalty { min-height: 28px; }
+
+.slide-panel:focus { outline: none; }
+
 .solve-delete {
   background: transparent;
   border: 1px solid var(--glass-border);

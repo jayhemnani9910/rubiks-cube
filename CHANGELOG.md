@@ -38,7 +38,6 @@ All notable changes to this project are written down here. The format follows [K
 - The histogram uses round time steps.
 - The cube shows its top, front and right faces, with rounded pieces, brighter colours, and an orange that is easy to tell from red.
 - The left and right arrow keys turn the cube the way they point.
-- Each cube and session keeps up to 10000 solves, up from 1000.
 - The Pages deploy runs lint and tests first, on Node 24.
 
 ### Fixed
@@ -49,6 +48,7 @@ All notable changes to this project are written down here. The format follows [K
 - CSV export includes comments, and text in it cannot run as a spreadsheet formula.
 - The cube is no longer cut off after turning a phone or resizing the window.
 - The tutorial demo shows the cube turning, then puts your scramble back.
+- With the keyboard or a screen reader, an open panel keeps the focus and says what it is.
 - Chart labels no longer run out of their card.
 - A second hand or a bouncing key right after a stop no longer starts the next solve.
 - Icons sit in the middle of their buttons, and the digits of the timer no longer overlap.

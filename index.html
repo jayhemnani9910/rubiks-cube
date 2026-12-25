@@ -63,7 +63,7 @@
 
         <!-- 3D Cube -->
         <div class="cube-area">
-            <div id="three-cube-container" class="three-cube-container"></div>
+            <div id="three-cube-container" class="three-cube-container" role="img" aria-label="3D cube with the scramble applied"></div>
         </div>
 
         <!-- Timer Display -->
@@ -105,10 +105,10 @@
     </main>
 
     <!-- Settings Panel (Slide from right) -->
-    <aside id="settings-panel" class="slide-panel hide">
+    <aside id="settings-panel" class="slide-panel hide" role="dialog" aria-modal="true" aria-label="Settings" tabindex="-1">
         <div class="panel-header">
             <span class="panel-title">Settings</span>
-            <button type="button" class="panel-close" data-close="settings-panel">×</button>
+            <button type="button" class="panel-close" aria-label="Close" data-close="settings-panel">×</button>
         </div>
         <div class="panel-content">
             <div class="setting-group">
@@ -173,16 +173,16 @@
     </aside>
 
     <!-- Stats Panel (Slide from right) -->
-    <aside id="stats-panel" class="slide-panel hide">
+    <aside id="stats-panel" class="slide-panel hide" role="dialog" aria-modal="true" aria-label="Statistics" tabindex="-1">
         <div class="panel-header">
             <span class="panel-title">Statistics</span>
-            <button type="button" class="panel-close" data-close="stats-panel">×</button>
+            <button type="button" class="panel-close" aria-label="Close" data-close="stats-panel">×</button>
         </div>
-        <div class="panel-tabs">
-            <button type="button" class="tab-btn active" data-tab="stats">Stats</button>
-            <button type="button" class="tab-btn" data-tab="history">History</button>
-            <button type="button" class="tab-btn" data-tab="charts">Charts</button>
-            <button type="button" class="tab-btn hide" data-tab="cases">Cases</button>
+        <div class="panel-tabs" role="tablist">
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="stats">Stats</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="history">History</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="charts">Charts</button>
+            <button type="button" class="tab-btn hide" role="tab" aria-selected="false" data-tab="cases">Cases</button>
         </div>
         <div class="panel-content">
             <!-- Stats Tab -->
@@ -273,10 +273,10 @@
     </aside>
 
     <!-- Menu Panel (Slide from left - mobile) -->
-    <aside id="menu-panel" class="slide-panel slide-left hide">
+    <aside id="menu-panel" class="slide-panel slide-left hide" role="dialog" aria-modal="true" aria-label="Menu" tabindex="-1">
         <div class="panel-header">
             <span class="panel-title">Menu</span>
-            <button type="button" class="panel-close" data-close="menu-panel">×</button>
+            <button type="button" class="panel-close" aria-label="Close" data-close="menu-panel">×</button>
         </div>
         <div class="panel-content">
             <nav class="menu-nav">
@@ -327,7 +327,7 @@
         <span>Install app for offline use</span>
         <div class="install-actions">
             <button type="button" id="install-button">Install</button>
-            <button type="button" id="install-dismiss">×</button>
+            <button type="button" id="install-dismiss" aria-label="Dismiss">×</button>
         </div>
     </div>
 
@@ -382,7 +382,7 @@
                     <div id="tutorial-title" class="tutorial-title">Tutorial</div>
                     <div id="tutorial-step" class="tutorial-step">Step 1</div>
                 </div>
-                <button type="button" id="tutorial-close" class="tutorial-close">×</button>
+                <button type="button" id="tutorial-close" class="tutorial-close" aria-label="Close">×</button>
             </div>
             <div class="tutorial-body">
                 <div class="tutorial-sidebar">
