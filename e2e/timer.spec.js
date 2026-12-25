@@ -124,6 +124,8 @@ test("a record is announced, and gone when the solve becomes a DNF", async ({ pa
   await page.click("#settings-toggle");
   await page.click("#inspection-toggle");
   await page.keyboard.press("Escape");
+  // Keys right after a stop are ignored
+  await page.waitForTimeout(500);
   await page.keyboard.press("Space");
   await expect(note).toBeHidden();
   await expect(page.locator("#timer-hint")).toBeVisible();
