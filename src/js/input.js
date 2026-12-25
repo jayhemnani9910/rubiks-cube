@@ -15,6 +15,22 @@ const CUBE_ROTATION_KEYS = {
   ArrowDown: 3,
 };
 
+// The Latin letter on the key for keyboards that type others, like Russian or Greek ones,
+// and for keys an input method (Chinese, Japanese, Korean) keeps to itself
+export const keyOf = ({ key, code = "", shiftKey }) => {
+  if (code === "Space") {
+    return " ";
+  }
+  if (key !== "Process" && !/^[^\0-\x7f]$/.test(key)) {
+    return key;
+  }
+  const letter = /^Key([A-Z])$/.exec(code)?.[1];
+  if (letter) {
+    return shiftKey ? letter : letter.toLowerCase();
+  }
+  return { Comma: ",", Period: "." }[code] ?? key;
+};
+
 export const handleInput = (eventKey, at) => {
   if (eventKey === " " || eventKey === "Spacebar") {
     pressTimer(at, "key");

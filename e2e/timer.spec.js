@@ -573,3 +573,42 @@ test("the letter keys work with Caps Lock on, and old records show their year", 
   await page.click("#stats-toggle");
   await expect(page.locator("#pb-list")).toContainText("2020");
 });
+
+test("keys work on a keyboard with other letters or an input method", async ({ page }) => {
+  await openApp(page, { settings: { precision: 2 } });
+  const press = (key, code, extra) =>
+    page.evaluate(
+      (init) => {
+        for (const type of ["keydown", "keyup"]) {
+          document.body.dispatchEvent(new KeyboardEvent(type, { ...init, bubbles: true }));
+        }
+      },
+      { key, code, ...extra }
+    );
+  const seq = page.locator("#seq");
+  const before = await seq.textContent();
+  await press("п", "KeyG");
+  await expect(seq).not.toHaveText(before);
+  await expectScramble(page);
+  await startTimer(page);
+  await press("Process", "KeyG");
+  await expectSaved(page, 1);
+  await page.waitForTimeout(500);
+  // The 2 of a French keyboard types this one without Shift
+  await press("é", "Digit2");
+  await press("ч", "KeyX");
+  await expect.poll(async () => (await savedSolves(page))[0].penalty).toBe("dnf");
+});
+
+test("the way to hold the cube is told for the last layer only", async ({ page }) => {
+  await openApp(page);
+  const advice = page.locator("#yellow-top");
+  for (const [cube, shown] of [["OLL", true], ["PLL", true], ["CROSS", false]]) {
+    await page.selectOption("#cube-select", cube);
+    await page.click("#stats-toggle");
+    await page.click('[data-tab="cases"]');
+    await expect(page.locator("#case-rows tr").first()).toBeVisible();
+    await expect(advice).toBeVisible({ visible: shown });
+    await page.keyboard.press("Escape");
+  }
+});

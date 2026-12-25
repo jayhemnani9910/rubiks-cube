@@ -1,4 +1,4 @@
-import { handleInput } from "./input.js";
+import { handleInput, keyOf } from "./input.js";
 import { initCube } from "./cube.js";
 import { editScramble, generateScramble, initScrambleSteps, showScrambleOnCube } from "./scramble.js";
 import { initTimer, hasJustStopped, isTimerActive, isTimerRunning, releaseTimer, stopTimer } from "./timer.js";
@@ -34,6 +34,7 @@ const STOP_KEYS = /^(.|Enter|Shift|Tab|Backspace|Control|Alt|Meta|Arrow.*)$/;
 
 document.addEventListener("keydown", (event) => {
   const tagName = event.target.tagName;
+  const key = keyOf(event);
   if (tagName === "INPUT" || tagName === "SELECT" || tagName === "TEXTAREA") {
     return;
   }
@@ -48,7 +49,7 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   // Any key you would hit stops the clock; Escape throws the solve away
-  if (isTimerRunning() && STOP_KEYS.test(event.key)) {
+  if (isTimerRunning() && STOP_KEYS.test(key)) {
     event.preventDefault();
     if (!event.repeat) {
       stopTimer(event.timeStamp);
@@ -70,7 +71,7 @@ document.addEventListener("keydown", (event) => {
   if (event.repeat && !event.key.startsWith("Arrow")) {
     return;
   }
-  handleInput(event.key, event.timeStamp);
+  handleInput(key, event.timeStamp);
 });
 
 // Firefox presses a focused button when Space comes up, even if the timer took the key
