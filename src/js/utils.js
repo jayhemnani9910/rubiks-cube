@@ -213,9 +213,13 @@ export const newRecords = (solves, counts) => {
   return [
     ...(solves.length && beats(applyPenalty(solves[0]), bestTime) ? ["single"] : []),
     ...counts
-      .filter((count) =>
-        beats(computeAverageOf(solves, count), bestAverageOf(older, count)?.value ?? null)
-      )
+      .filter((count) => {
+        const average = computeAverageOf(solves, count);
+        const beatsBestOf = (list) => beats(average, bestAverageOf(list, count)?.value ?? null);
+        // Mostly one of the last few was better, which saves going through all solves
+        const recent = older.slice(0, count + 50);
+        return (bestAverageOf(recent, count) === null || beatsBestOf(recent)) && beatsBestOf(older);
+      })
       .map(averageName),
   ];
 };
