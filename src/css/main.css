@@ -640,6 +640,12 @@ body.timing .timer-display {
 .io-actions button { flex: 1; }
 .btn-full { width: 100%; }
 
+.setting-note {
+  margin-top: var(--space-2);
+  font-size: 0.75rem;
+  color: var(--color-text-tertiary);
+}
+
 /* ===== Stats Panel — Glass Cards ===== */
 .stats-grid-full {
   display: grid;

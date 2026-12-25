@@ -93,7 +93,7 @@ export const renderSolves = () => {
     const meta = document.createElement("div");
     meta.className = "solve-meta";
     const scrambleText = solve.scramble || "No scramble";
-    meta.textContent = scrambleText;
+    meta.textContent = solve.comment ? `${scrambleText} (${solve.comment})` : scrambleText;
 
     item.append(header, meta);
     list.append(item);

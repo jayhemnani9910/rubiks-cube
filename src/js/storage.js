@@ -271,6 +271,59 @@ export const addSolve = (solve) =>
     solves: addSolveCapped(state.solves, solve, MAX_SOLVES),
   }));
 
+const cubeOf = (solve) => solve.cubeType ?? "3x3";
+const solveKey = (solve) => [solve.createdAt, solve.timeMs, solve.scramble, cubeOf(solve)].join("|");
+
+// Adds sessions read from another timer next to the ones already here. Importing the
+// same file again only adds what is new. Returns null, with nothing changed, when it
+// does not fit in storage.
+export const addImportedSessions = (imported) => {
+  const previous = cachedState;
+  const known = new Set(previous.solves.map(solveKey));
+  const sessions = [...previous.sessions];
+  let solves = previous.solves;
+  let added = 0;
+  let overLimit = 0;
+
+  imported.forEach(({ id, name, solves: incoming }) => {
+    const fresh = incoming
+      .filter((solve) => !known.has(solveKey(solve)))
+      .map((solve) => ({ ...solve, id: createId(), sessionId: id }));
+    if (!fresh.length) {
+      return;
+    }
+    if (!sessions.some((session) => session.id === id)) {
+      sessions.push({ id, name, createdAt: new Date().toISOString() });
+    }
+    // Newest first, like every solve list; solves without a date count as the oldest
+    const own = [...fresh, ...solves.filter((solve) => solve.sessionId === id)].sort((a, b) =>
+      (b.createdAt ?? "").localeCompare(a.createdAt ?? "")
+    );
+    const perCube = {};
+    const kept = own.filter((solve) => {
+      const cube = cubeOf(solve);
+      perCube[cube] = (perCube[cube] ?? 0) + 1;
+      return perCube[cube] <= MAX_SOLVES;
+    });
+    added += fresh.length;
+    overLimit += own.length - kept.length;
+    solves = [...kept, ...solves.filter((solve) => solve.sessionId !== id)];
+  });
+
+  if (added) {
+    const first = imported.find(({ id }) => sessions.some((session) => session.id === id));
+    const settings = {
+      ...previous.settings,
+      sessionId: first.id,
+      cubeType: cubeOf(first.solves[0]),
+    };
+    if (!replaceState({ ...previous, sessions, solves, settings })) {
+      return null;
+    }
+  }
+  return { added: added - overLimit, overLimit };
+};
+
 export const deleteSolve = (id) =>
   updateState((state) => ({
     ...state,

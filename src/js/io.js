@@ -1,4 +1,5 @@
-import { getState, getActiveSolves, replaceState } from "./storage.js";
+import { getState, getActiveSolves, replaceState, addImportedSessions } from "./storage.js";
+import { isCsTimerExport, readCsTimer } from "./cstimer.js";
 import { formatTime, applyPenalty } from "./utils.js";
 
 const exportJsonButton = () => document.getElementById("export-json");
@@ -79,25 +80,76 @@ const exportCsv = () => {
   downloadFile(csv, "rubiks-cube-solves.csv", "text/csv");
 };
 
-const importJson = (file) => {
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const parsed = JSON.parse(reader.result);
-      if (!Array.isArray(parsed?.solves)) {
-        throw new Error("Not a solves export");
-      }
-      if (!replaceState(parsed)) {
-        window.alert("Import failed: there is not enough browser storage for this file.");
-        return;
-      }
-      window.location.reload();
-    } catch (error) {
-      console.error("Import failed.", error);
-      window.alert("Import failed. Please select a valid JSON export.");
+const plural = (count, word) => `${count.toLocaleString()} ${word}${count === 1 ? "" : "s"}`;
+
+const NO_ROOM = "Import failed: there is not enough browser storage for this file.";
+
+// Returns whether anything was imported
+const importCsTimer = (data) => {
+  const { sessions, skipped } = readCsTimer(data);
+  const skippedText = skipped.length
+    ? `\n\nLeft out, because this app only has 2x2 to 7x7 cubes: ${skipped
+        .map(({ name, count }) => `${name} (${plural(count, "solve")})`)
+        .join(", ")}.`
+    : "";
+  if (!sessions.length) {
+    window.alert(`No solves to import from this csTimer file.${skippedText}`);
+    return false;
+  }
+
+  const total = sessions.reduce((sum, session) => sum + session.solves.length, 0);
+  const names = sessions.map(({ name, solves }) => `${name}: ${plural(solves.length, "solve")}`);
+  const confirmed = window.confirm(
+    `Add ${plural(total, "solve")} from csTimer? Your own solves stay.\n\n${names.join("\n")}${skippedText}`
+  );
+  if (!confirmed) {
+    return false;
+  }
+
+  const result = addImportedSessions(sessions);
+  if (!result) {
+    window.alert(NO_ROOM);
+    return false;
+  }
+  if (!result.added) {
+    window.alert("Nothing new: these solves are already here.");
+    return false;
+  }
+  const overLimit = result.overLimit
+    ? ` The oldest ${plural(result.overLimit, "solve")} did not fit the 10,000 per cube and session.`
+    : "";
+  window.alert(`Added ${plural(result.added, "solve")}.${overLimit}`);
+  return true;
+};
+
+const importOwn = (data) => {
+  const confirmed = window.confirm(
+    "Importing will overwrite your current local data. Continue?"
+  );
+  if (!confirmed) {
+    return false;
+  }
+  if (!replaceState(data)) {
+    window.alert(NO_ROOM);
+    return false;
+  }
+  return true;
+};
+
+const importFrom = async (file) => {
+  try {
+    const parsed = JSON.parse(await file.text());
+    const isCsTimer = isCsTimerExport(parsed);
+    if (!isCsTimer && !Array.isArray(parsed?.solves)) {
+      throw new Error("Not a solves export");
     }
-  };
-  reader.readAsText(file);
+    if (isCsTimer ? importCsTimer(parsed) : importOwn(parsed)) {
+      window.location.reload();
+    }
+  } catch (error) {
+    console.error("Import failed.", error);
+    window.alert("Import failed. Please pick an export from this app or from csTimer.");
+  }
 };
 
 export const initIO = () => {
@@ -116,19 +168,14 @@ export const initIO = () => {
 
   if (importTrigger && fileInput) {
     importTrigger.addEventListener("click", () => fileInput.click());
-    fileInput.addEventListener("change", (event) => {
+    fileInput.addEventListener("change", async (event) => {
       const file = event.target.files?.[0];
       if (!file) {
         return;
       }
-      const confirmed = window.confirm(
-        "Importing will overwrite your current local data. Continue?"
-      );
-      if (!confirmed) {
-        fileInput.value = "";
-        return;
-      }
-      importJson(file);
+      await importFrom(file);
+      // So the same file can be picked again
+      fileInput.value = "";
     });
   }
 };
