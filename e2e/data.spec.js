@@ -229,3 +229,10 @@ test("an app left open offers the new version, and only when there is one", asyn
   await page.getByRole("button", { name: "Later" }).click();
   await expect(page.locator("#toast")).toBeHidden();
 });
+
+test("a case name on a cube without cases does not empty the history", async ({ page }) => {
+  await openApp(page, { solves: [solve("b", { caseId: "T" }), solve("a")] });
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="history"]');
+  await expect(page.locator(".solve-item")).toHaveCount(2);
+});

@@ -18,7 +18,8 @@ const NAMES = {
   CROSS: (id) => `${id}-move cross`,
 };
 
-export const caseName = (type, id) => NAMES[type](id);
+// An imported solve can name a case on a cube that has none
+export const caseName = (type, id) => NAMES[type]?.(id) ?? "";
 
 // Skipped cases are saved, so a case is on until it is switched off
 const isOn = (type, id) => !getState().settings.skippedCases.includes(`${type} ${id}`);
@@ -45,10 +46,13 @@ export const nextTraining = async () => {
   return { caseId, sequence };
 };
 
-const shortestCross = (scramble) => {
+// Nothing when the colour was changed since, as it was for a cross of `length` moves
+const shortestCross = (scramble, length) => {
   const moves = crossScramble(scramble);
   const { crossColor } = getState().settings;
-  const cross = moves && solveCrosses(moves).find(({ color }) => color === crossColor);
+  const cross =
+    moves &&
+    solveCrosses(moves).find((one) => one.color === crossColor && one.moves.length === Number(length));
   return cross ? [cross.rotation, ...cross.moves].join(" ").trim() : "";
 };
 
@@ -62,7 +66,9 @@ export const showCaseNote = (solve) => {
   note.classList.toggle("hide", !item);
   note.classList.remove("record-note");
   note.textContent = item
-    ? `${caseName(solve.cubeType, item.id)}: ${item.alg ?? shortestCross(solve.scramble)}`
+    ? [caseName(solve.cubeType, item.id), item.alg ?? shortestCross(solve.scramble, item.id)]
+        .filter(Boolean)
+        .join(": ")
     : "";
 };
 
@@ -97,6 +103,7 @@ export const renderTrainer = () => {
   const { cubeType: type, precision, crossColor } = getState().settings;
   document.getElementById("cross-color-row").classList.toggle("hide", type !== "CROSS");
   document.getElementById("cross-color").value = crossColor;
+  document.getElementById("case-order").classList.toggle("hide", type === "CROSS");
   const stats = caseStats(getActiveSolves());
   const slowness = ({ id }) => stats.get(id)?.average ?? 0;
   const slowestFirst = [...CASES[type]].sort((a, b) => slowness(b) - slowness(a));

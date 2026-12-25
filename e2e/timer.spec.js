@@ -456,3 +456,29 @@ test("the scramble is big enough to read from the table", async ({ page }) => {
   await openApp(page);
   expect(await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById("seq")).fontSize))).toBeGreaterThanOrEqual(18);
 });
+
+test("a cross belongs to its colour, and Z does not lose the scramble", async ({ page }) => {
+  await openApp(page, { settings: { cubeType: "CROSS" } });
+  const seq = page.locator("#seq");
+  const first = await seq.textContent();
+  await page.keyboard.press("z");
+  await expect(seq).not.toHaveText(first);
+  await page.keyboard.press("p");
+  await expect(seq).toHaveText(first);
+
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  await expect(page.locator("#case-note")).toContainText(/^\d-move cross: \S/);
+  await expectScramble(page);
+  const white = await seq.textContent();
+  await page.click("#stats-bar");
+  await page.click('[data-tab="cases"]');
+  await expect(page.locator("#case-order")).toBeHidden();
+  await page.selectOption("#cross-color", "Green");
+  await page.keyboard.press("Escape");
+  await expectScramble(page);
+  await expect(seq).not.toHaveText(white);
+  const green = await seq.textContent();
+  await page.keyboard.press("p");
+  await expect(seq).toHaveText(green);
+});

@@ -138,6 +138,14 @@ test("a record is a value that beats an older one, not the first and not a tie",
   assert.deepEqual(newRecords(list(10, 9, 12, 12, 12), [5]), []);
   assert.deepEqual(newRecords(list(10, 9, 12, 12, 12, 12), [5]), ["Ao5"]);
   assert.deepEqual(newRecords(list(5, 9, 12, 12), [3]), ["single", "Mo3"]);
+  // The record can be far back
+  const slow = list(5, 9, 9, 9, ...Array(80).fill(20));
+  assert.deepEqual(newRecords(slow, [5]), ["single", "Ao5"]);
+  assert.deepEqual(newRecords([...slow, ...list(8, 8, 8, 8, 8)], [5]), ["single"]);
+  // Only DNF averages lately
+  const failed = [...list(5, 9, 9, 9), ...Array(80).fill({ timeMs: 9, penalty: "dnf" })];
+  assert.deepEqual(newRecords([...failed, ...list(12, 12, 12, 12, 12)], [5]), ["single", "Ao5"]);
+  assert.deepEqual(newRecords([...failed, ...list(8, 8, 8, 8, 8)], [5]), ["single"]);
 });
 
 test("the next Ao5 runs from a perfect solve to a DNF", () => {

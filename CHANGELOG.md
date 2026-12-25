@@ -73,6 +73,7 @@ All notable changes to this project are written down here. The format follows [K
 - The app also runs on iPhones with iOS 15.4 to 16.3.
 - Random-state scrambles come back by themselves after a phone put the page to sleep, not only after a reload.
 - Scrambles are bigger and brighter.
+- On a phone held sideways the top of a long scramble was cut off.
 - The keyboard keeps its place in the history after you change, move or delete a solve.
 - Green text is easier to read on the light theme.
 - The timer and the stats stay on the screen on small phones, also with the 100 moves of a 7x7. The cube gets smaller instead.

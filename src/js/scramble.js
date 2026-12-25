@@ -60,7 +60,7 @@ const showScramble = (sequence, cubeType, caseId = "") => {
   if (sequence.join(" ") !== shown?.sequence.join(" ")) {
     previous = shown;
   }
-  shown = { sequence, cubeType, caseId };
+  shown = { sequence, cubeType, caseId, crossColor: getState().settings.crossColor };
 
   resetCube();
 
@@ -107,7 +107,14 @@ export const showAgain = (scramble) => {
   showScramble(scramble.sequence, scramble.cubeType, scramble.caseId);
 };
 
-export const showPreviousScramble = () => showAgain(isScrambleReady() ? previous : shown);
+// Without one on screen, the last one that was
+export const showPreviousScramble = () => {
+  const scramble = moveElements().length ? previous : shown;
+  // Made for a cross of another colour
+  if (!isTraining() || scramble?.crossColor === getState().settings.crossColor) {
+    showAgain(scramble);
+  }
+};
 
 export const generateScramble = async () => {
   const { cubeType } = getState().settings;

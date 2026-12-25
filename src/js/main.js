@@ -2,7 +2,7 @@ import { handleInput } from "./input.js";
 import { initCube } from "./cube.js";
 import { editScramble, generateScramble, initScrambleSteps } from "./scramble.js";
 import { initTimer, hasJustStopped, isTimerActive, isTimerRunning, releaseTimer, stopTimer } from "./timer.js";
-import { initLastSolve, setLastSolve } from "./last-solve.js";
+import { initLastSolve, renderLastSolve, setLastSolve } from "./last-solve.js";
 import { initTrainer } from "./trainer/trainer.js";
 import { initTypedEntry } from "./typed-entry.js";
 import { initSettings } from "./settings.js";
@@ -125,7 +125,14 @@ const renderAll = () => {
   renderCharts();
 };
 
-initTrainer({ onChange: generateScramble });
+initTrainer({
+  onChange: () => {
+    // Its "Same scramble" may be for another colour
+    hideToast();
+    generateScramble();
+    renderLastSolve();
+  },
+});
 initLastSolve({ onChange: renderAll });
 onExternalChange(() => {
   // What it would take back may be gone

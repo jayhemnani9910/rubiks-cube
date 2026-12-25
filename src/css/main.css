@@ -173,9 +173,6 @@ a {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  /* Safari before 17.6 does not know this one */
-  justify-content: safe center;
   padding: var(--space-5);
   gap: var(--space-5);
   position: relative;
@@ -189,6 +186,11 @@ a {
   }
 }
 
+/* In the middle, but from the top when there is too little room. Not `safe center`, which
+   Safari before 17.6 does not know. */
+.scramble-bar { margin-top: auto; }
+.stats-bar { margin-bottom: auto; }
+
 /* Only the cube gives up height */
 .hero > * { flex-shrink: 0; }
 
@@ -197,7 +199,7 @@ a {
   .hero {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    align-content: center;
+    align-content: safe center;
     justify-items: center;
     column-gap: var(--space-6);
   }
@@ -214,6 +216,8 @@ a {
   .inspection-cancel,
   .session-quick,
   .stats-bar { grid-column: 2; }
+  .scramble-bar,
+  .stats-bar { margin-block: 0; }
 }
 
 /* ===== Scramble Bar ===== */
@@ -550,6 +554,21 @@ button:disabled {
   .hero { padding-block: var(--space-1); row-gap: var(--space-1); }
   .timer-display { font-size: 3.25rem; }
   .hero .stats-bar { padding-block: var(--space-1); }
+
+  /* A long scramble goes above both columns */
+  .scramble-bar:has([data-cube="4x4"], [data-cube="5x5"], [data-cube="6x6"], [data-cube="7x7"]) {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+
+  .scramble-bar:has([data-cube="4x4"], [data-cube="5x5"], [data-cube="6x6"], [data-cube="7x7"]) ~ .cube-area {
+    grid-row: 2 / span 5;
+    height: 38vh;
+  }
+}
+
+@media (max-height: 340px) {
+  .last-times { display: none; }
 }
 
 @media (max-width: 340px), (max-height: 380px) {

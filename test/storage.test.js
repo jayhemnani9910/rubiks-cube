@@ -184,3 +184,8 @@ test("one new solve for a full session counts as added, and says one was left ou
   addImportedSessions([{ ...session, solves: session.solves.slice(1) }]);
   assert.deepEqual(addImportedSessions([session]), { added: 1, overLimit: 1 });
 });
+
+test("mergeState keeps a cross colour it knows, and only that", () => {
+  assert.equal(mergeState({ settings: { crossColor: "Green" } }).settings.crossColor, "Green");
+  assert.equal(mergeState({ settings: { crossColor: "Pink" } }).settings.crossColor, "White");
+});

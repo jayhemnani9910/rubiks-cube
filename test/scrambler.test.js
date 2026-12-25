@@ -29,5 +29,22 @@ test("a scramble worker that never answers is given up after a while", async () 
   assert.equal(workers.length, 2);
   workers[1].message({ data: { cubeType: "3x3", sequence: ["R", "U"] } });
   assert.deepEqual(await nextRandomState("3x3"), ["R", "U"]);
+
+  // Training makes its own scramble until the new worker answers
+  const { nextCaseScramble } = await import("../src/js/random-state/scrambler.js");
+  const late = nextCaseScramble("PLL", "T");
+  mock.timers.tick(20000);
+  assert.ok((await late).length > 5);
+  assert.ok((await nextCaseScramble("PLL", "T")).length > 5);
+  assert.equal(workers.length, 3);
+  workers[2].message({ data: { cubeType: "PLL", sequence: ["F"] } });
+  const answered = nextCaseScramble("PLL", "T");
+  workers[2].message({ data: { cubeType: "PLL", sequence: ["R"] } });
+  assert.deepEqual(await answered, ["R"]);
+
+  // One that cannot run at all is not tried again
+  workers[2].error();
+  await assert.rejects(nextRandomState("3x3"));
+  assert.equal(workers.length, 3);
   mock.timers.reset();
 });
