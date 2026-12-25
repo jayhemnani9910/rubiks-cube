@@ -38,7 +38,7 @@ Not sure you scrambled it right? Click a move in the scramble and the cube shows
 The pencil next to the scramble lets you type or paste your own. Everything else is in the two panels on the right:
 
 - **Stats:** best, worst, mean and deviation, current and best Mo3, Ao5, Ao12, Ao50, Ao100 and Ao1000 (click one to see its solves and copy them), your practice per day (solves, mean, best, minutes), your last 10 personal bests, solve history (set +2 or DNF, delete a solve, or see the shortest cross on each colour for a 3x3 scramble), a trend chart with Ao5 and Ao12 lines, and a histogram. Each cube size and session has its own numbers, and Clear Session wipes only the ones you're looking at.
-- **Settings:** timer or typed times, inspection, sounds, dark or light theme, 2 or 3 decimals, sessions (new, rename, delete), the tutorial, export as JSON (everything) CSV (the solves you're looking at) or a file for csTimer, and import.
+- **Settings:** timer or typed times, inspection, sounds, dark or light theme, 2 or 3 decimals, sessions (new, rename, delete), the tutorial, export as JSON (everything), CSV (the solves you're looking at) or a file for csTimer, and import.
 
 **Using a Stackmat or another timer?** Set "Enter times by" to Typing and type each time: `12.34`, `1234` and `1:02.50` all work, `12.34+` is a time with the +2 already in it, and `DNF` is a DNF.
 
