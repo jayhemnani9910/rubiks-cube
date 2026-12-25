@@ -613,3 +613,17 @@ test("the way to hold the cube is told for the last layer only", async ({ page }
     await page.keyboard.press("Escape");
   }
 });
+
+test("a solve is saved with sounds on in a browser that cannot play them", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    delete window.AudioContext;
+    delete window.webkitAudioContext;
+  });
+  await openApp(page, { settings: { soundEnabled: true } });
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  await expectSaved(page, 1);
+  expect(errors).toEqual([]);
+});

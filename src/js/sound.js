@@ -2,9 +2,14 @@ import { getState } from "./storage.js";
 
 let audioContext = null;
 
+// Null in a browser that cannot play sounds, like Tor Browser: a solve must be saved anyway
 const getContext = () => {
   if (!audioContext) {
-    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    try {
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    } catch {
+      return null;
+    }
   }
   if (audioContext.state !== "running") {
     audioContext.resume();
@@ -27,6 +32,9 @@ const playTone = (frequency, duration = 0.12, delay = 0) => {
     return;
   }
   const context = getContext();
+  if (!context) {
+    return;
+  }
   const oscillator = context.createOscillator();
   const gain = context.createGain();
 
