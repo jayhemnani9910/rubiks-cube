@@ -290,3 +290,29 @@ test("Tab stays inside an open dialog, and the page works again after it", async
   await expect(page.locator("#shortcuts-modal")).toBeHidden();
   await startTimer(page);
 });
+
+test("the running time can be hidden", async ({ page }) => {
+  await openApp(page, { settings: { hideTime: true } });
+  await startTimer(page);
+  await expect(page.locator("#timer")).toHaveText("Solving");
+  await page.keyboard.press("Space");
+  await expect(page.locator("#timer")).toHaveText(/^\d+\.\d{3}$/);
+  await expectSaved(page, 1);
+});
+
+test("Back closes what is open and stays in the app", async ({ page }) => {
+  await openApp(page);
+  const settings = page.locator("#settings-panel");
+  await page.click("#settings-toggle");
+  await expect(settings).toBeVisible();
+  await page.goBack();
+  await expect(settings).toBeHidden();
+  // Closed in the usual way, no step is left behind
+  await page.click("#settings-toggle");
+  await page.click("#shortcuts-open");
+  await expect(page.locator("#shortcuts-modal")).toBeVisible();
+  await page.click("#shortcuts-close");
+  await expect.poll(() => page.evaluate(() => history.state)).toBe(null);
+  await page.click("#stats-toggle");
+  await expect(page.locator("#stats-panel")).toBeVisible();
+});

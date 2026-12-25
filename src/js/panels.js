@@ -2,6 +2,7 @@
  * Panel interactions - slide panels, tabs, overlay
  */
 
+import { initBackButton, updateBackButton } from "./back-button.js";
 import { openTutorial } from "./tutorial.js";
 
 const settingsPanel = () => document.getElementById("settings-panel");
@@ -38,6 +39,7 @@ const updateInert = () => {
   panels().forEach((panel) => {
     panel.inert = isDialogOpen();
   });
+  updateBackButton();
 };
 
 export const showDialog = (dialog) => {
@@ -154,6 +156,12 @@ const initTabs = () => {
 };
 
 export const initPanels = () => {
+  initBackButton({
+    // The welcome opens by itself and has its own buttons
+    isOpen: () => isOverlayOpen() && document.getElementById("onboarding").classList.contains("hide"),
+    closeTop: () =>
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+  });
   // Also opened by tutorial.js; the panel must not hide the demo
   document.getElementById("tutorial-open")?.addEventListener("click", closeAllPanels);
   // Settings toggle

@@ -6,6 +6,7 @@ import {
   computeAverageOf,
   describeAverage,
   newRecords,
+  nextAo5,
   rollingAverages,
   standardDeviation,
 } from "../src/js/utils.js";
@@ -136,4 +137,11 @@ test("a record is a value that beats an older one, not the first and not a tie",
   assert.deepEqual(newRecords(list(10, 9, 12, 12, 12), [5]), []);
   assert.deepEqual(newRecords(list(10, 9, 12, 12, 12, 12), [5]), ["Ao5"]);
   assert.deepEqual(newRecords(list(5, 9, 12, 12), [3]), ["single", "Mo3"]);
+});
+
+test("the next Ao5 runs from a perfect solve to a DNF", () => {
+  assert.equal(nextAo5(solves([1, 2, 3])), null);
+  // 9 10 11 12: without the best and worst it is 9 10 11 or 10 11 12
+  assert.deepEqual(nextAo5(solves([12000, 9000, 11000, 10000, 1])), [10000, 11000]);
+  assert.deepEqual(nextAo5(solves(["dnf", 9000, 11000, 10000])), [10000, "DNF"]);
 });

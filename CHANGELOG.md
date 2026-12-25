@@ -6,6 +6,10 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Added
 
+- Move solves to another session: one, or that one and everything newer.
+- Hide the time while solving (Settings).
+- The best and worst your next Ao5 can be, in the Stats tab.
+- Back on a phone closes an open panel or window instead of leaving the app.
 - Import a Twisty Timer backup.
 - Undo after deleting a solve, in place of the question before it.
 - A line under the timer when you beat your best single or average.

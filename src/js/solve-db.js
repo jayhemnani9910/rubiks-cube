@@ -61,15 +61,17 @@ export const insertSolve = (db, solve) => write(db, (store) => store.add(solve))
 // Puts a solve back under the key it had, as the keys are the order
 export const putBackSolve = (db, solve, key) => write(db, (store) => store.put(solve, key));
 
-export const updateSolve = (db, solve) =>
+export const updateSolves = (db, solves) =>
   write(db, (store) => {
-    const request = store.index("id").getKey(solve.id);
-    request.onsuccess = () => {
-      // Gone when another tab deleted it
-      if (request.result !== undefined) {
-        store.put(solve, request.result);
-      }
-    };
+    solves.forEach((solve) => {
+      const request = store.index("id").getKey(solve.id);
+      request.onsuccess = () => {
+        // Gone when another tab deleted it
+        if (request.result !== undefined) {
+          store.put(solve, request.result);
+        }
+      };
+    });
   });
 
 // Answers with the keys the solves had

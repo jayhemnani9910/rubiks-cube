@@ -9,7 +9,7 @@ import {
   putBackSolve,
   readDb,
   removeSolves,
-  updateSolve,
+  updateSolves,
 } from "./solve-db.js";
 
 // Everything in one, where older versions saved. Still used when there is no IndexedDB.
@@ -27,6 +27,7 @@ const DEFAULT_STATE = {
     theme: "dark",
     inspectionEnabled: true,
     soundEnabled: false,
+    hideTime: false,
     precision: 3,
     entryMode: "timer",
     skippedCases: [],
@@ -715,7 +716,24 @@ export const changeSolve = (id, fields) => {
   const changed = { ...old, ...fields };
   updateState(
     (state) => ({ ...state, solves: state.solves.map((solve) => (solve === old ? changed : solve)) }),
-    (solveDb) => updateSolve(solveDb, changed)
+    (solveDb) => updateSolves(solveDb, [changed])
+  );
+};
+
+// Puts solves in another session
+export const moveSolves = (ids, sessionId) => {
+  const wanted = new Set(ids);
+  const moved = [];
+  const solves = cachedState.solves.map((solve) => {
+    if (!wanted.has(solve.id)) {
+      return solve;
+    }
+    moved.push({ ...solve, sessionId });
+    return moved.at(-1);
+  });
+  updateState(
+    (state) => ({ ...state, solves }),
+    (solveDb) => updateSolves(solveDb, moved)
   );
 };
 

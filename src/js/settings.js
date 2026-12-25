@@ -36,6 +36,14 @@ export const initSettings = () => {
     });
   }
 
+  const hideTime = document.getElementById("hide-time-toggle");
+  if (hideTime) {
+    hideTime.checked = settings.hideTime;
+    hideTime.addEventListener("change", (event) => {
+      updateSettings({ hideTime: event.target.checked });
+    });
+  }
+
   const precision = precisionSelect();
   if (precision) {
     precision.value = String(settings.precision);

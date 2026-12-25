@@ -144,6 +144,11 @@ const updateInspectionDisplay = () => {
 };
 
 const animateTimer = () => {
+  // Some solve calmer without seeing it
+  if (getState().settings.hideTime) {
+    timerDisplay().textContent = "Solving";
+    return;
+  }
   elapsed = performance.now() - timerStart;
   const now = performance.now();
   if (now - lastDisplayUpdate >= DISPLAY_INTERVAL) {

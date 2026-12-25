@@ -4,6 +4,8 @@ import {
   updateSolvePenalty,
   changeSolve,
   clearSolvesForSelection,
+  getSessions,
+  moveSolves,
 } from "./storage.js";
 import { crossScramble, solveCrosses } from "./cross.js";
 import { formatTime, applyPenalty, isShown } from "./utils.js";
@@ -11,6 +13,7 @@ import { caseName } from "./trainer/trainer.js";
 import { renderStats } from "./stats.js";
 import { renderCharts } from "./charts.js";
 import { deleteWithUndo, syncClock } from "./last-solve.js";
+import { showToast } from "./toast.js";
 
 const solveList = () => document.getElementById("solve-list");
 const solveEmpty = () => document.getElementById("solve-empty");
@@ -51,6 +54,62 @@ const toggleCrosses = (item, button) => {
     })
   );
   item.append(list);
+};
+
+const renderAll = () => {
+  renderSolves();
+  renderStats();
+  renderCharts();
+};
+
+const moveTo = (ids, sessionId) => {
+  const from = getState().settings.sessionId;
+  const move = (target) => {
+    moveSolves(ids, target);
+    ids.forEach(syncClock);
+    renderAll();
+  };
+  move(sessionId);
+  const name = getSessions().find(({ id }) => id === sessionId)?.name;
+  showToast(`${ids.length === 1 ? "Solve" : `${ids.length.toLocaleString()} solves`} moved to ${name}`, "Undo", () =>
+    move(from)
+  );
+};
+
+// Asks where to, for solves timed in the wrong session
+const toggleMove = (item) => {
+  const open = item.querySelector(".solve-move");
+  if (open) {
+    open.remove();
+    return;
+  }
+  const { solveId } = item.dataset;
+  const ids = getActiveSolves().map(({ id }) => id);
+  const withNewer = ids.slice(0, ids.indexOf(solveId) + 1);
+
+  const target = document.createElement("select");
+  target.className = "session-select";
+  target.setAttribute("aria-label", "Move to session");
+  target.append(
+    ...getSessions()
+      .filter(({ id }) => id !== getState().settings.sessionId)
+      .map(({ id, name }) => new Option(name, id))
+  );
+  const button = (text, moved) => {
+    const element = document.createElement("button");
+    element.type = "button";
+    element.textContent = text;
+    element.addEventListener("click", () => moveTo(moved, target.value));
+    return element;
+  };
+  const row = document.createElement("div");
+  row.className = "solve-move";
+  row.append(target, button("Move this", [solveId]));
+  if (withNewer.length > 1) {
+    row.append(button(`This and ${(withNewer.length - 1).toLocaleString()} newer`, withNewer));
+  }
+  item.append(row);
+  target.focus();
 };
 
 const formatWhen = (createdAt) => {
@@ -192,7 +251,16 @@ export const renderSolves = () => {
     noteButton.className = "solve-note-button";
     noteButton.textContent = "Note";
     noteButton.title = "Write a note on this solve";
-    actions.append(noteButton, penaltySelect, deleteButton);
+    actions.append(noteButton);
+    if (getSessions().length > 1) {
+      const moveButton = document.createElement("button");
+      moveButton.type = "button";
+      moveButton.className = "solve-move-button";
+      moveButton.textContent = "Move";
+      moveButton.title = "Move to another session";
+      actions.append(moveButton);
+    }
+    actions.append(penaltySelect, deleteButton);
 
     header.append(label, time, actions);
 
@@ -230,9 +298,7 @@ export const bindHistory = () => {
 
       updateSolvePenalty(item.dataset.solveId, target.value);
       syncClock(item.dataset.solveId);
-      renderSolves();
-      renderStats();
-      renderCharts();
+      renderAll();
     });
 
     list.addEventListener("click", (event) => {
@@ -244,6 +310,11 @@ export const bindHistory = () => {
       const note = event.target.closest(".solve-note-button");
       if (note) {
         editNote(note.closest(".solve-item"));
+        return;
+      }
+      const move = event.target.closest(".solve-move-button");
+      if (move) {
+        toggleMove(move.closest(".solve-item"));
         return;
       }
       const button = event.target.closest(".solve-delete");
@@ -267,9 +338,7 @@ export const bindHistory = () => {
         return;
       }
       clearSolvesForSelection(cubeType ?? "3x3", sessionId);
-      renderSolves();
-      renderStats();
-      renderCharts();
+      renderAll();
     });
   }
 };

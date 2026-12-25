@@ -142,3 +142,24 @@ test("a Twisty Timer backup is added next to your own solves", async ({ page }) 
   const plus2 = (await savedSolves(page)).find(({ cubeType }) => cubeType === "2x2");
   expect([plus2.timeMs, plus2.penalty]).toEqual([4000, "plus2"]);
 });
+
+test("solves timed in the wrong session move to the right one, and back", async ({ page }) => {
+  await openApp(page, {
+    sessions: [
+      { id: "s", name: "Main" },
+      { id: "oh", name: "One hand" },
+    ],
+    solves: [solve("c"), solve("b"), solve("a")],
+  });
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="history"]');
+  await page.locator(".solve-move-button").nth(1).click();
+  await page.getByRole("button", { name: "This and 1 newer" }).click();
+  await expect(page.locator(".solve-item")).toHaveCount(1);
+  const inHand = async () =>
+    (await savedSolves(page)).filter(({ sessionId }) => sessionId === "oh").map(({ id }) => id).sort();
+  await expect.poll(inHand).toEqual(["b", "c"]);
+  await page.click("#toast-action");
+  await expect(page.locator(".solve-item")).toHaveCount(3);
+  await expect.poll(inHand).toEqual([]);
+});

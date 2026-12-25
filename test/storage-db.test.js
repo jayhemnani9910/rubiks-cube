@@ -443,3 +443,16 @@ test("a file with the wrong kinds of values cannot break the history", async () 
   assert.deepEqual(solves.map(({ id }) => id), ["a"]);
   assert.deepEqual([solves[0].scramble, solves[0].createdAt, solves[0].comment], ["", "", ""]);
 });
+
+test("solves move to another session and keep their order, also after a reload", async () => {
+  oldSave([solve("c"), solve("b"), solve("a")]);
+  const storage = await load();
+  storage.moveSolves(["c", "a"], "other");
+  storage.updateState((state) => ({
+    ...state,
+    sessions: [...state.sessions, { id: "other", name: "Other" }],
+  }));
+  await settled();
+  const { solves } = (await load()).getState();
+  assert.deepEqual(solves.map(({ id, sessionId }) => id + ":" + sessionId), ["c:other", "b:s", "a:other"]);
+});

@@ -13,11 +13,14 @@ export const solve = (id, extra) => ({
 });
 
 // Opens the app with data saved by an older version, which kept everything in one key
-export const openApp = async (page, { settings, solves = [] } = {}) => {
+export const openApp = async (
+  page,
+  { settings, sessions = [{ id: "s", name: "Main" }], solves = [] } = {}
+) => {
   const saved = {
     tutorial: { onboardingSeen: true },
     settings: { inspectionEnabled: false, sessionId: "s", ...settings },
-    sessions: [{ id: "s", name: "Main" }],
+    sessions,
     solves,
   };
   await page.addInitScript((state) => {

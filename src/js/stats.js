@@ -8,6 +8,7 @@ import {
   computeAverage,
   computeAverageOf,
   isShown,
+  nextAo5,
   standardDeviation,
 } from "./utils.js";
 import { renderLastSolve } from "./last-solve.js";
@@ -155,6 +156,16 @@ const renderAverages = (solves, precision) => {
   );
 };
 
+const renderNextAverage = (solves, precision) => {
+  const note = document.getElementById("next-average");
+  const range = nextAo5(solves);
+  note?.classList.toggle("hide", !range);
+  if (note && range) {
+    const [best, worst] = range.map((value) => formatStat(value, precision, formatAverage));
+    note.textContent = `After your next solve the Ao5 is ${best} at best and ${worst} at worst.`;
+  }
+};
+
 const SHOWN_DAYS = 14;
 
 const renderDays = (solves, precision) => {
@@ -224,6 +235,7 @@ export const renderStats = () => {
     }`,
   });
   renderAverages(solves, precision);
+  renderNextAverage(solves, precision);
   renderDays(solves, precision);
   renderPbHistory(solves, precision);
 };

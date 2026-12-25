@@ -991,6 +991,7 @@ body.timing .timer-display {
 
 .solve-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
@@ -1009,12 +1010,7 @@ body.timing .timer-display {
   font-size: 1rem;
 }
 
-.solve-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-1);
-}
+.solve-actions { display: flex; gap: var(--space-1); margin-left: auto; }
 
 .solve-penalty {
   background: var(--glass-bg);
@@ -1037,12 +1033,14 @@ body.timing .timer-display {
 .solve-delete,
 .solve-cross,
 .solve-note-button,
+.solve-move-button,
 .solve-penalty { min-height: 28px; }
 
 .slide-panel:focus { outline: none; }
 
 .solve-cross,
 .solve-note-button,
+.solve-move-button,
 .solve-delete {
   background: transparent;
   border: 1px solid var(--glass-border);
@@ -1069,7 +1067,8 @@ body.timing .timer-display {
 }
 
 .solve-cross,
-.solve-note-button { font-size: 0.6875rem; }
+.solve-note-button,
+.solve-move-button { font-size: 0.6875rem; }
 
 .solve-about {
   margin-top: var(--space-1);
@@ -1245,6 +1244,21 @@ input:focus-visible {
   outline-offset: 2px;
 }
 
+#next-average { margin-bottom: var(--space-6); }
+
+/* ===== Move to another session ===== */
+.solve-move {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.solve-move select {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
 /* ===== Message with an undo ===== */
 .toast {
   position: fixed;
@@ -1260,7 +1274,8 @@ input:focus-visible {
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
   font-size: 0.875rem;
-  white-space: nowrap;
+  max-width: calc(100vw - 2rem);
+  width: max-content;
   z-index: 250;
 }
 

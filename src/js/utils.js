@@ -179,6 +179,14 @@ export const bestAverageOf = (solves, count) =>
     null
   );
 
+// Where the next solve can take the Ao5: with a perfect solve and with a DNF
+export const nextAo5 = (solves) =>
+  solves.length < 4
+    ? null
+    : ["ok", "dnf"].map((penalty) =>
+        computeAverageOf([{ timeMs: 0, penalty }, ...solves.slice(0, 4)], 5)
+      );
+
 // What the newest solve just beat: "single", "Ao5" and so on. Nothing to beat, no record.
 export const newRecords = (solves, counts) => {
   const older = solves.slice(1);
