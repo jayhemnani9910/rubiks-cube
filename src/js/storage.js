@@ -443,11 +443,8 @@ export const newInExport = (data) => {
   const mine = cachedState;
   const known = new Set(mine.solves.map((solve) => solve.id));
   // Both may have read the same csTimer file, which gave the solves other ids
-  const theirIds = new Set(theirs.solves.map((solve) => solve.id));
   const everywhere = new Set(
-    mine.solves
-      .filter((solve) => !theirIds.has(solve.id) && (solve.createdAt || solve.scramble))
-      .map(solveKey)
+    mine.solves.filter((solve) => solve.createdAt || solve.scramble).map(solveKey)
   );
   const fresh = theirs.solves.filter(
     (solve) => !known.has(solve.id) && !everywhere.has(solveKey(solve))
