@@ -15,7 +15,11 @@ import { initTutorial } from "./tutorial.js";
 import { initOnboarding } from "./onboarding.js";
 import { initSolver } from "./solver.js";
 import { initPanels, isOverlayOpen } from "./panels.js";
-import { onExternalChange } from "./storage.js";
+import { getState, onExternalChange } from "./storage.js";
+import { warmUp } from "./random-state/scrambler.js";
+
+// The solver needs a moment to set up; let it work while the page loads
+warmUp(getState().settings.cubeType);
 
 document.addEventListener("keydown", (event) => {
   const tagName = event.target.tagName;

@@ -6,6 +6,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Added
 
+- Random-state scrambles for 2x2 and 3x3, like the ones used in competition, from a solver that runs in a web worker.
 - Demo GIF, changelog, and tests for scrambles and time formatting, which now run in CI.
 - Delete a single solve from the history list.
 - A new scramble appears after every solve.

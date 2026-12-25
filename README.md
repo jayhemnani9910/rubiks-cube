@@ -38,12 +38,12 @@ Pick the cube size at the top of the page. Everything else is in the two panels 
 
 It's a static Vite app with no backend. Three.js draws the cube and Chart.js draws the charts.
 
-**Scrambles** are random moves from a list for each size. Two moves in a row never share an axis.
+**Scrambles** for 2x2 and 3x3 are random-state, the way competitions do it: the app picks any reachable position with equal chance, solves it (Kociemba's two-phase method for 3x3), and shows the solution backwards. The solver is plain JavaScript in `src/js/random-state/` and runs in a web worker. Bigger cubes get random moves, and two moves in a row never share an axis.
 
 | Cube | Moves | Move set |
 | --- | --- | --- |
 | 2x2 | 11 | R U F |
-| 3x3 | 20 | R L U D F B |
+| 3x3 | up to 21, mostly 20 or 21 | R L U D F B |
 | 4x4, 5x5 | 40, 60 | adds wide moves (Rw) |
 | 6x6, 7x7 | 80, 100 | adds triple-wide moves (3Rw) |
 

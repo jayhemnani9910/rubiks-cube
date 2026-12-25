@@ -6,6 +6,7 @@ import {
   syncPreviewFromState,
   getCubeSize,
 } from "./dynamic-cube.js";
+import { RANDOM_STATE_CUBES, nextRandomState } from "./random-state/scrambler.js";
 
 export const updateCubeNote = () => {
   const cubeNote = document.getElementById("cube-note");
@@ -14,9 +15,7 @@ export const updateCubeNote = () => {
   }
 };
 
-export const generateScramble = () => {
-  const { cubeType } = getState().settings;
-  const sequence = buildScramble(cubeType);
+const showScramble = (sequence, cubeType) => {
   const config = getCubeConfig(cubeType);
 
   resetCube();
@@ -35,6 +34,7 @@ export const generateScramble = () => {
 
   const sequenceElement = document.getElementById("seq");
   if (sequenceElement) {
+    sequenceElement.classList.remove("scramble-loading");
     sequenceElement.textContent = sequence.join(" ");
     sequenceElement.dataset.cube = config.label;
   }
@@ -43,4 +43,34 @@ export const generateScramble = () => {
   if (cubeLabel) {
     cubeLabel.textContent = config.label;
   }
+};
+
+let latestRequest = 0;
+
+export const generateScramble = async () => {
+  const { cubeType } = getState().settings;
+  latestRequest += 1;
+  const request = latestRequest;
+
+  if (!RANDOM_STATE_CUBES.has(cubeType)) {
+    showScramble(buildScramble(cubeType), cubeType);
+    return;
+  }
+
+  // The old scramble must not be saved with a solve while the new one is on its way
+  resetCube();
+  const sequenceElement = document.getElementById("seq");
+  sequenceElement?.classList.add("scramble-loading");
+  let sequence;
+  try {
+    sequence = await nextRandomState(cubeType);
+  } catch (error) {
+    console.warn("Random-state scrambles unavailable, using random moves.", error);
+    sequence = buildScramble(cubeType);
+  }
+  // Another scramble or cube size was asked for in the meantime
+  if (request !== latestRequest) {
+    return;
+  }
+  showScramble(sequence, cubeType);
 };

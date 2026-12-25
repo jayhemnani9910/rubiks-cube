@@ -222,6 +222,11 @@ a {
   flex: 1;
 }
 
+.scramble-loading::after {
+  content: "Making a scramble…";
+  color: var(--color-text-tertiary);
+}
+
 /* ===== Cube Area — Ember Halo ===== */
 .cube-area {
   display: flex;
