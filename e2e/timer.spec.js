@@ -769,3 +769,51 @@ test.describe("on the smallest phones", () => {
     expect(await heightOf("#toast-action")).toBeGreaterThanOrEqual(44);
   });
 });
+
+test("switching all cases on or off can be taken back, and keeps the scramble it can", async ({ page }) => {
+  await openApp(page, { settings: { cubeType: "PLL" } });
+  const scramble = page.locator("#seq");
+  const count = page.locator("#case-count");
+  const box = (id) => page.locator(`#case-rows input[value="${id}"]`);
+  const shown = await scramble.getAttribute("data-case-id");
+  const before = await scramble.textContent();
+  const other = shown === "T" ? "Y" : "T";
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="cases"]');
+  // The case on screen can still come up
+  await box(other).uncheck();
+  await expect(count).toHaveText("20 of 21 on");
+  await expect(scramble).toHaveText(before);
+
+  await page.click('[data-cases="none"]');
+  await expect(count).toHaveText("None on, so all come up");
+  await page.click("#toast-action");
+  await expect(count).toHaveText("20 of 21 on");
+  await expect(box(other)).not.toBeChecked();
+  await page.click('[data-cases="all"]');
+  await expect(count).toHaveText("21 of 21 on");
+  await page.keyboard.press("Control+z");
+  await expect(count).toHaveText("20 of 21 on");
+  await expect(scramble).toHaveText(before);
+
+  // Now it cannot
+  await box(shown).uncheck();
+  await expect(scramble).not.toHaveText(before);
+  await expect(scramble).not.toHaveAttribute("data-case-id", shown);
+});
+
+test("a cross scramble does not come back for another colour", async ({ page }) => {
+  await openApp(page, { settings: { cubeType: "CROSS" } });
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  await expectSaved(page, 1);
+  await expect(page.locator("#seq")).toHaveAttribute("data-case-id", /\d/);
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="cases"]');
+  await page.selectOption("#cross-color", "Blue");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#seq")).toHaveAttribute("data-case-id", /\d/);
+  await page.locator("#last-solve").getByRole("button", { name: "Delete" }).click();
+  await expect(page.locator("#toast-action")).toBeVisible();
+  await expect(page.locator("#toast-other")).toBeHidden();
+});

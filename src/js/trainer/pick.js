@@ -32,6 +32,22 @@ export const caseStats = (solves) => {
   );
 };
 
+// Per case id: the average of its first tries, once the recent ones are all newer
+export const firstAverages = (solves) => {
+  const byCase = new Map();
+  solves.forEach((solve) => {
+    const time = solve.caseId ? applyPenalty(solve) : null;
+    if (time !== null) {
+      byCase.set(solve.caseId, [...(byCase.get(solve.caseId) ?? []), time]);
+    }
+  });
+  return new Map(
+    [...byCase]
+      .filter(([, times]) => times.length >= 2 * RECENT)
+      .map(([id, times]) => [id, computeAverage(times.slice(-RECENT))])
+  );
+};
+
 // How likely each case is to come next: slow ones more, never the same twice in a row
 export const caseWeights = (ids, stats, lastId) => {
   const averages = ids.map((id) => stats.get(id)?.average).filter(Boolean);

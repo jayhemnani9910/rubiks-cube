@@ -5,7 +5,8 @@ import { nextCaseScramble } from "../random-state/scrambler.js";
 import { CROSS_COLORS, crossScramble, solveCrosses } from "../cross.js";
 import { CASES } from "./cases.js";
 import { casePicture } from "./case-picture.js";
-import { caseStats, pickCase } from "./pick.js";
+import { caseStats, firstAverages, pickCase } from "./pick.js";
+import { hideToast, showToast, UNDO } from "../toast.js";
 
 export const isTraining = () => Object.hasOwn(CASES, getState().settings.cubeType);
 
@@ -26,17 +27,20 @@ const isOn = (type, id) => !getState().settings.skippedCases.includes(`${type} $
 
 const activeIds = (type) => CASES[type].map(({ id }) => id).filter((id) => isOn(type, id));
 
+// With all of them off there is nothing to pick from, so use every case
+const pickedFrom = (type) => {
+  const chosen = activeIds(type);
+  return chosen.length ? chosen : CASES[type].map(({ id }) => id);
+};
+
 let lastId = null;
 
 // -> { sequence, caseId } for a case that needs the practice
 export const nextTraining = async () => {
   const { cubeType: type, crossColor } = getState().settings;
-  const chosen = activeIds(type);
-  // With all of them off there is nothing to pick from, so use every case
-  const ids = chosen.length ? chosen : CASES[type].map(({ id }) => id);
   // A long cross is slower without being known less well, so there each length is as likely
   const stats = caseStats(type === "CROSS" ? [] : getActiveSolves());
-  const caseId = pickCase(ids, stats, lastId, randomInt(2 ** 30) / 2 ** 30);
+  const caseId = pickCase(pickedFrom(type), stats, lastId, randomInt(2 ** 30) / 2 ** 30);
   lastId = caseId;
   const sequence = await nextCaseScramble(type, caseId, crossColor);
   if (type === "CROSS") {
@@ -72,7 +76,7 @@ export const showCaseNote = (solve) => {
     : "";
 };
 
-const caseRow = (type, item, stats, precision) => {
+const caseRow = (type, item, stats, first, precision) => {
   const row = document.createElement("tr");
   const name = caseName(type, item.id);
   const time = (value, format) => (value ? format(value, precision) : "--");
@@ -81,8 +85,17 @@ const caseRow = (type, item, stats, precision) => {
       <input type="checkbox" value="${item.id}" ${isOn(type, item.id) ? "checked" : ""}>
       ${item.alg ? casePicture(type, item) : ""}<span>${name}</span>
     </label>${item.alg ? `<div class="case-alg">${item.alg}</div>` : ""}</th>
-    <td>${stats?.count ?? 0}</td><td>${time(stats?.average, formatAverage)}</td><td>${time(stats?.best, formatTime)}</td>`;
+    <td>${stats?.count ?? 0}</td><td>${time(stats?.average, formatAverage)}${
+      first ? `<div class="case-first">was ${formatAverage(first, precision)}</div>` : ""
+    }</td><td>${time(stats?.best, formatTime)}</td>`;
   return row;
+};
+
+const renderCount = (type) => {
+  const on = activeIds(type).length;
+  document.getElementById("case-count").textContent = on
+    ? `${on} of ${CASES[type].length} on`
+    : "None on, so all come up";
 };
 
 export const renderTrainer = () => {
@@ -105,12 +118,17 @@ export const renderTrainer = () => {
   document.getElementById("cross-color").value = crossColor;
   document.getElementById("case-order").classList.toggle("hide", type === "CROSS");
   document.getElementById("yellow-top").classList.toggle("hide", type === "CROSS");
-  const stats = caseStats(cutTimes(getActiveSolves(), precision));
+  const solves = cutTimes(getActiveSolves(), precision);
+  const stats = caseStats(solves);
+  const firsts = firstAverages(solves);
   const slowness = ({ id }) => stats.get(id)?.average ?? 0;
   const slowestFirst = [...CASES[type]].sort((a, b) => slowness(b) - slowness(a));
-  rows.replaceChildren(...slowestFirst.map((item) => caseRow(type, item, stats.get(item.id), precision)));
-  document.getElementById("case-count").textContent =
-    `${activeIds(type).length} of ${CASES[type].length} on`;
+  rows.replaceChildren(
+    ...slowestFirst.map((item) =>
+      caseRow(type, item, stats.get(item.id), firsts.get(item.id), precision)
+    )
+  );
+  renderCount(type);
 };
 
 const setCases = (type, ids, on) => {
@@ -119,7 +137,7 @@ const setCases = (type, ids, on) => {
   updateSettings({ skippedCases: on ? others : [...others, ...keys] });
 };
 
-// `onChange` runs when other cases may come up than before
+// `onChange` runs when the scramble on screen is no longer one to train
 export const initTrainer = ({ onChange }) => {
   const color = document.getElementById("cross-color");
   color?.replaceChildren(...CROSS_COLORS.map((name) => new Option(name, name)));
@@ -127,19 +145,34 @@ export const initTrainer = ({ onChange }) => {
     updateSettings({ crossColor: target.value });
     onChange();
   });
+  const casesChanged = () => {
+    // It could take back an older choice
+    hideToast();
+    const { cubeType } = getState().settings;
+    if (!pickedFrom(cubeType).includes(document.getElementById("seq")?.dataset.caseId)) {
+      onChange();
+    }
+  };
   document.getElementById("case-rows")?.addEventListener("change", ({ target }) => {
     const { cubeType } = getState().settings;
     setCases(cubeType, [target.value], target.checked);
-    document.getElementById("case-count").textContent =
-      `${activeIds(cubeType).length} of ${CASES[cubeType].length} on`;
-    onChange();
+    renderCount(cubeType);
+    casesChanged();
   });
   document.querySelectorAll("[data-cases]").forEach((button) => {
     button.addEventListener("click", () => {
-      const { cubeType } = getState().settings;
-      setCases(cubeType, CASES[cubeType].map(({ id }) => id), button.dataset.cases === "all");
-      renderTrainer();
-      onChange();
+      const { cubeType, skippedCases } = getState().settings;
+      const allOn = button.dataset.cases === "all";
+      const change = (action) => {
+        action();
+        renderTrainer();
+        casesChanged();
+      };
+      change(() => setCases(cubeType, CASES[cubeType].map(({ id }) => id), allOn));
+      showToast(`All cases ${allOn ? "on" : "off"}`, [
+        UNDO,
+        () => change(() => updateSettings({ skippedCases })),
+      ]);
     });
   });
 };

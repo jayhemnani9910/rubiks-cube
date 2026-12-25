@@ -5,7 +5,7 @@ import { CROSS_COLORS, solveCrosses } from "../src/js/cross.js";
 import { CASES } from "../src/js/trainer/cases.js";
 import { caseCube, caseScramble } from "../src/js/trainer/case-scramble.js";
 import { topStickers } from "../src/js/trainer/case-picture.js";
-import { caseStats, caseWeights, pickCase } from "../src/js/trainer/pick.js";
+import { caseStats, caseWeights, firstAverages, pickCase } from "../src/js/trainer/pick.js";
 
 // Stickers as points, so wide, slice and whole-cube turns in the algorithms work too
 const FACES = { U: [0, 1, 0], R: [1, 0, 0], F: [0, 0, 1], D: [0, -1, 0], L: [-1, 0, 0], B: [0, 0, -1] };
@@ -136,4 +136,15 @@ test("a cross scramble needs just that many moves on that colour", () => {
       assert.equal(cross.moves.length, Number(id), `${id} ${color}`);
     });
   });
+});
+
+test("a case tried 24 times also knows the average of its first 12", () => {
+  const tries = (count, timeMs) =>
+    Array.from({ length: count }, () => ({ caseId: "T", timeMs, penalty: "ok" }));
+  // Newest first
+  assert.equal(caseStats([...tries(12, 2000), ...tries(12, 5000)]).get("T").average, 2000);
+  assert.equal(firstAverages([...tries(12, 2000), ...tries(12, 5000)]).get("T"), 5000);
+  assert.equal(firstAverages([...tries(11, 2000), ...tries(12, 5000)]).get("T"), undefined);
+  const dnf = { caseId: "T", timeMs: 1, penalty: "dnf" };
+  assert.equal(firstAverages([...tries(11, 2000), dnf, ...tries(12, 5000)]).get("T"), undefined);
 });

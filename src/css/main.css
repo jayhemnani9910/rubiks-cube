@@ -432,6 +432,7 @@ body:not(.inspecting) .case-note:not(.hide) ~ .timer-hint { display: none; }
   cursor: pointer;
 }
 
+.case-first,
 .case-alg {
   font-family: var(--font-mono);
   font-size: 0.6875rem;
@@ -1141,6 +1142,7 @@ body.timing .timer-display {
   .solve-penalty,
   .solve-move > *,
   .average-button,
+  .case-tools button,
   .toast button { min-height: 44px; }
 
   .solve-delete { min-width: 44px; }
