@@ -10,6 +10,7 @@ import { formatTime, applyPenalty, isShown } from "./utils.js";
 import { caseName } from "./trainer/trainer.js";
 import { renderStats } from "./stats.js";
 import { renderCharts } from "./charts.js";
+import { syncClock } from "./last-solve.js";
 
 const solveList = () => document.getElementById("solve-list");
 const solveEmpty = () => document.getElementById("solve-empty");
@@ -175,6 +176,7 @@ export const bindHistory = () => {
       }
 
       updateSolvePenalty(item.dataset.solveId, target.value);
+      syncClock(item.dataset.solveId);
       renderSolves();
       renderStats();
       renderCharts();
@@ -195,6 +197,7 @@ export const bindHistory = () => {
         return;
       }
       deleteSolve(item.dataset.solveId);
+      syncClock(item.dataset.solveId);
       renderSolves();
       renderStats();
       renderCharts();

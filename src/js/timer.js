@@ -122,7 +122,7 @@ const updateInspectionDisplay = () => {
   const call = INSPECTION_CALLS.findLast((seconds) => elapsedSeconds >= seconds) ?? 0;
   if (call > lastCall && remaining >= 0) {
     lastCall = call;
-    playInspectionCall();
+    playInspectionCall(call);
   }
 
   if (remaining >= 0) {
@@ -284,6 +284,12 @@ export const resetTimer = () => {
   }
 };
 
+export const cancelInspection = () => {
+  if (inspectionActive) {
+    resetTimer();
+  }
+};
+
 const cancelHold = () => {
   clearTimeout(holdTimeout);
   holdTimeout = null;
@@ -405,6 +411,11 @@ export const initTimer = ({ onSolve } = {}) => {
     if (getState().settings.entryMode !== "typing") {
       event.preventDefault();
     }
+  });
+
+  document.getElementById("inspection-cancel")?.addEventListener("click", ({ target }) => {
+    cancelInspection();
+    target.blur();
   });
 
   // While timing, a touch anywhere stops the clock and does nothing else

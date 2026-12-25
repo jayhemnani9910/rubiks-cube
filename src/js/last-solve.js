@@ -32,6 +32,19 @@ export const setLastSolve = (solve) => {
   lastId = solve.id;
 };
 
+// The clock shows the last solve, so it follows a change made in the history
+export const syncClock = (id) => {
+  if (id !== lastId) {
+    return;
+  }
+  const solve = lastSolve();
+  if (solve) {
+    showSolve(solve);
+  } else {
+    resetTimer();
+  }
+};
+
 export const initLastSolve = ({ onChange }) => {
   bar()?.addEventListener("click", (event) => {
     const button = event.target.closest("button");

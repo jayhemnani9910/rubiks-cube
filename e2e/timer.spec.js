@@ -70,6 +70,33 @@ test("+2 and DNF change the last solve", async ({ page }) => {
   await expect.poll(async () => (await savedSolves(page))[0].penalty).toBe("dnf");
 });
 
+test("the clock follows a change to the last solve in the history", async ({ page }) => {
+  await openApp(page);
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="history"]');
+  await page.locator(".solve-penalty").selectOption("dnf");
+  await expect(page.locator("#timer")).toHaveText("DNF");
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.click(".solve-delete");
+  await expect(page.locator("#timer")).toHaveText("0.000");
+});
+
+test("the cube is drawn again after the browser took its graphics memory", async ({ page }) => {
+  await openApp(page);
+  const cube = page.locator("#three-cube-container");
+  const before = await cube.screenshot();
+  await page.evaluate(async () => {
+    const canvas = document.querySelector("#three-cube-container canvas");
+    const lost = canvas.getContext("webgl2").getExtension("WEBGL_lose_context");
+    lost.loseContext();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    lost.restoreContext();
+  });
+  await expect.poll(async () => (await cube.screenshot()).equals(before)).toBe(true);
+});
+
 test("a typed time is saved", async ({ page }) => {
   await openApp(page, { settings: { entryMode: "typing" } });
   await page.fill("#typed-time", "1:02.50+");
@@ -114,6 +141,19 @@ test.describe("on a phone", () => {
     await expect(page.locator("#settings-panel")).toBeHidden();
     const tooWide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     expect(tooWide).toBeLessThanOrEqual(0);
+  });
+
+  test("inspection can be cancelled by touch, and its scramble cannot be swapped", async ({ page }) => {
+    await openApp(page, { settings: { inspectionEnabled: true } });
+    const scramble = await page.locator("#seq").textContent();
+    await page.locator("#timer").tap();
+    await expect(page.locator("body")).toHaveClass(/inspecting/);
+    await page.locator(".generate").tap();
+    await expect(page.locator("#seq")).toHaveText(scramble);
+    await page.locator("#inspection-cancel").tap();
+    await expect(page.locator("body")).not.toHaveClass(/inspecting/);
+    await expect(page.locator("#inspection-cancel")).toBeHidden();
+    await expectSaved(page, 0);
   });
 
   test("the hint fits on one line and names no keys", async ({ page }) => {

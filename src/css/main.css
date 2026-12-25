@@ -205,6 +205,7 @@ a {
   .scramble-bar,
   .timer-area,
   .last-solve,
+  .inspection-cancel,
   .session-quick,
   .stats-bar { grid-column: 2; }
 }
@@ -426,12 +427,16 @@ a {
 
 /* Keeps its place, so nothing jumps when it shows up */
 .last-solve-empty,
-.timing .last-solve,
-.inspecting .last-solve {
+.timing .last-solve {
   visibility: hidden;
 }
 
-.last-solve button { min-height: 40px; }
+.last-solve button,
+.inspection-cancel { min-height: 40px; }
+
+.inspection-cancel,
+.inspecting .last-solve { display: none; }
+.inspecting .inspection-cancel { display: block; }
 
 .last-solve button[aria-pressed="true"] {
   color: var(--color-accent-text);

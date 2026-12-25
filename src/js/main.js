@@ -1,7 +1,7 @@
 import { handleInput } from "./input.js";
 import { initCube } from "./cube.js";
 import { editScramble, generateScramble, initScrambleSteps } from "./scramble.js";
-import { initTimer, hasJustStopped, isTimerRunning, releaseTimer, stopTimer } from "./timer.js";
+import { initTimer, hasJustStopped, isTimerActive, isTimerRunning, releaseTimer, stopTimer } from "./timer.js";
 import { initLastSolve, setLastSolve } from "./last-solve.js";
 import { initTrainer } from "./trainer/trainer.js";
 import { initTypedEntry } from "./typed-entry.js";
@@ -78,8 +78,14 @@ document.addEventListener("keyup", (event) => {
   }
 });
 
-document.querySelector(".generate")?.addEventListener("click", generateScramble);
-document.getElementById("scramble-edit")?.addEventListener("click", editScramble);
+// A slip on these must not swap the scramble you are looking at or solving
+const unlessTiming = (action) => () => {
+  if (!isTimerActive()) {
+    action();
+  }
+};
+document.querySelector(".generate")?.addEventListener("click", unlessTiming(generateScramble));
+document.getElementById("scramble-edit")?.addEventListener("click", unlessTiming(editScramble));
 
 initTimer({
   onSolve: (solve) => {

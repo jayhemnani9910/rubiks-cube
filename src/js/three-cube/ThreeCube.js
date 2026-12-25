@@ -106,10 +106,6 @@ const getSharedGeometry = () => {
   return sharedGeometry;
 };
 
-const disposeSharedGeometry = () => {
-  if (sharedGeometry) { sharedGeometry.dispose(); sharedGeometry = null; }
-};
-
 /**
  * Create a single cubie with colored faces
  */
@@ -360,7 +356,6 @@ const resetCube = () => {
   if (cubeGroup) {
     scene.remove(cubeGroup);
   }
-  disposeSharedGeometry();
   pieces = [];
   animationQueue = [];
   isAnimating = false;
@@ -479,6 +474,9 @@ export const initThreeCube = async (container, size = 3) => {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   container.appendChild(renderer.domElement);
+  // Phones take the drawing memory of a page in the background; three.js sets itself up
+  // again when it comes back, but the picture is gone
+  renderer.domElement.addEventListener("webglcontextrestored", requestRender);
 
   // Enhanced lighting for better visuals
   const ambientLight = new THREE.AmbientLight(0xffffff, 1.7);

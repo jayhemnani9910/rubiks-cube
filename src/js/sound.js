@@ -6,13 +6,23 @@ const getContext = () => {
   if (!audioContext) {
     audioContext = new (window.AudioContext || window.webkitAudioContext)();
   }
-  if (audioContext.state === "suspended") {
+  if (audioContext.state !== "running") {
     audioContext.resume();
   }
   return audioContext;
 };
 
-const playTone = (frequency, duration = 0.12) => {
+// Phones only allow sound that began with a key or a touch. The inspection calls come
+// from the clock, so get ready on the touch before them.
+["pointerup", "keydown"].forEach((type) =>
+  globalThis.document?.addEventListener(type, () => {
+    if (getState().settings.soundEnabled) {
+      getContext();
+    }
+  })
+);
+
+const playTone = (frequency, duration = 0.12, delay = 0) => {
   if (!getState().settings.soundEnabled) {
     return;
   }
@@ -27,10 +37,18 @@ const playTone = (frequency, duration = 0.12) => {
   oscillator.connect(gain);
   gain.connect(context.destination);
 
-  oscillator.start();
-  oscillator.stop(context.currentTime + duration);
+  const start = context.currentTime + delay;
+  oscillator.start(start);
+  oscillator.stop(start + duration);
 };
 
 export const playStartSound = () => playTone(660);
 export const playStopSound = () => playTone(440, 0.2);
-export const playInspectionCall = () => playTone(880, 0.25);
+
+// One beep at 8 seconds, two at 12, so you can tell without looking up from the cube
+export const playInspectionCall = (seconds) => {
+  playTone(880, 0.2);
+  if (seconds === 12) {
+    playTone(880, 0.2, 0.3);
+  }
+};

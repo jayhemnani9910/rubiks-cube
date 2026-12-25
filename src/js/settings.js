@@ -1,5 +1,5 @@
 import { getState, updateSettings } from "./storage.js";
-import { refreshTimer, setInspectionEnabled } from "./timer.js";
+import { cancelInspection, refreshTimer, setInspectionEnabled } from "./timer.js";
 import { renderSolves } from "./history.js";
 import { renderStats } from "./stats.js";
 import { renderCharts } from "./charts.js";
@@ -80,6 +80,8 @@ export const initSettings = () => {
       if (pickedByPointer) {
         event.target.blur();
       }
+      // It was for the other cube
+      cancelInspection();
       updateSettings({ cubeType: value });
       rebuildThreeCube(); // Rebuild 3D cube for new size
       resetCube();
