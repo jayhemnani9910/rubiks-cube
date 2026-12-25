@@ -90,7 +90,7 @@ test("a shared average lists the first solve first and brackets the dropped time
   assert.equal(title, "Ao5: 12.00");
   assert.deepEqual(
     lines.map((l) => l.time),
-    ["12.00", "(DNF(11.00))", "12.00+", "(09.00)", "12.00"]
+    ["12.00", "(DNF(11.00))", "12.00+", "(9.00)", "12.00"]
   );
   assert.equal(lines[4].scramble, "U");
 });

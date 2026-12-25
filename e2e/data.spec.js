@@ -1,0 +1,97 @@
+import { expect, test } from "@playwright/test";
+import {
+  expectSaved,
+  expectScramble,
+  importFile,
+  openApp,
+  savedSolves,
+  solve,
+  startTimer,
+} from "./helpers.js";
+
+test("solves of the old version move to the database, and the old copy stays", async ({ page }) => {
+  await openApp(page, { solves: [solve("b", { timeMs: 9000 }), solve("a")] });
+  await expect(page.locator("#stat-best")).toHaveText("9.000");
+  await expectSaved(page, 2);
+  const old = await page.evaluate(() => JSON.parse(localStorage.rubiksCubeState).solves.length);
+  expect(old).toBe(2);
+});
+
+test("two tabs keep each other's solves", async ({ page, context }) => {
+  await openApp(page);
+  const other = await context.newPage();
+  await openApp(other);
+  for (const tab of [page, other]) {
+    await tab.bringToFront();
+    await startTimer(tab);
+    await tab.keyboard.press("Space");
+  }
+  await expectSaved(page, 2);
+  await page.bringToFront();
+  await page.click("#stats-toggle");
+  await expect(page.locator("#stat-count")).toHaveText("2 solves");
+});
+
+test("a csTimer file is added next to your own solves", async ({ page }) => {
+  await openApp(page, { solves: [solve("a")] });
+  page.on("dialog", (dialog) => dialog.accept());
+  const sessionData = JSON.stringify({ 1: { name: "Home", opt: { scrType: "333" } } });
+  await importFile(page, {
+    session1: [
+      [[2000, 10000], "R U", "", 1700000000],
+      [[-1, 11000], "F2", "", 1700000100],
+    ],
+    properties: { sessionData },
+  });
+  await expectSaved(page, 3);
+  await expect(page.locator("#session-select")).toContainText("Home");
+});
+
+test("an export of this app adds only what is missing", async ({ page }) => {
+  await openApp(page, { solves: [solve("b"), solve("a")] });
+  page.on("dialog", (dialog) => dialog.accept());
+  await importFile(page, {
+    sessions: [{ id: "phone", name: "Main" }],
+    solves: [solve("c", { sessionId: "phone" }), solve("b", { sessionId: "phone" })],
+  });
+  await expectSaved(page, 3);
+  const solves = await savedSolves(page);
+  expect(solves.every(({ sessionId }) => sessionId === "s")).toBe(true);
+});
+
+test("50,000 solves import and show", async ({ page }) => {
+  await openApp(page);
+  page.on("dialog", (dialog) => dialog.accept());
+  const session1 = Array.from({ length: 50000 }, (_, i) => [
+    [0, 10000 + (i % 5000)],
+    "R U",
+    "",
+    1.6e9 + i,
+  ]);
+  await importFile(page, { session1 });
+  await expectSaved(page, 50000);
+  await expect(page.locator("#stat-best")).toHaveText("10.000");
+});
+
+test("the app works offline after one visit", async ({ page, context }) => {
+  await openApp(page);
+  // Until the solver, the last file to load, is in the cache
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const urls = [];
+        for (const name of await caches.keys()) {
+          urls.push(...(await (await caches.open(name)).keys()).map(({ url }) => url));
+        }
+        return (
+          urls.some((url) => /\/worker-.*\.js$/.test(url)) &&
+          urls.some((url) => /\/three-/.test(url))
+        );
+      })
+    )
+    .toBe(true);
+  await context.setOffline(true);
+  await page.reload();
+  await expectScramble(page);
+  await expect(page.locator("#three-cube-container canvas")).toBeVisible();
+});

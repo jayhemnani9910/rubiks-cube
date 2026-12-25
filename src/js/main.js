@@ -1,7 +1,7 @@
 import { handleInput } from "./input.js";
 import { initCube } from "./cube.js";
 import { editScramble, generateScramble, initScrambleSteps } from "./scramble.js";
-import { initTimer, hasJustStopped, isTimerRunning, stopTimer } from "./timer.js";
+import { initTimer, hasJustStopped, isTimerRunning, releaseTimer, stopTimer } from "./timer.js";
 import { initLastSolve, setLastSolve } from "./last-solve.js";
 import { initTrainer } from "./trainer/trainer.js";
 import { initTypedEntry } from "./typed-entry.js";
@@ -12,11 +12,8 @@ import { initCharts, renderCharts } from "./charts.js";
 import { initSessions, refreshSessionOptions } from "./sessions.js";
 import { initIO, renderBackupNote } from "./io.js";
 import { initPwa } from "./pwa.js";
-import { initPreview } from "./preview.js";
-import { initLeaderboard } from "./leaderboard.js";
 import { initTutorial } from "./tutorial.js";
 import { initOnboarding } from "./onboarding.js";
-import { initSolver } from "./solver.js";
 import { initAverageView } from "./average-view.js";
 import { initPanels, isOverlayOpen, onPanelView } from "./panels.js";
 import { getState, loadSolves, onExternalChange } from "./storage.js";
@@ -73,6 +70,9 @@ document.addEventListener("keydown", (event) => {
 
 // Firefox presses a focused button when Space comes up, even if the timer took the key
 document.addEventListener("keyup", (event) => {
+  if (event.code === "Space") {
+    releaseTimer(event.timeStamp, "key");
+  }
   if (event.code === "Space" && event.target.tagName === "BUTTON" && !isOverlayOpen()) {
     event.preventDefault();
   }
@@ -97,11 +97,8 @@ initTypedEntry();
 initSettings();
 initSessions();
 initIO();
-initPreview();
-initLeaderboard();
 initTutorial();
 initOnboarding();
-initSolver();
 initPanels();
 initAverageView();
 renderSolves();

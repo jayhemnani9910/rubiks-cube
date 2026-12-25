@@ -1,7 +1,5 @@
 node_modules/
 dist/
-src/wasm/solver.js
-src/wasm/solver.wasm
 
 # Environment
 .env*
@@ -12,6 +10,10 @@ src/wasm/solver.wasm
 .idea/
 .DS_Store
 Thumbs.db
+
+# Playwright
+test-results/
+playwright-report/
 
 # Logs
 *.log

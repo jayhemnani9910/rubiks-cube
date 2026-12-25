@@ -1,23 +1,23 @@
 // False while the element, or anything around it, is hidden
 export const isShown = (element) => Boolean(element) && element.offsetParent !== null;
 
+// Cut to the shown decimals, not rounded, like an official result: 9.996 is 9.99
 export const formatTime = (milliseconds, precision = 3) => {
-  const safePrecision = Number.isFinite(precision) ? precision : 3;
-  // Round once to the shown precision so seconds never display as 60
-  const scale = 10 ** safePrecision;
-  const totalUnits = Math.round((Math.max(0, milliseconds) / 1000) * scale);
-  const minutes = Math.floor(totalUnits / (60 * scale));
-  const secondsText = ((totalUnits - minutes * 60 * scale) / scale).toFixed(safePrecision);
-  const paddedSeconds = secondsText.padStart(
-    safePrecision > 0 ? 3 + safePrecision : 2,
-    "0"
-  );
-
-  if (minutes > 0) {
-    return `${minutes}:${paddedSeconds}`;
+  const scale = 10 ** precision;
+  // The tiny bit makes up for fractions a computer cannot hold exactly
+  const units = Math.floor((Math.max(0, milliseconds) * scale) / 1000 + 1e-6);
+  const minutes = Math.floor(units / (60 * scale));
+  const seconds = ((units - minutes * 60 * scale) / scale).toFixed(precision);
+  if (!minutes) {
+    return seconds;
   }
+  return `${minutes}:${seconds.padStart(precision ? precision + 3 : 2, "0")}`;
+};
 
-  return paddedSeconds;
+// Averages are rounded, also in official results
+export const formatAverage = (milliseconds, precision) => {
+  const unit = 1000 / 10 ** precision;
+  return formatTime(Math.round(milliseconds / unit) * unit, precision);
 };
 
 // Reads a typed time: 12.34, .85, 1:02.50, 1234 (12.34), 12.34+ (a +2 already counted in),
@@ -248,7 +248,7 @@ export const describeAverage = (solves, precision) => {
       return { time: dropped.has(index) ? `(${time})` : time, scramble: solve.scramble ?? "" };
     })
     .reverse();
-  const value = average === "DNF" ? "DNF" : formatTime(average, precision);
+  const value = average === "DNF" ? "DNF" : formatAverage(average, precision);
   return { title: `${averageName(count)}: ${value}`, lines };
 };
 

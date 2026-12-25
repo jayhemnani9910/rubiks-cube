@@ -1,5 +1,5 @@
 import { getActiveSolves, getState, updateSettings } from "../storage.js";
-import { formatTime, isShown } from "../utils.js";
+import { formatAverage, formatTime, isShown } from "../utils.js";
 import { randomInt } from "../random-state/cubie.js";
 import { nextCaseScramble } from "../random-state/scrambler.js";
 import { CASES } from "./cases.js";
@@ -42,13 +42,13 @@ export const showCaseNote = (solve) => {
 const caseRow = (type, item, stats, precision) => {
   const row = document.createElement("tr");
   const name = caseName(type, item.id);
-  const time = (value) => (value ? formatTime(value, precision) : "--");
+  const time = (value, format) => (value ? format(value, precision) : "--");
   row.innerHTML = `
     <th scope="row"><label>
       <input type="checkbox" value="${item.id}" ${isOn(type, item.id) ? "checked" : ""}>
       ${casePicture(type, item)}<span>${name}</span>
     </label></th>
-    <td>${stats?.count ?? 0}</td><td>${time(stats?.average)}</td><td>${time(stats?.best)}</td>`;
+    <td>${stats?.count ?? 0}</td><td>${time(stats?.average, formatAverage)}</td><td>${time(stats?.best, formatTime)}</td>`;
   row.title = item.alg;
   return row;
 };

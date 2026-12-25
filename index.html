@@ -72,7 +72,7 @@
             <div id="timer" class="timer-display" role="timer">0.000</div>
             <!-- Training: what the last case was. Takes the place of the hint. -->
             <div id="case-note" class="case-note hide"></div>
-            <div class="timer-hint">Press Space or tap to start</div>
+            <div class="timer-hint">Hold Space or the timer, let go to start</div>
             <form id="typed-entry" class="typed-entry hide" autocomplete="off">
                 <input id="typed-time" class="typed-time" type="text" inputmode="text" placeholder="Type a time" aria-label="Solve time" aria-describedby="typed-preview" enterkeyhint="done">
                 <button type="submit">Save</button>
@@ -285,10 +285,6 @@
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01"></path></svg>
                     Tutorial
                 </button>
-                <button type="button" class="menu-item" id="menu-leaderboard">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
-                    Leaderboard
-                </button>
                 <button type="button" class="menu-item" id="menu-keyboard">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2" ry="2"></rect><line x1="6" y1="8" x2="6" y2="8"></line><line x1="10" y1="8" x2="10" y2="8"></line><line x1="14" y1="8" x2="14" y2="8"></line><line x1="18" y1="8" x2="18" y2="8"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
                     Keyboard Shortcuts
@@ -302,26 +298,6 @@
 
     <!-- Panel Overlay -->
     <div id="panel-overlay" class="panel-overlay hide"></div>
-
-    <!-- Hidden elements for compatibility -->
-    <div class="hidden-compat hide">
-        <span id="cube-label">3x3</span>
-        <span id="cube-note"></span>
-        <div id="preview-net" class="preview-net">
-            <div class="preview-face preview-up"><span data-piece="u1"></span><span data-piece="u2"></span><span data-piece="u3"></span><span data-piece="u4"></span><span data-piece="u5"></span><span data-piece="u6"></span><span data-piece="u7"></span><span data-piece="u8"></span><span data-piece="u9"></span></div>
-            <div class="preview-face preview-left"><span data-piece="l1"></span><span data-piece="l2"></span><span data-piece="l3"></span><span data-piece="l4"></span><span data-piece="l5"></span><span data-piece="l6"></span><span data-piece="l7"></span><span data-piece="l8"></span><span data-piece="l9"></span></div>
-            <div class="preview-face preview-front"><span data-piece="f1"></span><span data-piece="f2"></span><span data-piece="f3"></span><span data-piece="f4"></span><span data-piece="f5"></span><span data-piece="f6"></span><span data-piece="f7"></span><span data-piece="f8"></span><span data-piece="f9"></span></div>
-            <div class="preview-face preview-right"><span data-piece="r1"></span><span data-piece="r2"></span><span data-piece="r3"></span><span data-piece="r4"></span><span data-piece="r5"></span><span data-piece="r6"></span><span data-piece="r7"></span><span data-piece="r8"></span><span data-piece="r9"></span></div>
-            <div class="preview-face preview-back"><span data-piece="b1"></span><span data-piece="b2"></span><span data-piece="b3"></span><span data-piece="b4"></span><span data-piece="b5"></span><span data-piece="b6"></span><span data-piece="b7"></span><span data-piece="b8"></span><span data-piece="b9"></span></div>
-            <div class="preview-face preview-down"><span data-piece="d1"></span><span data-piece="d2"></span><span data-piece="d3"></span><span data-piece="d4"></span><span data-piece="d5"></span><span data-piece="d6"></span><span data-piece="d7"></span><span data-piece="d8"></span><span data-piece="d9"></span></div>
-        </div>
-        <select id="leaderboard-cube"></select>
-        <button type="button" id="leaderboard-submit"></button>
-        <ol id="leaderboard-list"></ol>
-        <span id="leaderboard-empty"></span>
-        <span id="cube-scramble"></span>
-        <span id="cube-inspection"></span>
-    </div>
 
     <!-- Install Banner -->
     <div id="install-banner" class="install-banner hide">
@@ -349,7 +325,7 @@
         <div class="onboarding-card shortcuts-card">
             <h2 id="shortcuts-title" class="panel-title">Keyboard Shortcuts</h2>
             <dl class="shortcuts-list">
-                <div><dt><kbd>Space</kbd></dt><dd>Inspection, start, stop. Any key stops.</dd></div>
+                <div><dt><kbd>Space</kbd></dt><dd>Inspection. Hold and let go to start. Any key stops.</dd></div>
                 <div><dt><kbd>Esc</kbd></dt><dd>Reset the timer, or close a panel</dd></div>
                 <div><dt><kbd>G</kbd></dt><dd>New scramble</dd></div>
                 <div><dt><kbd>,</kbd> <kbd>.</kbd></dt><dd>Step back and forward through the scramble</dd></div>

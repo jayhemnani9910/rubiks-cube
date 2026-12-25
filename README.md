@@ -17,7 +17,7 @@ The times in the GIF come from a script pressing Space, not from a person solvin
 
 ## Usage
 
-Press `g` for a scramble, `Space` to start inspection, `Space` again to start the timer, and any key to stop. A new scramble appears after each solve. On a touch screen, tap the timer to start and tap anywhere to stop; the screen stays on during a solve. Right after a solve you can mark it +2 or DNF, or delete it, under the timer. Drag the cube to look at it from any side.
+Press `g` for a scramble, `Space` to start inspection, then hold `Space` until the time turns green and let go to start. Any key stops it. A new scramble appears after each solve. On a touch screen, hold the timer and let go to start and tap anywhere to stop; the screen stays on during a solve. Right after a solve you can mark it +2 or DNF, or delete it, under the timer. Drag the cube to look at it from any side.
 
 | Key | Action |
 | --- | --- |
@@ -27,7 +27,7 @@ Press `g` for a scramble, `Space` to start inspection, `Space` again to start th
 | `g` | New scramble |
 | `,` `.` | Step back and forward through the scramble |
 | `z` | Reset the cube and clear the scramble |
-| `Space` | Inspection, start, stop (any letter or number also stops) |
+| `Space` | Inspection, then hold and let go to start (any letter or number also stops) |
 | `Escape` | Reset the timer, or close an open panel |
 | `?` | Show the shortcuts |
 

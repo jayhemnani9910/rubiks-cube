@@ -4,7 +4,7 @@ import {
   rotateCube,
 } from "./cube.js";
 import { clearScramble, generateScramble, stepScramble } from "./scramble.js";
-import { toggleTimer, resetTimer, isTimerActive } from "./timer.js";
+import { pressTimer, resetTimer, isTimerActive } from "./timer.js";
 import { isAnyPanelOpen, openShortcuts } from "./panels.js";
 
 const CUBE_ROTATION_KEYS = {
@@ -16,7 +16,7 @@ const CUBE_ROTATION_KEYS = {
 
 export const handleInput = (eventKey, at) => {
   if (eventKey === " " || eventKey === "Spacebar") {
-    toggleTimer(at);
+    pressTimer(at, "key");
     return;
   }
 
