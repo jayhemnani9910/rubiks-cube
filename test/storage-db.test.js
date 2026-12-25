@@ -478,7 +478,7 @@ test("before an import every new solve is counted, also those without a session"
   ]);
 });
 
-test("the browser is asked once a visit to keep the data, from 50 solves on", async (t) => {
+test("the browser is asked once a week to keep the data, from 50 solves on", async (t) => {
   let asked = 0;
   // Node 20 has no navigator
   const real = Object.getOwnPropertyDescriptor(globalThis, "navigator");
@@ -501,10 +501,19 @@ test("the browser is asked once a visit to keep the data, from 50 solves on", as
   assert.equal(asked, 1);
   await settled();
 
-  // The next visit, with more than 50 from the start
-  storage = await load();
+  // Visits after that, with more than 50 from the start
+  const now = Date.now();
+  const visitAfter = async (days, name) => {
+    t.mock.method(Date, "now", () => now + days * 24 * 60 * 60 * 1000);
+    storage = await load();
+    many(10, name).forEach(storage.addSolve);
+    await settled();
+  };
+  await visitAfter(6, "c");
   assert.equal(asked, 1);
-  many(10, "c").forEach(storage.addSolve);
+  await visitAfter(8, "d");
+  assert.equal(asked, 2);
+  await visitAfter(9, "e");
   assert.equal(asked, 2);
 });
 

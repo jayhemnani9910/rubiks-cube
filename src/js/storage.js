@@ -191,14 +191,25 @@ const headOf = (state) => {
   return head;
 };
 
+const ASKED_KEY = "rubiksCubeAskedToKeep";
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+
 // Asks the browser not to clear the data when space runs low
 let askedToKeepData = false;
 const askToKeepData = () => {
-  // Once a visit, as the browser may have said no the last time
   if (askedToKeepData) {
     return;
   }
   askedToKeepData = true;
+  // It may have said no the last time, but Firefox shows a question for it
+  try {
+    if (Date.now() - Number(localStorage.getItem(ASKED_KEY)) < WEEK) {
+      return;
+    }
+    localStorage.setItem(ASKED_KEY, Date.now());
+  } catch {
+    // Not remembered: once a visit
+  }
   globalThis.navigator?.storage?.persist?.().catch(() => {});
 };
 
