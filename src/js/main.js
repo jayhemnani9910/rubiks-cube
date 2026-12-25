@@ -4,7 +4,7 @@ import { editScramble, generateScramble, initScrambleSteps, showScrambleOnCube }
 import { initTimer, hasJustStopped, isTimerActive, isTimerRunning, releaseTimer, stopTimer } from "./timer.js";
 import { initLastSolve, renderLastSolve, setLastSolve } from "./last-solve.js";
 import { initTrainer } from "./trainer/trainer.js";
-import { initTypedEntry } from "./typed-entry.js";
+import { focusTypedEntry, initTypedEntry } from "./typed-entry.js";
 import { initSettings } from "./settings.js";
 import { bindHistory, renderSolves } from "./history.js";
 import { renderStats } from "./stats.js";
@@ -53,6 +53,10 @@ document.addEventListener("keydown", (event) => {
     if (!event.repeat) {
       stopTimer(event.timeStamp);
     }
+    return;
+  }
+  // A time typed after a click elsewhere: the key goes on into the field
+  if (/^(\d|Backspace)$/.test(event.key) && focusTypedEntry()) {
     return;
   }
   if (event.key.startsWith("Arrow") || event.code === "Space") {

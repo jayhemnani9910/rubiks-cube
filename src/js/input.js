@@ -37,7 +37,8 @@ export const handleInput = (eventKey, at) => {
     return;
   }
 
-  switch (eventKey) {
+  // Caps Lock only matters for the turns, where a capital is the other way round
+  switch (/^[GPXZ]$/.test(eventKey) ? eventKey.toLowerCase() : eventKey) {
     case "r":
     case "l":
     case "u":

@@ -37,6 +37,15 @@ const applyMode = (mode) => {
   updateStackmat();
 };
 
+// Answers whether times are typed in now
+export const focusTypedEntry = () => {
+  const typing = getState().settings.entryMode === "typing";
+  if (typing) {
+    input()?.focus();
+  }
+  return typing;
+};
+
 export const initTypedEntry = () => {
   const select = modeSelect();
   if (!form() || !select) {
