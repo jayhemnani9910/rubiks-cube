@@ -4,19 +4,32 @@ import {
   createId,
   addSolveCapped,
   applyPenalty,
+  formatAverage,
   formatTime,
   inspectionPenaltyFor,
   parseTypedTime,
 } from "../src/js/utils.js";
 
 test("formatTime shows seconds, then minutes", () => {
-  assert.equal(formatTime(8420, 3), "08.420");
-  assert.equal(formatTime(8420, 2), "08.42");
+  assert.equal(formatTime(8420, 3), "8.420");
+  assert.equal(formatTime(8420, 2), "8.42");
   assert.equal(formatTime(61500, 3), "1:01.500");
+  assert.equal(formatTime(0, 2), "0.00");
 });
 
-test("formatTime rounds up to the next minute instead of showing 60 seconds", () => {
-  assert.equal(formatTime(59999, 2), "1:00.00");
+test("formatTime cuts and never rounds up", () => {
+  assert.equal(formatTime(9996, 2), "9.99");
+  assert.equal(formatTime(59999, 2), "59.99");
+  for (let ms = 0; ms < 130000; ms += 10) {
+    const [seconds, minutes = 0] = formatTime(ms, 2).split(":").reverse().map(Number);
+    assert.equal(Math.round((minutes * 60 + seconds) * 1000), ms);
+  }
+});
+
+test("formatAverage rounds, up to the next minute too", () => {
+  assert.equal(formatAverage(9995, 2), "10.00");
+  assert.equal(formatAverage(9994.9, 2), "9.99");
+  assert.equal(formatAverage(59999, 2), "1:00.00");
 });
 
 test("applyPenalty adds 2 seconds for +2 and returns null for DNF", () => {

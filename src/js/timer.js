@@ -222,7 +222,7 @@ export const stopTimer = () => {
 
   const context = solveContext;
   solveContext = null;
-  recordSolve(Math.round(elapsed), inspectionPenalty, context);
+  recordSolve(Math.floor(elapsed), inspectionPenalty, context);
 
   inspectionPenalty = "ok";
 };

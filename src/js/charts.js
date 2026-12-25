@@ -1,5 +1,5 @@
 import { getState, getActiveSolves } from "./storage.js";
-import { formatTime, applyPenalty, buildHistogram, isShown, rollingAverages } from "./utils.js";
+import { formatAverage, formatTime, applyPenalty, buildHistogram, isShown, rollingAverages } from "./utils.js";
 
 let ChartClass = null;
 let trendChart = null;
@@ -37,7 +37,7 @@ const toSeconds = (value) => (typeof value === "number" ? value / 1000 : null);
 // Whole seconds on the axis, decimals only when the steps need them
 const axisTime = (value, _index, ticks) => {
   const step = ticks.length > 1 ? Math.abs(ticks[1].value - ticks[0].value) : 1;
-  return formatTime(value * 1000, step >= 1 ? 0 : step >= 0.1 ? 1 : 2);
+  return formatAverage(value * 1000, step >= 1 ? 0 : step >= 0.1 ? 1 : 2);
 };
 
 const buildTrend = (solves, colors) => {
@@ -80,7 +80,7 @@ const buildBars = (solves, colors) => {
     solves.map((solve) => toSeconds(applyPenalty(solve))).filter((value) => value !== null)
   );
   const digits = size < 1 ? 1 : 0;
-  const label = (seconds) => formatTime(seconds * 1000, digits);
+  const label = (seconds) => formatAverage(seconds * 1000, digits);
   return {
     labels: bins.map(({ start }) => label(start)),
     ranges: bins.map(({ start }) => `${label(start)} to ${label(start + size)}`),
@@ -133,7 +133,7 @@ const trendOptions = (colors, precision) => {
   options.plugins.tooltip.reverse = true;
   options.plugins.tooltip.callbacks = {
     title: ([item]) => `Solve ${item.label}`,
-    label: (item) => ` ${item.dataset.label}  ${formatTime(item.parsed.y * 1000, precision)}`,
+    label: (item) => ` ${item.dataset.label}  ${(item.dataset.label === "Single" ? formatTime : formatAverage)(item.parsed.y * 1000, precision)}`,
   };
   return options;
 };

@@ -1,5 +1,6 @@
 import { getState, getActiveSolves } from "./storage.js";
 import {
+  formatAverage,
   formatTime,
   applyPenalty,
   averageName,
@@ -20,7 +21,7 @@ const statValue = (id) => document.getElementById(id);
 const pbList = () => document.getElementById("pb-list");
 const pbEmpty = () => document.getElementById("pb-empty");
 
-const formatStat = (value, precision) => {
+const formatStat = (value, precision, format = formatTime) => {
   if (value === "DNF") {
     return "DNF";
   }
@@ -29,7 +30,7 @@ const formatStat = (value, precision) => {
     return "--";
   }
 
-  return formatTime(value, precision);
+  return format(value, precision);
 };
 
 const formatDate = (isoString) => {
@@ -140,12 +141,12 @@ const renderAverages = (solves, precision) => {
         name,
         averageCell(
           `stat-ao${count}-full`,
-          formatStat(now, precision),
+          formatStat(now, precision, formatAverage),
           now === null ? null : solves.slice(0, count)
         ),
         averageCell(
           `stat-ao${count}-best`,
-          formatStat(best?.value, precision),
+          formatStat(best?.value, precision, formatAverage),
           best && solves.slice(best.index, best.index + count)
         )
       );
@@ -168,7 +169,7 @@ const renderDays = (solves, precision) => {
       name.textContent = formatDate(date);
       const cells = [
         count.toLocaleString(),
-        formatStat(mean, precision),
+        formatStat(mean, precision, formatAverage),
         formatStat(best, precision),
         (spentMs / 60000).toFixed(1),
       ].map((text) => {
@@ -199,8 +200,8 @@ export const renderStats = () => {
   // Compact stats bar
   setTexts({
     "stat-best": formatStat(best, precision),
-    "stat-ao5": formatStat(computeAverageOf(solves, 5), precision),
-    "stat-ao12": formatStat(computeAverageOf(solves, 12), precision),
+    "stat-ao5": formatStat(computeAverageOf(solves, 5), precision, formatAverage),
+    "stat-ao12": formatStat(computeAverageOf(solves, 12), precision, formatAverage),
   });
 
   renderLastSolve();
@@ -216,8 +217,8 @@ export const renderStats = () => {
   setTexts({
     "stat-best-full": formatStat(best, precision),
     "stat-worst": formatStat(worst, precision),
-    "stat-mean": formatStat(computeAverage(times), precision),
-    "stat-deviation": formatStat(standardDeviation(times), precision),
+    "stat-mean": formatStat(computeAverage(times), precision, formatAverage),
+    "stat-deviation": formatStat(standardDeviation(times), precision, formatAverage),
     "stat-count": `${solves.length.toLocaleString()} solve${solves.length === 1 ? "" : "s"}${
       dnfs ? `, ${dnfs.toLocaleString()} DNF` : ""
     }`,

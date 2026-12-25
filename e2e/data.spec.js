@@ -11,7 +11,7 @@ import {
 
 test("solves of the old version move to the database, and the old copy stays", async ({ page }) => {
   await openApp(page, { solves: [solve("b", { timeMs: 9000 }), solve("a")] });
-  await expect(page.locator("#stat-best")).toHaveText("09.000");
+  await expect(page.locator("#stat-best")).toHaveText("9.000");
   await expectSaved(page, 2);
   const old = await page.evaluate(() => JSON.parse(localStorage.rubiksCubeState).solves.length);
   expect(old).toBe(2);

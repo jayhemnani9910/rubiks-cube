@@ -44,7 +44,7 @@ test("+2 and DNF change the last solve", async ({ page }) => {
   await startTimer(page);
   await page.keyboard.press("Space");
   await page.click('[data-penalty="plus2"]');
-  await expect(page.locator("#timer")).toHaveText(/^02\./);
+  await expect(page.locator("#timer")).toHaveText(/^2\./);
   await page.click('[data-penalty="dnf"]');
   await expect(page.locator("#timer")).toHaveText("DNF");
   await expect.poll(async () => (await savedSolves(page))[0].penalty).toBe("dnf");
