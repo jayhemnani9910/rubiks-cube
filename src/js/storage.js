@@ -27,6 +27,7 @@ const DEFAULT_STATE = {
     precision: 3,
     entryMode: "timer",
     skippedCases: [],
+    lastExportAt: null,
   },
   tutorial: {
     completed: {},

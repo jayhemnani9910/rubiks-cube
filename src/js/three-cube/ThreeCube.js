@@ -360,6 +360,17 @@ const resetCube = () => {
 };
 
 /**
+ * Show a solved cube with these moves done, seen from where it is seen now
+ */
+export const showMoves = (sequence) => {
+  if (!cubeGroup) return;
+  const { x, y } = cubeGroup.rotation;
+  resetCube();
+  setView(x, y);
+  applyScramble(sequence);
+};
+
+/**
  * Rebuild cube with a new size
  */
 export const rebuildCube = (newSize) => {

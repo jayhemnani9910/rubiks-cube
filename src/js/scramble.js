@@ -1,4 +1,4 @@
-import { resetCube, applyScrambleToThreeCube } from "./cube.js";
+import { resetCube, applyScrambleToThreeCube, showOnThreeCube } from "./cube.js";
 import { EMPTY_SCRAMBLE } from "./utils.js";
 import { getState } from "./storage.js";
 import { buildScramble, getCubeConfig, parseScramble } from "./cubes.js";
@@ -15,6 +15,44 @@ export const updateCubeNote = () => {
   if (cubeNote) {
     cubeNote.classList.toggle("hide", getCubeSize() <= 3);
   }
+};
+
+const moveElements = () => [...document.querySelectorAll("#seq .scramble-move")];
+
+// How many moves of the scramble the cube shows; null when it is not being stepped through
+let step = null;
+
+// Shows the cube after the first `count` moves, to find where a scramble went wrong
+const goToStep = (count) => {
+  const elements = moveElements();
+  if (!elements.length) {
+    return;
+  }
+  showOnThreeCube(elements.slice(0, count).map((element) => element.textContent));
+  elements.forEach((element, i) => element.classList.toggle("scramble-ahead", i >= count));
+  step = count === elements.length ? null : count;
+};
+
+export const stepScramble = (by) => {
+  const { length } = moveElements();
+  goToStep(Math.min(Math.max((step ?? length) + by, 0), length));
+};
+
+// A solve starts from the whole scramble
+export const showWholeScramble = () => {
+  if (step !== null) {
+    goToStep(moveElements().length);
+  }
+};
+
+export const initScrambleSteps = () => {
+  document.getElementById("seq")?.addEventListener("click", ({ target }) => {
+    const index = moveElements().indexOf(target);
+    // Not in the middle of a solve
+    if (index >= 0 && !document.body.matches(".timing, .inspecting")) {
+      goToStep(index + 1);
+    }
+  });
 };
 
 const showScramble = (sequence, cubeType, caseId = "") => {
@@ -37,7 +75,15 @@ const showScramble = (sequence, cubeType, caseId = "") => {
   const sequenceElement = document.getElementById("seq");
   if (sequenceElement) {
     sequenceElement.classList.remove("scramble-loading");
-    sequenceElement.textContent = sequence.join(" ");
+    sequenceElement.replaceChildren(
+      ...sequence.flatMap((token, i) => {
+        const element = document.createElement("span");
+        element.className = "scramble-move";
+        element.textContent = token;
+        return i ? [" ", element] : [element];
+      })
+    );
+    step = null;
     sequenceElement.dataset.cube = config.label;
     sequenceElement.dataset.caseId = caseId;
   }

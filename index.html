@@ -165,6 +165,8 @@
                     <button type="button" id="import-json">Import</button>
                     <input type="file" id="import-file" class="hide" accept=".json,.txt,application/json,text/plain">
                 </div>
+                <p id="backup-note" class="setting-note setting-warning hide"></p>
+                <p id="install-note" class="setting-note hide">On an iPhone or iPad, add this page to the Home Screen (Share, then Add to Home Screen). Safari can delete the data of sites you have not opened for a week.</p>
                 <p class="setting-note">Import reads exports from this app and from csTimer.</p>
             </div>
         </div>
@@ -209,6 +211,16 @@
                     </thead>
                     <tbody id="average-rows"></tbody>
                 </table>
+                <div class="pb-section">
+                    <div class="section-title">Practice by Day</div>
+                    <div id="day-empty" class="empty-state">No dated solves yet</div>
+                    <table id="day-table" class="average-table hide">
+                        <thead>
+                            <tr><th scope="col">Day</th><th scope="col">Solves</th><th scope="col">Mean</th><th scope="col">Best</th><th scope="col">Minutes</th></tr>
+                        </thead>
+                        <tbody id="day-rows"></tbody>
+                    </table>
+                </div>
                 <div class="pb-section">
                     <div class="section-title">PB Progression</div>
                     <div id="pb-empty" class="empty-state">No PBs yet</div>
@@ -339,6 +351,7 @@
                 <div><dt><kbd>Space</kbd></dt><dd>Inspection, start, stop. Any key stops.</dd></div>
                 <div><dt><kbd>Esc</kbd></dt><dd>Reset the timer, or close a panel</dd></div>
                 <div><dt><kbd>G</kbd></dt><dd>New scramble</dd></div>
+                <div><dt><kbd>,</kbd> <kbd>.</kbd></dt><dd>Step back and forward through the scramble</dd></div>
                 <div><dt><kbd>Z</kbd></dt><dd>Reset the cube</dd></div>
                 <div><dt><kbd>R</kbd> <kbd>L</kbd> <kbd>U</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>B</kbd></dt><dd>Turn a face clockwise</dd></div>
                 <div><dt><kbd>Shift</kbd> + face key</dt><dd>Turn it counter-clockwise</dd></div>

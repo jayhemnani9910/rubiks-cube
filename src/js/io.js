@@ -1,4 +1,5 @@
-import { getState, getActiveSolves, replaceState, addImportedSessions } from "./storage.js";
+import { solvesToBackUp } from "./practice.js";
+import { getState, getActiveSolves, updateSettings, replaceState, addImportedSessions } from "./storage.js";
 import { isCsTimerExport, readCsTimer } from "./cstimer.js";
 import { formatTime, applyPenalty } from "./utils.js";
 
@@ -19,9 +20,22 @@ const downloadFile = (content, filename, type) => {
   URL.revokeObjectURL(url);
 };
 
+// These solves are only in this browser, and browsers do clear old data
+export const renderBackupNote = () => {
+  const note = document.getElementById("backup-note");
+  const { solves, settings } = getState();
+  const count = solvesToBackUp(solves, settings.lastExportAt);
+  note?.classList.toggle("hide", !count);
+  if (note && count) {
+    note.textContent = `${count.toLocaleString()} solves are only in this browser. Export them to keep a copy.`;
+  }
+};
+
 const exportJson = () => {
   const data = JSON.stringify(getState(), null, 2);
   downloadFile(data, "rubiks-cube-data.json", "application/json");
+  updateSettings({ lastExportAt: new Date().toISOString() });
+  renderBackupNote();
 };
 
 const escapeCsv = (value) => {

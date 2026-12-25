@@ -18,6 +18,9 @@ All notable changes to this project are written down here. The format follows [K
 - +2, DNF and Delete buttons under the timer for the solve just made.
 - Inspection calls at 8 and 12 seconds.
 - Last-layer trainer: all 21 PLL and 57 OLL cases, with times per case.
+- Step through a scramble by clicking a move, or with `,` and `.`.
+- Practice by day: solves, mean, best and minutes.
+- A reminder to export, and a note about Safari deleting old site data on iPhones.
 - Type or paste your own scramble.
 - A layout for phones held sideways.
 - Demo GIF, changelog, and tests for scrambles and time formatting, which now run in CI.

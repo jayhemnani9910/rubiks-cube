@@ -257,6 +257,10 @@ a {
   flex: 1;
 }
 
+.scramble-move { cursor: pointer; }
+.scramble-move:hover { color: var(--color-accent); }
+.scramble-ahead { opacity: 0.35; }
+
 .scramble-loading::after {
   content: "Making a scramble…";
   color: var(--color-text-tertiary);
@@ -771,6 +775,8 @@ body.timing .timer-display {
   font-size: 0.75rem;
   color: var(--color-text-tertiary);
 }
+
+.setting-warning { color: var(--color-accent); }
 
 /* ===== Stats Panel — Glass Cards ===== */
 .stats-grid-full {

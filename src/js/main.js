@@ -1,6 +1,6 @@
 import { handleInput } from "./input.js";
 import { initCube } from "./cube.js";
-import { editScramble, generateScramble } from "./scramble.js";
+import { editScramble, generateScramble, initScrambleSteps } from "./scramble.js";
 import { initTimer, isTimerRunning, stopTimer } from "./timer.js";
 import { initLastSolve, setLastSolve } from "./last-solve.js";
 import { initTrainer } from "./trainer/trainer.js";
@@ -10,7 +10,7 @@ import { bindHistory, renderSolves } from "./history.js";
 import { renderStats } from "./stats.js";
 import { initCharts, renderCharts } from "./charts.js";
 import { initSessions } from "./sessions.js";
-import { initIO } from "./io.js";
+import { initIO, renderBackupNote } from "./io.js";
 import { initPwa } from "./pwa.js";
 import { initPreview } from "./preview.js";
 import { initLeaderboard } from "./leaderboard.js";
@@ -78,6 +78,7 @@ initTimer({
   },
 });
 bindHistory();
+initScrambleSteps();
 initTypedEntry();
 initSettings();
 initSessions();
@@ -108,3 +109,4 @@ initTrainer({ onChange: generateScramble });
 initLastSolve({ onChange: renderAll });
 onExternalChange(renderAll);
 onPanelView(renderAll);
+onPanelView(renderBackupNote);

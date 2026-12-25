@@ -25,6 +25,7 @@ Press `g` for a scramble, `Space` to start inspection, `Space` again to start th
 | `Shift` + face key | Turn it counter-clockwise |
 | Arrow keys | Rotate the view |
 | `g` | New scramble |
+| `,` `.` | Step back and forward through the scramble |
 | `z` | Reset the cube and clear the scramble |
 | `Space` | Inspection, start, stop (any letter or number also stops) |
 | `Escape` | Reset the timer, or close an open panel |
@@ -32,9 +33,11 @@ Press `g` for a scramble, `Space` to start inspection, `Space` again to start th
 
 Pick the cube size at the top of the page. Pick **3x3 PLL** or **3x3 OLL** from the cube menu to train last-layer cases. You get scrambles that end in one case, see its name and an algorithm after each try, and slow cases come up more often. The Cases tab in the stats panel shows your times per case and lets you switch cases off. These times stay out of your 3x3 stats.
 
+Not sure you scrambled it right? Click a move in the scramble and the cube shows how it should look at that point.
+
 The pencil next to the scramble lets you type or paste your own. Everything else is in the two panels on the right:
 
-- **Stats:** best, worst, mean and deviation, current and best Ao5, Ao12, Ao50, Ao100 and Ao1000 (click one to see its solves and copy them), your last 10 personal bests, solve history (set +2 or DNF, or delete a solve), a trend chart with Ao5 and Ao12 lines, and a histogram. Each cube size and session has its own numbers, and Clear Session wipes only the ones you're looking at.
+- **Stats:** best, worst, mean and deviation, current and best Ao5, Ao12, Ao50, Ao100 and Ao1000 (click one to see its solves and copy them), your practice per day (solves, mean, best, minutes), your last 10 personal bests, solve history (set +2 or DNF, or delete a solve), a trend chart with Ao5 and Ao12 lines, and a histogram. Each cube size and session has its own numbers, and Clear Session wipes only the ones you're looking at.
 - **Settings:** timer or typed times, inspection, sounds, dark or light theme, 2 or 3 decimals, sessions (new, rename, delete), the tutorial, export as JSON (everything) or CSV (the solves you're looking at), and import.
 
 **Using a Stackmat or another timer?** Set "Enter times by" to Typing and type each time: `12.34`, `1234` and `1:02.50` all work, `12.34+` is a time with the +2 already in it, and `DNF` is a DNF.
@@ -58,7 +61,7 @@ It's a static Vite app with no backend. Three.js draws the cube and Chart.js dra
 
 **Averages** drop the top and bottom 5%, rounded up. That's one solve from each end for Ao5 and Ao12, five for Ao100, fifty for Ao1000. Too many DNFs makes the average a DNF.
 
-**Your data** stays in your browser: solves in IndexedDB, with no limit on how many, and settings in `localStorage`. There's no account, and your times don't leave your browser unless you export them.
+**Your data** stays in your browser: solves in IndexedDB, with no limit on how many, and settings in `localStorage`. There's no account, and your times don't leave your browser unless you export them. Settings reminds you when 100 or more solves are in no export yet.
 
 **Offline:** a service worker caches the app, and you can install it as a PWA. Offline works once the first visit has finished loading.
 

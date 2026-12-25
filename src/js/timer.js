@@ -7,6 +7,7 @@ import {
   EMPTY_SCRAMBLE,
 } from "./utils.js";
 import { getCubeConfig } from "./cubes.js";
+import { showWholeScramble } from "./scramble.js";
 import { keepScreenOn, letScreenSleep } from "./wake-lock.js";
 import { playInspectionCall, playStartSound, playStopSound } from "./sound.js";
 
@@ -270,6 +271,7 @@ export const toggleTimer = () => {
   if (document.querySelector("#seq.scramble-loading")) {
     return;
   }
+  showWholeScramble();
   if (inspectionEnabled) {
     if (!inspectionActive) {
       elapsed = 0;

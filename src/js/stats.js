@@ -10,6 +10,7 @@ import {
 } from "./utils.js";
 import { renderLastSolve } from "./last-solve.js";
 import { renderTrainer } from "./trainer/trainer.js";
+import { practiceByDay } from "./practice.js";
 import { openAverage } from "./average-view.js";
 
 const AVERAGES = [5, 12, 50, 100, 1000];
@@ -152,6 +153,34 @@ const renderAverages = (solves, precision) => {
   );
 };
 
+const SHOWN_DAYS = 14;
+
+const renderDays = (solves, precision) => {
+  const days = practiceByDay(solves).slice(0, SHOWN_DAYS);
+  document.getElementById("day-empty")?.classList.toggle("hide", days.length > 0);
+  document.getElementById("day-table")?.classList.toggle("hide", !days.length);
+  document.getElementById("day-rows")?.replaceChildren(
+    ...days.map(({ date, count, mean, best, spentMs }) => {
+      const row = document.createElement("tr");
+      const name = document.createElement("th");
+      name.scope = "row";
+      name.textContent = formatDate(date);
+      const cells = [
+        count.toLocaleString(),
+        formatStat(mean, precision),
+        formatStat(best, precision),
+        (spentMs / 60000).toFixed(1),
+      ].map((text) => {
+        const cell = document.createElement("td");
+        cell.textContent = text;
+        return cell;
+      });
+      row.append(name, ...cells);
+      return row;
+    })
+  );
+};
+
 const setTexts = (texts) =>
   Object.entries(texts).forEach(([id, text]) => {
     const element = statValue(id);
@@ -193,5 +222,6 @@ export const renderStats = () => {
     }`,
   });
   renderAverages(solves, precision);
+  renderDays(solves, precision);
   renderPbHistory(solves, precision);
 };

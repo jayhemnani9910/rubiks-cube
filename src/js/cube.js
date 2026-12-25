@@ -1,7 +1,7 @@
 import { EMPTY_SCRAMBLE } from "./utils.js";
 import { syncPreview } from "./preview.js";
 import { getCubeSize, resetCubeState, applyMoveToState } from "./dynamic-cube.js";
-import { initThreeCube, rotateFace as threeRotateFace, resetCube as threeResetCube, rotateCubeView, dragCubeView, applyScramble as threeApplyScramble, rebuildCube } from "./three-cube/ThreeCube.js";
+import { initThreeCube, rotateFace as threeRotateFace, resetCube as threeResetCube, rotateCubeView, dragCubeView, applyScramble as threeApplyScramble, showMoves, rebuildCube } from "./three-cube/ThreeCube.js";
 
 let threeCube = null;
 let pendingRebuildSize = null;
@@ -108,6 +108,13 @@ export const resetCube = () => {
 export const applyScrambleToThreeCube = (sequence) => {
   if (threeCube) {
     threeApplyScramble(sequence);
+  }
+};
+
+// Leaves the scramble text and the view alone
+export const showOnThreeCube = (sequence) => {
+  if (threeCube) {
+    showMoves(sequence);
   }
 };
 
