@@ -140,8 +140,6 @@ const renderAll = () => {
 
 initTrainer({
   onChange: () => {
-    // Its "Same scramble" may be for another colour
-    hideToast();
     generateScramble();
     renderLastSolve();
   },

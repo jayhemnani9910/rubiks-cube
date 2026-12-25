@@ -11,7 +11,11 @@ const toast = () => document.getElementById("toast");
 
 export const isToastOpen = () => !toast()?.classList.contains("hide");
 
-export const hideToast = () => {
+// With a text, only a message that starts with it
+export const hideToast = (start = "") => {
+  if (!document.getElementById("toast-text").textContent.startsWith(start)) {
+    return;
+  }
   clearTimeout(hideTimer);
   toast()?.classList.add("hide");
   // Not at once: it has the same buttons, and a late click was meant for the short one
@@ -61,6 +65,6 @@ export const showToast = (
   if (stays) {
     staying = [text, [label, action], [otherLabel, otherAction], { stays }];
   } else {
-    hideTimer = setTimeout(hideToast, SHOWN_FOR);
+    hideTimer = setTimeout(() => hideToast(), SHOWN_FOR);
   }
 };

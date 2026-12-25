@@ -771,6 +771,8 @@ test.describe("on the smallest phones", () => {
 });
 
 test("switching all cases on or off can be taken back, and keeps the scramble it can", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
   await openApp(page, { settings: { cubeType: "PLL" } });
   const scramble = page.locator("#seq");
   const count = page.locator("#case-count");
@@ -798,19 +800,52 @@ test("switching all cases on or off can be taken back, and keeps the scramble it
 
   // Now it cannot
   await box(shown).uncheck();
-  await expect(scramble).not.toHaveText(before);
-  await expect(scramble).not.toHaveAttribute("data-case-id", shown);
+  await expect(scramble).toHaveAttribute("data-case-id", /./);
+  expect([shown, other]).not.toContain(await scramble.getAttribute("data-case-id"));
+
+  // Taken back from another cube
+  await page.click('[data-cases="none"]');
+  await page.keyboard.press("Escape");
+  await page.selectOption("#cube-select", "3x3");
+  await page.keyboard.press("Control+z");
+  await page.selectOption("#cube-select", "PLL");
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="cases"]');
+  await expect(count).toHaveText("19 of 21 on");
+  expect(errors).toEqual([]);
+});
+
+test("switching a case off leaves the undo of a delete alone", async ({ page }) => {
+  await openApp(page, { settings: { cubeType: "PLL" } });
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  await expectSaved(page, 1);
+  await expect(page.locator("#seq")).toHaveAttribute("data-case-id", /./);
+  const shown = await page.locator("#seq").getAttribute("data-case-id");
+  await page.locator("#last-solve").getByRole("button", { name: "Delete" }).click();
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="cases"]');
+  await page.locator(`#case-rows input[value="${shown}"]`).uncheck();
+  await page.click("#toast-action");
+  await expectSaved(page, 1);
 });
 
 test("a cross scramble does not come back for another colour", async ({ page }) => {
   await openApp(page, { settings: { cubeType: "CROSS" } });
-  await startTimer(page);
-  await page.keyboard.press("Space");
-  await expectSaved(page, 1);
-  await expect(page.locator("#seq")).toHaveAttribute("data-case-id", /\d/);
   await page.click("#stats-toggle");
   await page.click('[data-tab="cases"]');
+  // Hardly ever that short on another colour too
+  await page.click('[data-cases="none"]');
+  await page.locator('#case-rows input[value="2"]').check();
+  await expect(page.locator("#seq")).toHaveAttribute("data-case-id", "2");
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => document.activeElement.blur());
+  await startTimer(page);
+  // With the mouse, while the clock runs
+  await page.click("#stats-toggle");
   await page.selectOption("#cross-color", "Blue");
+  await page.keyboard.press("Space");
+  await expectSaved(page, 1);
   await page.keyboard.press("Escape");
   await expect(page.locator("#seq")).toHaveAttribute("data-case-id", /\d/);
   await page.locator("#last-solve").getByRole("button", { name: "Delete" }).click();

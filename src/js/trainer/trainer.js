@@ -51,7 +51,7 @@ export const nextTraining = async () => {
 };
 
 // Nothing when the colour was changed since, as it was for a cross of `length` moves
-const shortestCross = (scramble, length) => {
+export const shortestCross = (scramble, length) => {
   const moves = crossScramble(scramble);
   const { crossColor } = getState().settings;
   const cross =
@@ -137,19 +137,23 @@ const setCases = (type, ids, on) => {
   updateSettings({ skippedCases: on ? others : [...others, ...keys] });
 };
 
+const ALL_CASES = "All cases";
+
 // `onChange` runs when the scramble on screen is no longer one to train
 export const initTrainer = ({ onChange }) => {
   const color = document.getElementById("cross-color");
   color?.replaceChildren(...CROSS_COLORS.map((name) => new Option(name, name)));
   color?.addEventListener("change", ({ target }) => {
     updateSettings({ crossColor: target.value });
+    // Its "Same scramble" may be for another colour
+    hideToast();
     onChange();
   });
   const casesChanged = () => {
     // It could take back an older choice
-    hideToast();
+    hideToast(ALL_CASES);
     const { cubeType } = getState().settings;
-    if (!pickedFrom(cubeType).includes(document.getElementById("seq")?.dataset.caseId)) {
+    if (isTraining() && !pickedFrom(cubeType).includes(document.getElementById("seq")?.dataset.caseId)) {
       onChange();
     }
   };
@@ -169,7 +173,7 @@ export const initTrainer = ({ onChange }) => {
         casesChanged();
       };
       change(() => setCases(cubeType, CASES[cubeType].map(({ id }) => id), allOn));
-      showToast(`All cases ${allOn ? "on" : "off"}`, [
+      showToast(`${ALL_CASES} ${allOn ? "on" : "off"}`, [
         UNDO,
         () => change(() => updateSettings({ skippedCases })),
       ]);

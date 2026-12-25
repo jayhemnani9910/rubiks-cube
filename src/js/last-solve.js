@@ -1,5 +1,5 @@
 import { getActiveSolves, getState, updateSolvePenalty, deleteSolve } from "./storage.js";
-import { showCaseNote } from "./trainer/trainer.js";
+import { shortestCross, showCaseNote } from "./trainer/trainer.js";
 import { isTimerActive, showSolve, resetTimer } from "./timer.js";
 import { showAgain } from "./scramble.js";
 import { showToast, UNDO } from "./toast.js";
@@ -8,8 +8,6 @@ import { isBigCube, newRecords } from "./utils.js";
 const bar = () => document.getElementById("last-solve");
 
 let lastId = null;
-// The colour its cross was for
-let lastCrossColor = null;
 
 // The solve just made, while its cube and session are still the ones on screen
 const lastSolve = () => {
@@ -51,7 +49,6 @@ export const renderLastSolve = () => {
 
 export const setLastSolve = (solve) => {
   lastId = solve.id;
-  lastCrossColor = getState().settings.crossColor;
 };
 
 // The clock shows the last solve, so it follows a change made in the history
@@ -93,8 +90,7 @@ export const deleteLastSolve = () => {
   // After a false start the cube in your hands still has that scramble
   const { cubeType, caseId } = solve;
   const sequence = solve.scramble?.split(/\s+/).filter(Boolean) ?? [];
-  const isOtherCross =
-    cubeType === "CROSS" && getState().settings.crossColor !== lastCrossColor;
+  const isOtherCross = cubeType === "CROSS" && !shortestCross(solve.scramble, caseId);
   const again = () => {
     if (!isTimerActive()) {
       showAgain({ sequence, cubeType, caseId });

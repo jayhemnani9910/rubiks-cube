@@ -38,7 +38,9 @@ export const firstAverages = (solves) => {
   solves.forEach((solve) => {
     const time = solve.caseId ? applyPenalty(solve) : null;
     if (time !== null) {
-      byCase.set(solve.caseId, [...(byCase.get(solve.caseId) ?? []), time]);
+      const times = byCase.get(solve.caseId) ?? [];
+      times.push(time);
+      byCase.set(solve.caseId, times);
     }
   });
   return new Map(

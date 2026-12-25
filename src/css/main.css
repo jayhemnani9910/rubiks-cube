@@ -424,6 +424,7 @@ body:not(.inspecting) .case-note:not(.hide) ~ .timer-hint { display: none; }
 }
 
 .case-tools span { margin-right: auto; }
+.case-tools button { white-space: nowrap; }
 
 .case-table label {
   display: flex;
