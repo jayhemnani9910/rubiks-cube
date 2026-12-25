@@ -4,6 +4,26 @@ export const isShown = (element) => Boolean(element) && element.offsetParent !==
 // A phone or tablet: no keys to mention
 export const isTouchDevice = () => window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 
+// The Latin letter on the key for keyboards that type others, like Russian or Greek ones,
+// and for keys an input method (Chinese, Japanese, Korean) keeps to itself. An accented
+// letter is not one of those: on a Turkish keyboard ö would become the X.
+export const keyOf = ({ key, code = "", shiftKey = false }) => {
+  if (code === "Space") {
+    return " ";
+  }
+  if (key !== "Process" && !/^(?!\p{Script=Latin})[\p{L}\p{M}]$/u.test(key)) {
+    return key;
+  }
+  const letter = /^Key([A-Z])$/.exec(code)?.[1];
+  if (letter) {
+    // Caps Lock counts too, for alphabets that have capitals
+    const hasCase = key !== "Process" && key.toLowerCase() !== key.toUpperCase();
+    const capital = hasCase ? key === key.toUpperCase() : shiftKey;
+    return capital ? letter : letter.toLowerCase();
+  }
+  return { Comma: ",", Period: "." }[code] ?? key;
+};
+
 // Cut to the shown decimals, not rounded, like an official result: 9.996 is 9.99
 export const formatTime = (milliseconds, precision = 3) => {
   const scale = 10 ** precision;
@@ -299,7 +319,7 @@ export const outlierLimit = (seconds) => {
   const high = sorted[Math.floor((sorted.length * 3) / 4)];
   const limit = Math.ceil(high + 3 * Math.max(high - low, high / 10));
   const over = sorted.filter((value) => value > limit).length;
-  return over > 0 && over <= Math.max(1, sorted.length / 20) ? limit : null;
+  return over > 0 && over <= Math.max(2, sorted.length / 20) ? limit : null;
 };
 
 // Counts solves per time bin. Seconds in, bins on round numbers out. Outliers share one

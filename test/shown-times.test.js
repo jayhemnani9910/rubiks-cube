@@ -50,6 +50,7 @@ test("a slower group of times is not taken for outliers", () => {
   assert.equal(outlierLimit([...group(80, 12), ...group(20, 30)]), null);
   assert.equal(outlierLimit([...group(400, 17), ...group(100, 45)]), null);
   assert.ok(outlierLimit([...group(98, 12), 600, 700]));
+  assert.ok(outlierLimit([...group(18, 12), 500, 600]));
 });
 
 test("the last bar never claims a time is over more than it is", () => {

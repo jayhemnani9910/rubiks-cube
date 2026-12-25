@@ -480,12 +480,18 @@ test("before an import every new solve is counted, also those without a session"
 
 test("the browser is asked once a visit to keep the data, from 50 solves on", async (t) => {
   let asked = 0;
-  const { storage: real } = navigator;
-  Object.defineProperty(navigator, "storage", {
+  // Node 20 has no navigator
+  const real = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  Object.defineProperty(globalThis, "navigator", {
     configurable: true,
-    value: { persist: async () => (asked += 1) },
+    value: { storage: { persist: async () => (asked += 1) } },
   });
-  t.after(() => Object.defineProperty(navigator, "storage", { configurable: true, value: real }));
+  t.after(() => {
+    delete globalThis.navigator;
+    if (real) {
+      Object.defineProperty(globalThis, "navigator", real);
+    }
+  });
   const many = (count, name) => Array.from({ length: count }, (_, i) => solve(`${name}${i}`));
 
   let storage = await load();
@@ -500,4 +506,14 @@ test("the browser is asked once a visit to keep the data, from 50 solves on", as
   assert.equal(asked, 1);
   many(10, "c").forEach(storage.addSolve);
   assert.equal(asked, 2);
+});
+
+test("a session is named after one that has new solves", async () => {
+  oldSave([solve("a")]);
+  const storage = await load();
+  const { joins } = storage.newInExport({
+    sessions: [{ id: "s", name: "Renamed there" }, { id: "x", name: "Main" }],
+    solves: [solve("a"), solve("b", { sessionId: "x" })],
+  });
+  assert.deepEqual(joins, [{ name: "Main", count: 1, into: "Main" }]);
 });

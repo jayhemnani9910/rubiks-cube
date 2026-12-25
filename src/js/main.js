@@ -1,4 +1,4 @@
-import { handleInput, keyOf } from "./input.js";
+import { handleInput } from "./input.js";
 import { initCube } from "./cube.js";
 import { editScramble, generateScramble, initScrambleSteps, showScrambleOnCube } from "./scramble.js";
 import { initTimer, hasJustStopped, isTimerActive, isTimerRunning, releaseTimer, stopTimer } from "./timer.js";
@@ -19,6 +19,7 @@ import { initAverageView } from "./average-view.js";
 import { initPanels, isOverlayOpen, onPanelView } from "./panels.js";
 import { getState, loadSolves, onExternalChange } from "./storage.js";
 import { warmUp } from "./random-state/scrambler.js";
+import { keyOf } from "./utils.js";
 
 // The solver needs a moment to set up; let it work while the page loads
 warmUp(getState().settings.cubeType);
@@ -34,7 +35,6 @@ const STOP_KEYS = /^(.|Enter|Shift|Tab|Backspace|Control|Alt|Meta|Arrow.*)$/;
 
 document.addEventListener("keydown", (event) => {
   const tagName = event.target.tagName;
-  const key = keyOf(event);
   if (tagName === "INPUT" || tagName === "SELECT" || tagName === "TEXTAREA") {
     return;
   }
@@ -48,6 +48,7 @@ document.addEventListener("keydown", (event) => {
   if (isOverlayOpen() && !(event.code === "Space" && isTimerRunning())) {
     return;
   }
+  const key = keyOf(event);
   // Any key you would hit stops the clock; Escape throws the solve away
   if (isTimerRunning() && STOP_KEYS.test(key)) {
     event.preventDefault();

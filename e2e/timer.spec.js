@@ -596,6 +596,7 @@ test("keys work on a keyboard with other letters or an input method", async ({ p
   await page.waitForTimeout(500);
   // The 2 of a French keyboard types this one without Shift
   await press("é", "Digit2");
+  await expect(page.locator('[data-penalty="plus2"]')).toHaveAttribute("aria-pressed", "false");
   await press("ч", "KeyX");
   await expect.poll(async () => (await savedSolves(page))[0].penalty).toBe("dnf");
 });

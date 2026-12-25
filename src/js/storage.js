@@ -192,7 +192,13 @@ const headOf = (state) => {
 };
 
 // Asks the browser not to clear the data when space runs low
+let askedToKeepData = false;
 const askToKeepData = () => {
+  // Once a visit, as the browser may have said no the last time
+  if (askedToKeepData) {
+    return;
+  }
+  askedToKeepData = true;
   globalThis.navigator?.storage?.persist?.().catch(() => {});
 };
 
@@ -456,7 +462,12 @@ export const newInExport = (data) => {
     sessionId: place.get(solve.sessionId) ?? solve.sessionId,
   }));
   // One line for each session they end up in
-  const names = new Map(theirs.sessions.map(({ id, name }) => [place.get(id) ?? id, name]).reverse());
+  const names = new Map(
+    theirs.sessions
+      .filter(({ id }) => place.has(id))
+      .map(({ id, name }) => [place.get(id), name])
+      .reverse()
+  );
   const counts = new Map([...place.values()].map((id) => [id, 0]));
   added.forEach(({ sessionId }) => counts.set(sessionId, (counts.get(sessionId) ?? 0) + 1));
   const joins = [...counts].map(([id, count]) => ({
@@ -604,16 +615,13 @@ const maxSolves = () => (db ? Infinity : MAX_LOCAL_SOLVES);
 
 // By now there is something worth keeping
 const KEEP_DATA_AT = 50;
-let askedToKeepData = false;
 
 export const addSolve = (solve) => {
   updateState(
     (state) => ({ ...state, solves: addSolveCapped(state.solves, solve, maxSolves()) }),
     (solveDb) => insertSolve(solveDb, solve)
   );
-  // Once a visit, as the browser may have said no the last time
-  if (!askedToKeepData && cachedState.solves.length >= KEEP_DATA_AT) {
-    askedToKeepData = true;
+  if (cachedState.solves.length >= KEEP_DATA_AT) {
     askToKeepData();
   }
 };

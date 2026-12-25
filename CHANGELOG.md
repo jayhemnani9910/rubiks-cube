@@ -79,7 +79,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
-- The browser is asked to keep your solves on each visit once there are 50 or more. It was asked only at solve 50, so never for those who already had more.
+- The browser is asked to keep your solves after the first solve of each visit, once there are 50 or more. It was asked only at solve 50, so never for those who already had more.
 - The letter keys work on keyboards that type other letters, like Russian or Greek ones.
 - The CSV says it is UTF-8, so spreadsheets show accents in notes right.
 - With two decimals an average is the average of the times on screen, as in official results. It could be 0.01 off, and a time that looked the same could count as a record.
