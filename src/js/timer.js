@@ -297,8 +297,9 @@ export const toggleTimer = () => {
   startTimer();
 };
 
-// The other hand often lands a moment after the one that stopped the clock
-export const hasJustStopped = () => performance.now() - stoppedAt < RESTART_DELAY;
+// The other hand often lands a moment after the one that stopped the clock. `at` is when
+// it did: a busy page can hear of it much later.
+export const hasJustStopped = (at = performance.now()) => at - stoppedAt < RESTART_DELAY;
 
 export const isTimerActive = () => timerRunning || inspectionActive;
 
@@ -358,7 +359,7 @@ export const initTimer = ({ onSolve } = {}) => {
     "click",
     (event) => {
       // Only the click that belongs to that touch; one from the keyboard has no detail
-      const secondThumb = hasJustStopped() && event.pointerType !== "mouse";
+      const secondThumb = hasJustStopped(event.timeStamp) && event.pointerType !== "mouse";
       if ((stoppedByTouch || secondThumb) && event.detail) {
         event.preventDefault();
         event.stopPropagation();

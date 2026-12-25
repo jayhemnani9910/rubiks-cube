@@ -61,7 +61,7 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
   }
   // Must not turn or clear the next scramble
-  if (hasJustStopped()) {
+  if (hasJustStopped(event.timeStamp)) {
     return;
   }
   // Held keys auto-repeat; only the arrow keys (view rotation) should
