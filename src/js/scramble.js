@@ -1,6 +1,7 @@
 import { resetCube, applyScrambleToThreeCube } from "./cube.js";
+import { EMPTY_SCRAMBLE } from "./utils.js";
 import { getState } from "./storage.js";
-import { buildScramble, getCubeConfig } from "./cubes.js";
+import { buildScramble, getCubeConfig, parseScramble } from "./cubes.js";
 import {
   applyMoveToState,
   syncPreviewFromState,
@@ -72,5 +73,26 @@ export const generateScramble = async () => {
   if (request !== latestRequest) {
     return;
   }
+  showScramble(sequence, cubeType);
+};
+
+// Lets you type or paste a scramble, for example from a competition
+export const editScramble = () => {
+  const { cubeType } = getState().settings;
+  const current = document.getElementById("seq")?.textContent ?? "";
+  const text = window.prompt(
+    `Type or paste a ${cubeType} scramble`,
+    current === EMPTY_SCRAMBLE ? "" : current
+  );
+  if (!text?.trim()) {
+    return;
+  }
+  const sequence = parseScramble(text, cubeType);
+  if (!sequence) {
+    window.alert(`That is not a ${cubeType} scramble. Use moves like R, U' and F2.`);
+    return;
+  }
+  // Drops a random one that is still on its way
+  latestRequest += 1;
   showScramble(sequence, cubeType);
 };

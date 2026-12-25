@@ -162,16 +162,45 @@ a {
 
 /* ===== Hero Area ===== */
 .hero {
-  flex: 1;
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: var(--space-5);
   gap: var(--space-5);
-  min-height: 0;
   position: relative;
   z-index: 1;
+}
+
+@media (max-height: 740px) {
+  .hero {
+    padding: var(--space-3) var(--space-4);
+    gap: var(--space-3);
+  }
+}
+
+/* A phone on its side: cube on the left, the rest next to it */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hero {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    justify-items: center;
+    column-gap: var(--space-6);
+  }
+
+  .cube-area {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    align-self: center;
+  }
+
+  .scramble-bar,
+  .timer-area,
+  .last-solve,
+  .stats-bar { grid-column: 2; }
+
 }
 
 /* ===== Scramble Bar ===== */
@@ -212,6 +241,9 @@ a {
   transform: rotate(180deg) scale(0.92);
 }
 
+/* Only the reload icon spins */
+.scramble-edit:hover { transform: none; }
+
 .scramble-text {
   font-family: var(--font-mono);
   font-size: 0.8rem;
@@ -240,6 +272,10 @@ a {
   transition: opacity var(--duration-slow) var(--ease-out);
 }
 
+@media (max-height: 500px) and (orientation: landscape) {
+  .cube-area { width: min(40vw, 75vh); }
+}
+
 /* Warm ambient ring behind the cube */
 .cube-area::before {
   content: "";
@@ -257,11 +293,9 @@ a {
 }
 
 .three-cube-container {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  background: transparent;
-  position: relative;
+  /* Out of the flow, so an old canvas size cannot stretch the box */
+  position: absolute;
+  inset: 0;
   z-index: 1;
   cursor: grab;
   /* Dragging turns the cube instead of scrolling the page */
@@ -300,6 +334,10 @@ a {
   color: var(--color-text);
   text-shadow: var(--glow-amber-text);
   transition: color var(--duration-slow), text-shadow var(--duration-slow);
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .timer-display { font-size: 4rem; }
 }
 
 .timer-hint {
@@ -385,12 +423,12 @@ body.timing .scramble-bar,
 body.timing .cube-area {
   opacity: 0.2;
   transform: scale(0.98);
-  transition: all var(--duration-normal) var(--ease-out);
+  transition: opacity var(--duration-normal) var(--ease-out), transform var(--duration-normal) var(--ease-out);
 }
 
 body:not(.timing) .scramble-bar,
 body:not(.timing) .cube-area {
-  transition: all var(--duration-slow) var(--ease-out);
+  transition: opacity var(--duration-slow) var(--ease-out), transform var(--duration-slow) var(--ease-out);
 }
 
 body.timing .timer-display {

@@ -497,12 +497,15 @@ export const initThreeCube = async (container, size = 3) => {
   const handleResize = () => {
     const width = container.clientWidth;
     const height = container.clientHeight;
+    if (!width || !height) return;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height);
-    needsRender = true;
+    // Resizing clears the canvas; draw now so it does not blink
+    renderer.render(scene, camera);
   };
-  window.addEventListener('resize', handleResize);
+  // Also catches layout changes that are not window resizes
+  new ResizeObserver(handleResize).observe(container);
 
   return {
     rotateFace: animateFace,

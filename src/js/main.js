@@ -1,6 +1,6 @@
 import { handleInput } from "./input.js";
 import { initCube } from "./cube.js";
-import { generateScramble } from "./scramble.js";
+import { editScramble, generateScramble } from "./scramble.js";
 import { initTimer, isTimerRunning, stopTimer } from "./timer.js";
 import { initLastSolve, setLastSolve } from "./last-solve.js";
 import { initTypedEntry } from "./typed-entry.js";
@@ -60,6 +60,7 @@ document.addEventListener("keydown", (event) => {
 });
 
 document.querySelector(".generate")?.addEventListener("click", generateScramble);
+document.getElementById("scramble-edit")?.addEventListener("click", editScramble);
 
 initTimer({
   onSolve: (solve) => {

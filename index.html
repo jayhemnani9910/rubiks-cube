@@ -48,12 +48,17 @@
     <main class="hero">
         <!-- Scramble Display -->
         <div class="scramble-bar">
-            <button type="button" class="generate scramble-btn" title="New scramble (G)">
+            <button type="button" class="generate scramble-btn" title="New scramble (G)" aria-label="New scramble">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"></path>
                 </svg>
             </button>
             <div id="seq" class="scramble-text">&nbsp;</div>
+            <button type="button" id="scramble-edit" class="scramble-btn scramble-edit" title="Use your own scramble" aria-label="Use your own scramble">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"></path>
+                </svg>
+            </button>
         </div>
 
         <!-- 3D Cube -->

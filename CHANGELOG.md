@@ -17,6 +17,8 @@ All notable changes to this project are written down here. The format follows [K
 - Ao5 and Ao12 lines on the trend chart, for the last 100, last 1,000 or all solves.
 - +2, DNF and Delete buttons under the timer for the solve just made.
 - Inspection calls at 8 and 12 seconds.
+- Type or paste your own scramble.
+- A layout for phones held sideways.
 - Demo GIF, changelog, and tests for scrambles and time formatting, which now run in CI.
 - Delete a single solve from the history list.
 - A new scramble appears after every solve.
@@ -36,6 +38,7 @@ All notable changes to this project are written down here. The format follows [K
 
 - The Best, Ao5 and Ao12 bar opens the statistics, as it always looked like it would.
 - Small grey text is easier to read in both themes.
+- The cube is no longer cut off after turning a phone or resizing the window.
 - Chart labels no longer run out of their card.
 - A second hand or a bouncing key right after a stop no longer starts the next solve.
 - Icons sit in the middle of their buttons, and the digits of the timer no longer overlap.

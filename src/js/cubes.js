@@ -88,3 +88,24 @@ export const buildScramble = (cubeType) => {
 
   return sequence;
 };
+
+// Reads a typed or pasted scramble. Returns its moves, or null when any of them is
+// not a turn this cube can make.
+export const parseScramble = (text, cubeType) => {
+  const size = Number.parseInt(cubeType, 10);
+  const tokens = text.replace(/[\u2018\u2019\u2032`]/g, "'").trim().split(/\s+/).filter(Boolean);
+  const moves = tokens.map((token) => {
+    const match = /^(\d)?([RLUDFB])(w)?(2'|2|')?$/.exec(token);
+    if (!match) {
+      return null;
+    }
+    const [, count, face, wide, turn = ""] = match;
+    const layers = wide ? Number(count ?? 2) : 1;
+    // A number only goes with a wide move, and a turn never takes the whole cube along
+    if ((count && !wide) || layers < 1 || layers >= size) {
+      return null;
+    }
+    return `${count ?? ""}${face}${wide ?? ""}${turn === "2'" ? "2" : turn}`;
+  });
+  return moves.length && !moves.includes(null) ? moves : null;
+};
