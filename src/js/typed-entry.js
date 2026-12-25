@@ -1,7 +1,8 @@
 import { isScrambleReady } from "./scramble.js";
 import { getState, updateSettings } from "./storage.js";
 import { formatTime, applyPenalty, parseTypedTime } from "./utils.js";
-import { addTypedSolve, resetTimer } from "./timer.js";
+import { updateStackmat } from "./stackmat/stackmat.js";
+import { addTypedSolve, renderHint, resetTimer } from "./timer.js";
 
 const form = () => document.getElementById("typed-entry");
 const input = () => document.getElementById("typed-time");
@@ -32,6 +33,8 @@ const applyMode = (mode) => {
   const typing = mode === "typing";
   document.body.classList.toggle("typing-times", typing);
   form().classList.toggle("hide", !typing);
+  renderHint();
+  updateStackmat();
 };
 
 export const initTypedEntry = () => {

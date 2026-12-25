@@ -74,6 +74,7 @@
             <!-- What the last training case was, or a new record. Takes the place of the hint. -->
             <div id="case-note" class="case-note hide" role="status"></div>
             <div id="timer-hint" class="timer-hint"></div>
+            <div id="stackmat-status" class="typed-preview hide" role="status"></div>
             <form id="typed-entry" class="typed-entry hide" autocomplete="off">
                 <input id="typed-time" class="typed-time" type="text" inputmode="text" placeholder="Type a time" aria-label="Solve time" aria-describedby="typed-preview" enterkeyhint="done">
                 <button type="submit">Save</button>
@@ -123,6 +124,7 @@
                     <select id="entry-select">
                         <option value="timer">Timer</option>
                         <option value="typing">Typing</option>
+                        <option value="stackmat">Stackmat (beta)</option>
                     </select>
                 </label>
                 <label class="setting-row">
