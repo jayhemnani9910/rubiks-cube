@@ -79,6 +79,8 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- With sounds on, a browser that cannot play sounds (like Tor Browser) lost every solve.
+- Adding one device's export to another doubled the solves that both had imported from the same csTimer file.
 - The browser is asked to keep your solves after the first solve of each visit, once there are 50 or more. It was asked only at solve 50, so never for those who already had more.
 - The letter keys work on keyboards that type other letters, like Russian or Greek ones.
 - The CSV says it is UTF-8, so spreadsheets show accents in notes right.

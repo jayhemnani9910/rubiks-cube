@@ -517,3 +517,27 @@ test("a session is named after one that has new solves", async () => {
   });
   assert.deepEqual(joins, [{ name: "Main", count: 1, into: "Main" }]);
 });
+
+test("the same csTimer file on two devices does not double when one is added to the other", async () => {
+  const file = {
+    session1: [
+      [[0, 10000], "R U", "", 1700000000],
+      [[0, 11000], "F2 D", "", 1700000100],
+    ],
+    properties: {},
+  };
+  const phone = await load();
+  await phone.addImportedSessions(readCsTimer(file).sessions);
+  const { sessions, solves } = phone.getState();
+  records = new Map();
+  meta = new Map();
+  local = new Map();
+  const laptop = await load();
+  await laptop.addImportedSessions(readCsTimer(file).sessions);
+  assert.equal(laptop.getState().solves.length, 2);
+  assert.equal(await laptop.addFromExport({ sessions, solves }), 0);
+  assert.equal(laptop.getState().solves.length, 2);
+  // One made on the phone since then does come along
+  const made = solve("new", { sessionId: sessions[0].id, createdAt: "2026-01-05T10:00:00.000Z" });
+  assert.equal(await laptop.addFromExport({ sessions, solves: [made, ...solves] }), 1);
+});

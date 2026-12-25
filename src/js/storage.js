@@ -442,7 +442,11 @@ export const newInExport = (data) => {
   const theirs = mergeState(data);
   const mine = cachedState;
   const known = new Set(mine.solves.map((solve) => solve.id));
-  const fresh = theirs.solves.filter((solve) => !known.has(solve.id));
+  // Both may have read the same csTimer file, which gave the solves other ids
+  const everywhere = new Set(mine.solves.filter((solve) => solve.createdAt).map(solveKey));
+  const fresh = theirs.solves.filter(
+    (solve) => !known.has(solve.id) && !everywhere.has(solveKey(solve))
+  );
   const used = new Set(fresh.map((solve) => solve.sessionId));
   const sessions = [...mine.sessions];
   const place = new Map();

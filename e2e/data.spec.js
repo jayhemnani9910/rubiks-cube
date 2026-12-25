@@ -71,7 +71,10 @@ test("an export of this app adds only what is missing", async ({ page }) => {
   page.on("dialog", (dialog) => dialog.accept());
   await importFile(page, {
     sessions: [{ id: "phone", name: "Main" }],
-    solves: [solve("c", { sessionId: "phone" }), solve("b", { sessionId: "phone" })],
+    solves: [
+      solve("c", { sessionId: "phone", createdAt: "2026-01-02T00:00:00.000Z" }),
+      solve("b", { sessionId: "phone" }),
+    ],
   });
   await expectSaved(page, 3);
   const solves = await savedSolves(page);
@@ -268,7 +271,12 @@ test("a held Enter deletes one solve, and focus stays in the panel after the las
 });
 
 test("every export downloads, and the app's own file imports back", async ({ page }) => {
-  await openApp(page, { solves: [solve("b", { comment: "good" }), solve("a", { penalty: "plus2" })] });
+  await openApp(page, {
+    solves: [
+      solve("b", { comment: "good", createdAt: "2026-01-02T00:00:00.000Z" }),
+      solve("a", { penalty: "plus2" }),
+    ],
+  });
   page.on("dialog", (dialog) => dialog.accept());
   await page.click("#settings-toggle");
   const save = async (button) => {
@@ -371,7 +379,10 @@ test("deleting a session and adding an export first say what is in them", async 
     buffer: Buffer.from(
       JSON.stringify({
         sessions: [{ id: "x", name: "Main" }, { id: "y", name: "Feet" }],
-        solves: [solve("c", { sessionId: "x" }), solve("d", { sessionId: "y" })],
+        solves: [
+          solve("c", { sessionId: "x", createdAt: "2026-01-02T00:00:00.000Z" }),
+          solve("d", { sessionId: "y", createdAt: "2026-01-03T00:00:00.000Z" }),
+        ],
       })
     ),
   });
