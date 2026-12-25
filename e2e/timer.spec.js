@@ -18,6 +18,26 @@ test("a solve is timed, saved with its scramble, and still there after a reload"
   await expect(page.locator("#stat-best")).not.toHaveText("--");
 });
 
+test("a short press does not start the clock", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    for (const type of ["keydown", "keyup"]) {
+      document.dispatchEvent(new KeyboardEvent(type, { key: " ", code: "Space", bubbles: true }));
+    }
+  });
+  await page.waitForTimeout(500);
+  await expect(page.locator("body")).not.toHaveClass(/holding|timing/);
+});
+
+test("letting go behind an open panel does not start the clock", async ({ page }) => {
+  await openApp(page);
+  await page.keyboard.down("Space");
+  await expect(page.locator("body")).toHaveClass(/ready/);
+  await page.click("#settings-toggle");
+  await page.keyboard.up("Space");
+  await expect(page.locator("body")).not.toHaveClass(/ready|timing/);
+});
+
 test("the other hand cannot clear the next scramble", async ({ page }) => {
   await openApp(page, { settings: { cubeType: "4x4" } });
   await startTimer(page);
@@ -70,9 +90,15 @@ test("the PLL trainer saves which case it was", async ({ page }) => {
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
 
-  test("a tap on the timer starts it, a touch anywhere stops it", async ({ page }) => {
+  test("holding the timer starts it, a touch anywhere stops it", async ({ page }) => {
     await openApp(page);
-    await page.locator("#timer").tap();
+    const client = await page.context().newCDPSession(page);
+    const touch = (type, touchPoints) =>
+      client.send("Input.dispatchTouchEvent", { type, touchPoints });
+    const box = await page.locator("#timer").boundingBox();
+    await touch("touchStart", [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }]);
+    await expect(page.locator("body")).toHaveClass(/ready/);
+    await touch("touchEnd", []);
     await expect(page.locator("body")).toHaveClass(/timing/);
     await page.locator("#settings-toggle").tap();
     await expectSaved(page, 1);

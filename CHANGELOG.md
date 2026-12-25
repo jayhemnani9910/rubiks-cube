@@ -47,6 +47,7 @@ All notable changes to this project are written down here. The format follows [K
 - The histogram uses round time steps.
 - The cube shows its top, front and right faces, with rounded pieces, brighter colours, and an orange that is easy to tell from red.
 - The left and right arrow keys turn the cube the way they point.
+- The clock starts when you let go of Space or the timer, after holding for a moment, like a real timer.
 - The Pages deploy runs lint and tests first, on Node 24.
 
 ### Fixed

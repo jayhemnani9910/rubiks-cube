@@ -331,7 +331,9 @@ a {
   cursor: pointer;
   -webkit-user-select: none;
   user-select: none;
-  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  /* A finger that slides a little while holding must not scroll the page */
+  touch-action: none;
 }
 
 .timer-display {
@@ -478,6 +480,9 @@ body:not(.timing) .scramble-bar,
 body:not(.timing) .cube-area {
   transition: opacity var(--duration-slow) var(--ease-out), transform var(--duration-slow) var(--ease-out);
 }
+
+body.holding .timer-display { color: var(--color-danger-text); }
+body.ready .timer-display { color: var(--color-success); }
 
 body.timing .timer-display {
   text-shadow: var(--glow-amber-lg);

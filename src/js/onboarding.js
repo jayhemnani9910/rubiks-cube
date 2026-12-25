@@ -9,7 +9,7 @@ const skipButton = () => document.getElementById("onboarding-skip");
 const steps = [
   {
     title: "Welcome",
-    text: "Press Space or tap the timer to start and stop. Press G or the refresh button for a new scramble.",
+    text: "Hold Space or the timer until it turns green, then let go to start. Any key or touch stops it. Press G or the refresh button for a new scramble.",
   },
   {
     title: "Sessions",

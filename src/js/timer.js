@@ -8,6 +8,7 @@ import {
 } from "./utils.js";
 import { getCubeConfig } from "./cubes.js";
 import { isScrambleReady, showWholeScramble } from "./scramble.js";
+import { isOverlayOpen } from "./panels.js";
 import { keepScreenOn, letScreenSleep } from "./wake-lock.js";
 import { playInspectionCall, playStartSound, playStopSound } from "./sound.js";
 
@@ -31,6 +32,12 @@ let lastCall = 0;
 const RESTART_DELAY = 500;
 let stoppedAt = -Infinity;
 let stoppedByTouch = false;
+
+// How long to hold before letting go starts the clock, so a slip does not
+const HOLD_TIME = 300;
+let holdTimeout = null;
+let heldSince = 0;
+let heldBy = null; // "key" or "pointer"; only the same one coming up counts
 
 let onSolveCallback = null;
 
@@ -235,6 +242,7 @@ export const addTypedSolve = ({ timeMs, penalty }) => {
 };
 
 export const resetTimer = () => {
+  cancelHold();
   timerRunning = false;
   elapsed = 0;
   inspectionPenalty = "ok";
@@ -257,8 +265,38 @@ export const resetTimer = () => {
   }
 };
 
-// `at` is the time of the event, as a busy page can hear of it late
-export const toggleTimer = (at) => {
+const cancelHold = () => {
+  clearTimeout(holdTimeout);
+  holdTimeout = null;
+  document.body.classList.remove("holding", "ready");
+};
+
+const startHold = (at, by) => {
+  heldSince = at;
+  heldBy = by;
+  document.body.classList.add("holding");
+  holdTimeout = setTimeout(() => {
+    elapsed = 0;
+    updateTimerDisplay();
+    document.body.classList.add("ready");
+  }, HOLD_TIME);
+};
+
+const startInspection = () => {
+  elapsed = 0;
+  inspectionActive = true;
+  inspectionPenalty = "ok";
+  inspectionStart = performance.now();
+  lastCall = 0;
+  document.body.classList.add("inspecting");
+  keepScreenOn();
+  inspectionDisplay()?.classList.remove("hide");
+  inspectionFrame = requestAnimationFrame(animateInspection);
+};
+
+// Space or a touch going down: stops the clock, starts inspection, or gets ready to start.
+// `at` is the time of the event, as a busy page can hear of it late.
+export const pressTimer = (at, by) => {
   if (timerRunning) {
     stopTimer();
     return;
@@ -266,47 +304,37 @@ export const toggleTimer = (at) => {
 
   const { inspectionEnabled, entryMode } = getState().settings;
   // Times are typed in, so nothing should start the clock
-  if (entryMode === "typing") {
-    return;
-  }
-  if (hasJustStopped(at)) {
-    return;
-  }
-  if (!isScrambleReady()) {
+  if (entryMode === "typing" || holdTimeout || hasJustStopped(at) || !isScrambleReady()) {
     return;
   }
   showWholeScramble();
-  if (inspectionEnabled) {
-    if (!inspectionActive) {
-      elapsed = 0;
-      inspectionActive = true;
-      inspectionPenalty = "ok";
-      inspectionStart = performance.now();
-      lastCall = 0;
-      document.body.classList.add("inspecting");
-      keepScreenOn();
-      const display = inspectionDisplay();
-      if (display) {
-        display.classList.remove("hide");
-      }
-      inspectionFrame = requestAnimationFrame(animateInspection);
-      return;
-    }
-
-    inspectionPenalty = stopInspection();
+  if (inspectionEnabled && !inspectionActive) {
+    startInspection();
   } else {
-    inspectionPenalty = "ok";
+    startHold(at, by);
   }
+};
 
-  elapsed = 0;
-  startTimer();
+// Letting go starts the clock, unless it was too soon
+export const releaseTimer = (at, by) => {
+  if (by !== heldBy) {
+    return;
+  }
+  const start = holdTimeout !== null && at - heldSince >= HOLD_TIME;
+  cancelHold();
+  // A panel may have opened, or a new scramble been asked for, in the meantime
+  if (start && isScrambleReady() && !isOverlayOpen()) {
+    inspectionPenalty = stopInspection();
+    elapsed = 0;
+    startTimer();
+  }
 };
 
 // The other hand often lands a moment after the one that stopped the clock. `at` is when
 // it did: a busy page can hear of it much later.
 export const hasJustStopped = (at = performance.now()) => at - stoppedAt < RESTART_DELAY;
 
-export const isTimerActive = () => timerRunning || inspectionActive;
+export const isTimerActive = () => timerRunning || inspectionActive || holdTimeout !== null;
 
 export const isTimerRunning = () => timerRunning;
 
@@ -335,11 +363,25 @@ export const initTimer = ({ onSolve } = {}) => {
   onSolveCallback = onSolve ?? null;
   updateTimerDisplay();
 
-  // Touch devices have no Space key, so tapping the timer toggles it
+  // Touch devices have no Space key, so the timer itself is the button
   timerArea()?.addEventListener("pointerdown", (event) => {
     // Two thumbs landing together are one touch
     if (event.isPrimary) {
-      toggleTimer(event.timeStamp);
+      pressTimer(event.timeStamp, "pointer");
+    }
+  });
+  document.addEventListener("pointerup", (event) => {
+    if (event.isPrimary) {
+      releaseTimer(event.timeStamp, "pointer");
+    }
+  });
+  document.addEventListener("pointercancel", cancelHold);
+  // The key or finger may come up where this page cannot see it
+  window.addEventListener("blur", cancelHold);
+  // A long press must not open a menu
+  timerArea()?.addEventListener("contextmenu", (event) => {
+    if (getState().settings.entryMode !== "typing") {
+      event.preventDefault();
     }
   });
 

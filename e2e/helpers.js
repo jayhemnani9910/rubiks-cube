@@ -31,7 +31,9 @@ export const expectScramble = (page) =>
   expect(page.locator("#seq")).toHaveText(/^([URFDLB]\S* ?){10,}$/);
 
 export const startTimer = async (page) => {
-  await page.keyboard.press("Space");
+  await page.keyboard.down("Space");
+  await expect(page.locator("body")).toHaveClass(/ready/);
+  await page.keyboard.up("Space");
   await expect(page.locator("body")).toHaveClass(/timing/);
 };
 
