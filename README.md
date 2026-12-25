@@ -32,7 +32,9 @@ Press `g` for a scramble, `Space` to start inspection, `Space` again to start th
 Pick the cube size at the top of the page. Everything else is in the two panels on the right:
 
 - **Stats:** best, worst, mean, Ao5, Ao12, Ao100, your last 10 personal bests, solve history (set +2 or DNF, or delete a solve), a trend chart and a histogram. Each cube size and session has its own numbers, and Clear Session wipes only the ones you're looking at.
-- **Settings:** inspection, sounds, dark or light theme, 2 or 3 decimals, sessions (new, rename, delete), the tutorial, and data export and import.
+- **Settings:** timer or typed times, inspection, sounds, dark or light theme, 2 or 3 decimals, sessions (new, rename, delete), the tutorial, and data export and import.
+
+**Using a Stackmat or another timer?** Set "Enter times by" to Typing and type each time: `12.34`, `1234` and `1:02.50` all work, `12.34+` is a time with the +2 already in it, and `DNF` is a DNF.
 
 **Moving from csTimer?** In csTimer pick Export, then Export to file. Here, open Settings and Import that file. Each csTimer session becomes a session here, with its times, penalties, scrambles, comments and dates. Your own solves stay, and importing the same file again only adds what is new. Puzzles other than 2x2 to 7x7 cubes are left out. Importing this app's own JSON export replaces the data in your browser.
 

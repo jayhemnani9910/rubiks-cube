@@ -17,6 +17,48 @@ export const formatTime = (milliseconds, precision = 3) => {
   return paddedSeconds;
 };
 
+// Reads a typed time: 12.34, 1:02.50, 1234 (12.34), 12.34+ (a +2 already counted in),
+// DNF or DNF(12.34). Returns { timeMs, penalty }, or null when it is not a time.
+export const parseTypedTime = (text) => {
+  const typed = text.trim().toLowerCase().replace(",", ".");
+  if (typed === "dnf") {
+    return { timeMs: 0, penalty: "dnf" };
+  }
+  const match = /^(dnf\()?(?:(\d{1,3}):)?(\d+)(?:\.(\d{1,3}))?(\+)?(\))?$/.exec(typed);
+  if (!match) {
+    return null;
+  }
+  const [, dnf, minutes, whole, fraction, plus, close] = match;
+  if (Boolean(dnf) !== Boolean(close) || (dnf && plus)) {
+    return null;
+  }
+
+  let timeMs;
+  if (minutes === undefined && fraction === undefined && whole.length > 2) {
+    // Digits only: the last two are hundredths, the two before them seconds
+    const seconds = Number(whole.slice(-4, -2));
+    if (seconds > 59 || whole.length > 7) {
+      return null;
+    }
+    timeMs = Number(whole.slice(0, -4)) * 60000 + seconds * 1000 + Number(whole.slice(-2)) * 10;
+  } else {
+    if (minutes !== undefined && (whole.length > 2 || Number(whole) > 59)) {
+      return null;
+    }
+    timeMs =
+      Number(minutes ?? 0) * 60000 +
+      Number(whole) * 1000 +
+      Number((fraction ?? "").padEnd(3, "0"));
+  }
+  if (plus) {
+    timeMs -= 2000;
+  }
+  if (timeMs <= 0) {
+    return null;
+  }
+  return { timeMs, penalty: dnf ? "dnf" : plus ? "plus2" : "ok" };
+};
+
 export const createId = () =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 

@@ -76,6 +76,8 @@ export const renderSolves = () => {
       <option value="dnf">DNF</option>
     `;
     penaltySelect.value = solve.penalty;
+    // A DNF saved without a time has nothing to fall back to
+    penaltySelect.disabled = solve.penalty === "dnf" && solve.timeMs === 0;
 
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";

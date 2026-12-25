@@ -66,6 +66,11 @@
             <div id="inspection" class="inspection-display hide">15</div>
             <div id="timer" class="timer-display" aria-live="polite">0.000</div>
             <div class="timer-hint">Press Space or tap to start</div>
+            <form id="typed-entry" class="typed-entry hide" autocomplete="off">
+                <input id="typed-time" class="typed-time" type="text" inputmode="text" placeholder="Type a time" aria-label="Solve time" aria-describedby="typed-preview" enterkeyhint="done">
+                <button type="submit">Save</button>
+                <div id="typed-preview" class="typed-preview"></div>
+            </form>
         </div>
 
         <!-- Compact Stats Bar -->
@@ -93,6 +98,13 @@
         </div>
         <div class="panel-content">
             <div class="setting-group">
+                <label class="setting-row">
+                    <span>Enter times by</span>
+                    <select id="entry-select">
+                        <option value="timer">Timer</option>
+                        <option value="typing">Typing</option>
+                    </select>
+                </label>
                 <label class="setting-row">
                     <span>Inspection</span>
                     <input type="checkbox" id="inspection-toggle">

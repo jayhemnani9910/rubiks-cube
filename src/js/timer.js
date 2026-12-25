@@ -138,25 +138,15 @@ export const startTimer = () => {
   playStartSound();
 };
 
-export const stopTimer = () => {
-  elapsed = performance.now() - timerStart;
-  timerRunning = false;
-  document.body.classList.remove("timing");
-  if (timerFrame) {
-    cancelAnimationFrame(timerFrame);
-  }
-  updateTimerDisplayWithPenalty(inspectionPenalty);
-  playStopSound();
-
-  const solveTime = Math.round(elapsed);
+// Saves a solve and shows whether it is a personal best
+const recordSolve = (timeMs, penalty, context) => {
   const solve = {
     id: createId(),
-    timeMs: solveTime,
-    penalty: inspectionPenalty,
-    ...solveContext,
+    timeMs,
+    penalty,
+    ...context,
     createdAt: new Date().toISOString(),
   };
-  solveContext = null;
 
   // Its session was deleted mid-solve: file it under the one now selected
   const { sessions, settings } = getState();
@@ -168,10 +158,10 @@ export const stopTimer = () => {
   const existingSolves = getState().solves.filter(
     (s) => (s.cubeType ?? "3x3") === solve.cubeType && s.sessionId === solve.sessionId
   );
-  const existingTimes = existingSolves
+  const currentBest = existingSolves
     .map((s) => applyPenalty(s))
-    .filter((v) => v !== null);
-  const currentBest = existingTimes.length ? Math.min(...existingTimes) : Infinity;
+    .filter((v) => v !== null)
+    .reduce((best, value) => Math.min(best, value), Infinity);
   const solveAdjusted = applyPenalty(solve);
 
   addSolve(solve);
@@ -191,8 +181,30 @@ export const stopTimer = () => {
   if (typeof onSolveCallback === "function") {
     onSolveCallback(solve);
   }
+};
+
+export const stopTimer = () => {
+  elapsed = performance.now() - timerStart;
+  timerRunning = false;
+  document.body.classList.remove("timing");
+  if (timerFrame) {
+    cancelAnimationFrame(timerFrame);
+  }
+  updateTimerDisplayWithPenalty(inspectionPenalty);
+  playStopSound();
+
+  const context = solveContext;
+  solveContext = null;
+  recordSolve(Math.round(elapsed), inspectionPenalty, context);
 
   inspectionPenalty = "ok";
+};
+
+// A time from another timer, typed in, for the scramble on screen
+export const addTypedSolve = ({ timeMs, penalty }) => {
+  elapsed = timeMs;
+  updateTimerDisplayWithPenalty(penalty);
+  recordSolve(timeMs, penalty, readSolveContext());
 };
 
 export const resetTimer = () => {
@@ -223,7 +235,11 @@ export const toggleTimer = () => {
     return;
   }
 
-  const { inspectionEnabled } = getState().settings;
+  const { inspectionEnabled, entryMode } = getState().settings;
+  // Times are typed in, so nothing should start the clock
+  if (entryMode === "typing") {
+    return;
+  }
   if (inspectionEnabled) {
     if (!inspectionActive) {
       elapsed = 0;

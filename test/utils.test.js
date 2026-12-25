@@ -5,6 +5,7 @@ import {
   applyPenalty,
   formatTime,
   inspectionPenaltyFor,
+  parseTypedTime,
 } from "../src/js/utils.js";
 
 test("formatTime shows seconds, then minutes", () => {
@@ -43,4 +44,30 @@ test("inspection is OK up to 15 seconds, +2 up to 17, then DNF", () => {
   assert.equal(inspectionPenaltyFor(15.01, 15), "plus2");
   assert.equal(inspectionPenaltyFor(17, 15), "plus2");
   assert.equal(inspectionPenaltyFor(17.01, 15), "dnf");
+});
+
+test("typed times read as seconds, minutes, or plain digits", () => {
+  const ms = (text) => parseTypedTime(text)?.timeMs ?? null;
+  assert.equal(ms("12.34"), 12340);
+  assert.equal(ms(" 9.8 "), 9800);
+  assert.equal(ms("9,87"), 9870);
+  assert.equal(ms("12"), 12000);
+  assert.equal(ms("987"), 9870);
+  assert.equal(ms("1234"), 12340);
+  assert.equal(ms("10250"), 62500);
+  assert.equal(ms("1:02.50"), 62500);
+  assert.equal(ms("1:02"), 62000);
+  assert.equal(ms("83.21"), 83210);
+});
+
+test("typed penalties: a + already holds the 2 seconds, DNF may have a time", () => {
+  assert.deepEqual(parseTypedTime("12.34+"), { timeMs: 10340, penalty: "plus2" });
+  assert.deepEqual(parseTypedTime("DNF"), { timeMs: 0, penalty: "dnf" });
+  assert.deepEqual(parseTypedTime("dnf(12.34)"), { timeMs: 12340, penalty: "dnf" });
+});
+
+test("typed text that is not a time is refused", () => {
+  for (const text of ["", "abc", "1:75", "7512", "0", "0.00", "1.5+", "-5", "1:2:3", "DNF(12", "12.3456", "1e5"]) {
+    assert.equal(parseTypedTime(text), null, text);
+  }
 });

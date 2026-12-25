@@ -11,6 +11,7 @@ const DEFAULT_STATE = {
     inspectionEnabled: true,
     soundEnabled: false,
     precision: 3,
+    entryMode: "timer",
   },
   tutorial: {
     completed: {},
@@ -54,6 +55,9 @@ export const mergeState = (state) => {
   // Only dark and light exist now; the old "custom" theme becomes dark
   if (settings.theme !== "dark" && settings.theme !== "light") {
     settings.theme = DEFAULT_STATE.settings.theme;
+  }
+  if (settings.entryMode !== "timer" && settings.entryMode !== "typing") {
+    settings.entryMode = DEFAULT_STATE.settings.entryMode;
   }
   const tutorial = {
     ...DEFAULT_STATE.tutorial,

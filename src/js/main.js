@@ -2,6 +2,7 @@ import { handleInput } from "./input.js";
 import { initCube } from "./cube.js";
 import { generateScramble } from "./scramble.js";
 import { initTimer, isTimerRunning } from "./timer.js";
+import { initTypedEntry } from "./typed-entry.js";
 import { initSettings } from "./settings.js";
 import { bindHistory, renderSolves } from "./history.js";
 import { renderStats } from "./stats.js";
@@ -57,6 +58,7 @@ initTimer({
   },
 });
 bindHistory();
+initTypedEntry();
 initSettings();
 initSessions();
 initIO();
