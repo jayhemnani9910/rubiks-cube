@@ -18,11 +18,14 @@ import { initOnboarding } from "./onboarding.js";
 import { initSolver } from "./solver.js";
 import { initAverageView } from "./average-view.js";
 import { initPanels, isOverlayOpen, onPanelView } from "./panels.js";
-import { getState, onExternalChange } from "./storage.js";
+import { getState, loadSolves, onExternalChange } from "./storage.js";
 import { warmUp } from "./random-state/scrambler.js";
 
 // The solver needs a moment to set up; let it work while the page loads
 warmUp(getState().settings.cubeType);
+
+// Nothing below may run without the saved solves
+await loadSolves();
 
 // Letters, digits, Space and the big keys around them, but not volume or function keys
 const STOP_KEYS = /^(.|Enter|Shift|Tab|Backspace|Control|Alt|Meta|Arrow.*)$/;

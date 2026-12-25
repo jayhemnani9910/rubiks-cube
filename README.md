@@ -56,7 +56,7 @@ It's a static Vite app with no backend. Three.js draws the cube and Chart.js dra
 
 **Averages** drop the top and bottom 5%, rounded up. That's one solve from each end for Ao5 and Ao12, five for Ao100, fifty for Ao1000. Too many DNFs makes the average a DNF.
 
-**Your data** stays in `localStorage`. There's no account, and your times don't leave your browser unless you export them.
+**Your data** stays in your browser: solves in IndexedDB, with no limit on how many, and settings in `localStorage`. There's no account, and your times don't leave your browser unless you export them.
 
 **Offline:** a service worker caches the app, and you can install it as a PWA. Offline works once the first visit has finished loading.
 

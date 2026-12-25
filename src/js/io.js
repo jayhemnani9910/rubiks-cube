@@ -89,7 +89,7 @@ const plural = (count, word) => `${count.toLocaleString()} ${word}${count === 1 
 const NO_ROOM = "Import failed: there is not enough browser storage for this file.";
 
 // Returns whether anything was imported
-const importCsTimer = (data) => {
+const importCsTimer = async (data) => {
   const { sessions, skipped } = readCsTimer(data);
   const skippedText = skipped.length
     ? `\n\nLeft out, because this app only has 2x2 to 7x7 cubes: ${skipped
@@ -110,7 +110,7 @@ const importCsTimer = (data) => {
     return false;
   }
 
-  const result = addImportedSessions(sessions);
+  const result = await addImportedSessions(sessions);
   if (!result) {
     window.alert(NO_ROOM);
     return false;
@@ -126,14 +126,14 @@ const importCsTimer = (data) => {
   return true;
 };
 
-const importOwn = (data) => {
+const importOwn = async (data) => {
   const confirmed = window.confirm(
     "Importing will overwrite your current local data. Continue?"
   );
   if (!confirmed) {
     return false;
   }
-  if (!replaceState(data)) {
+  if (!(await replaceState(data))) {
     window.alert(NO_ROOM);
     return false;
   }
@@ -147,7 +147,7 @@ const importFrom = async (file) => {
     if (!isCsTimer && !Array.isArray(parsed?.solves)) {
       throw new Error("Not a solves export");
     }
-    if (isCsTimer ? importCsTimer(parsed) : importOwn(parsed)) {
+    if (await (isCsTimer ? importCsTimer(parsed) : importOwn(parsed))) {
       window.location.reload();
     }
   } catch (error) {
