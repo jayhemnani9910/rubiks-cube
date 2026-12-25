@@ -36,6 +36,7 @@ export const showCaseNote = (solve) => {
   }
   const item = solve?.caseId && CASES[solve.cubeType]?.find(({ id }) => id === solve.caseId);
   note.classList.toggle("hide", !item);
+  note.classList.remove("record-note");
   note.textContent = item ? `${caseName(solve.cubeType, item.id)}: ${item.alg}` : "";
 };
 

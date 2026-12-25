@@ -1,6 +1,8 @@
-import { getActiveSolves, updateSolvePenalty, deleteSolve } from "./storage.js";
+import { getActiveSolves, getState, updateSolvePenalty, deleteSolve } from "./storage.js";
 import { showCaseNote } from "./trainer/trainer.js";
-import { showSolve, resetTimer } from "./timer.js";
+import { isTimerActive, showSolve, resetTimer } from "./timer.js";
+import { showToast } from "./toast.js";
+import { newRecords } from "./utils.js";
 
 const bar = () => document.getElementById("last-solve");
 
@@ -12,12 +14,30 @@ const lastSolve = () => {
   return newest && newest.id === lastId ? newest : null;
 };
 
+// Mo3 is the average that counts for the big cubes
+const recordCounts = () =>
+  ["6x6", "7x7"].includes(getState().settings.cubeType) ? [3, 5, 12] : [5, 12, 100];
+
+const showRecordNote = (solve) => {
+  const note = document.getElementById("case-note");
+  if (!note || solve?.caseId) {
+    return;
+  }
+  const records = solve ? newRecords(getActiveSolves(), recordCounts()) : [];
+  note.classList.toggle("record-note", records.length > 0);
+  if (records.length) {
+    note.classList.remove("hide");
+    note.textContent = `New best ${records.join(", ")}`;
+  }
+};
+
 export const renderLastSolve = () => {
   if (!bar()) {
     return;
   }
   const solve = lastSolve();
   showCaseNote(solve);
+  showRecordNote(solve);
   bar().classList.toggle("last-solve-empty", !solve);
   bar()
     .querySelectorAll("[data-penalty]")
@@ -34,7 +54,7 @@ export const setLastSolve = (solve) => {
 
 // The clock shows the last solve, so it follows a change made in the history
 export const syncClock = (id) => {
-  if (id !== lastId) {
+  if (id !== lastId || isTimerActive()) {
     return;
   }
   const solve = lastSolve();
@@ -45,27 +65,52 @@ export const syncClock = (id) => {
   }
 };
 
-export const initLastSolve = ({ onChange }) => {
+let onChange = () => {};
+
+// Deletes at once; the message brings it back
+export const deleteWithUndo = (id) => {
+  const undo = deleteSolve(id);
+  syncClock(id);
+  onChange();
+  showToast("Solve deleted", "Undo", () => {
+    undo();
+    syncClock(id);
+    onChange();
+  });
+};
+
+export const deleteLastSolve = () => {
+  const solve = lastSolve();
+  if (solve) {
+    deleteWithUndo(solve.id);
+  }
+};
+
+// Asking for the same penalty again takes it back
+export const toggleLastPenalty = (penalty) => {
+  const solve = lastSolve();
+  // A DNF typed without a time has no time to go back to
+  if (!solve || solve.timeMs === 0) {
+    return;
+  }
+  updateSolvePenalty(solve.id, solve.penalty === penalty ? "ok" : penalty);
+  syncClock(solve.id);
+  onChange();
+};
+
+export const initLastSolve = (options) => {
+  onChange = options.onChange;
   bar()?.addEventListener("click", (event) => {
     const button = event.target.closest("button");
-    const solve = lastSolve();
-    if (!button || !solve) {
+    if (!button) {
       return;
     }
-    const { penalty } = button.dataset;
-    if (penalty) {
-      // Pressing the active one again takes it back
-      updateSolvePenalty(solve.id, solve.penalty === penalty ? "ok" : penalty);
-      showSolve(lastSolve());
+    if (button.dataset.penalty) {
+      toggleLastPenalty(button.dataset.penalty);
     } else {
-      if (!window.confirm("Delete this solve?")) {
-        return;
-      }
-      deleteSolve(solve.id);
-      resetTimer();
+      deleteLastSolve();
     }
     // Space belongs to the timer again
     button.blur();
-    onChange();
   });
 };

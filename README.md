@@ -17,7 +17,7 @@ The times in the GIF come from a script pressing Space, not from a person solvin
 
 ## Usage
 
-Press `g` for a scramble, `Space` to start inspection, then hold `Space` until the time turns green and let go to start. Any key stops it. A new scramble appears after each solve. On a touch screen, hold the timer and let go to start and tap anywhere to stop; the screen stays on during a solve. Right after a solve you can mark it +2 or DNF, or delete it, under the timer. Drag the cube to look at it from any side.
+Press `g` for a scramble, `Space` to start inspection, then hold `Space` until the time turns green and let go to start. Any key stops it. A new scramble appears after each solve. On a touch screen, hold the timer and let go to start and tap anywhere to stop; the screen stays on during a solve. Right after a solve you can mark it +2 or DNF, or delete it, under the timer, and take a delete back. A new best single or average is announced there too. Drag the cube to look at it from any side.
 
 | Key | Action |
 | --- | --- |
@@ -29,6 +29,8 @@ Press `g` for a scramble, `Space` to start inspection, then hold `Space` until t
 | `z` | Reset the cube and clear the scramble |
 | `Space` | Inspection, then hold and let go to start (any letter or number also stops) |
 | `Escape` | Reset the timer, or close an open panel |
+| `2`, `X` | Mark the last solve +2 or DNF; again to take it back |
+| `Delete` or `Backspace` | Delete the last solve |
 | `?` | Show the shortcuts |
 
 Pick the cube size at the top of the page. Pick **3x3 PLL** or **3x3 OLL** from the cube menu to train last-layer cases. You get scrambles that end in one case, see its name and an algorithm after each try, and slow cases come up more often. Training has no inspection. The Cases tab in the stats panel shows your times and an algorithm per case and lets you switch cases off. These times stay out of your 3x3 stats.
@@ -37,7 +39,7 @@ Not sure you scrambled it right? Click a move in the scramble and the cube shows
 
 The pencil next to the scramble lets you type or paste your own. Everything else is in the two panels on the right:
 
-- **Stats:** best, worst, mean and deviation, current and best Mo3, Ao5, Ao12, Ao50, Ao100 and Ao1000 (click one to see its solves and copy them), your practice per day (solves, mean, best, minutes), your last 10 personal bests, solve history (set +2 or DNF, delete a solve, or see the shortest cross on each colour for a 3x3 scramble), a trend chart with Ao5 and Ao12 lines, and a histogram. Each cube size and session has its own numbers, and Clear Session wipes only the ones you're looking at.
+- **Stats:** best, worst, mean and deviation, current and best Mo3, Ao5, Ao12, Ao50, Ao100 and Ao1000 (click one to see its solves and copy them), your practice per day (solves, mean, best, minutes), your last 10 personal bests, solve history (set +2 or DNF, write a note, delete a solve, or see the shortest cross on each colour for a 3x3 scramble), a trend chart with Ao5 and Ao12 lines, and a histogram. Each cube size and session has its own numbers, and Clear Session wipes only the ones you're looking at.
 - **Settings:** timer or typed times, inspection, sounds, dark or light theme, 2 or 3 decimals, sessions (new, rename, delete; with more than one you can also switch above the stats), the tutorial, export as JSON (everything), CSV (the solves you're looking at) or a file for csTimer, and import.
 
 **Using a Stackmat or another timer?** Set "Enter times by" to Typing and type each time: `12.34`, `1234` and `1:02.50` all work, `12.34+` is a time with the +2 already in it, and `DNF` is a DNF.

@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { expectSaved, expectScramble, openApp, savedSolves, startTimer } from "./helpers.js";
+import {
+  expectSaved,
+  expectScramble,
+  openApp,
+  savedSolves,
+  solve,
+  startTimer,
+} from "./helpers.js";
 
 test("a solve is timed, saved with its scramble, and still there after a reload", async ({
   page,
@@ -78,9 +85,58 @@ test("the clock follows a change to the last solve in the history", async ({ pag
   await page.click('[data-tab="history"]');
   await page.locator(".solve-penalty").selectOption("dnf");
   await expect(page.locator("#timer")).toHaveText("DNF");
-  page.on("dialog", (dialog) => dialog.accept());
   await page.click(".solve-delete");
   await expect(page.locator("#timer")).toHaveText("0.000");
+  await expectSaved(page, 0);
+  await page.click("#toast-action");
+  await expect(page.locator("#timer")).toHaveText("DNF");
+  await expectSaved(page, 1);
+});
+
+test("keys change the last solve, and a delete can be taken back", async ({ page }) => {
+  await openApp(page);
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  // Keys are ignored for a moment after a stop
+  await page.waitForTimeout(600);
+  await page.keyboard.press("2");
+  await expect.poll(async () => (await savedSolves(page))[0].penalty).toBe("plus2");
+  await page.keyboard.press("x");
+  await expect(page.locator("#timer")).toHaveText("DNF");
+  await page.keyboard.press("Delete");
+  await expectSaved(page, 0);
+  await page.click("#toast-action");
+  await expect.poll(async () => (await savedSolves(page))[0]?.penalty).toBe("dnf");
+  await expect(page.locator("#toast")).toBeHidden();
+});
+
+test("a record is announced, and gone when the solve becomes a DNF", async ({ page }) => {
+  await openApp(page, { solves: [solve("a", { timeMs: 60000 }), solve("b", { timeMs: 50000 })] });
+  const note = page.locator("#case-note");
+  await expect(note).toBeHidden();
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  await expect(note).toHaveText("New best single");
+  await page.click('[data-penalty="dnf"]');
+  await expect(note).toBeHidden();
+});
+
+test("a note on a solve is saved", async ({ page }) => {
+  await openApp(page, { solves: [solve("a")] });
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="history"]');
+  await page.click(".solve-note-button");
+  await page.fill(".solve-note", "PLL skip");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".solve-about")).toContainText("PLL skip");
+  await expect.poll(async () => (await savedSolves(page))[0].comment).toBe("PLL skip");
+  // A click elsewhere saves the note and still does its own job
+  await page.click(".solve-note-button");
+  await page.fill(".solve-note", "Lucky");
+  await page.click(".solve-delete");
+  await expectSaved(page, 0);
+  await page.click("#toast-action");
+  await expect(page.locator(".solve-about")).toContainText("Lucky");
 });
 
 test("the cube is drawn again after the browser took its graphics memory", async ({ page }) => {

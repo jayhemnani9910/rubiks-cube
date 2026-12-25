@@ -6,6 +6,10 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Added
 
+- Undo after deleting a solve, in place of the question before it.
+- A line under the timer when you beat your best single or average.
+- Keys for the last solve: `2` for +2, `X` for DNF, `Delete` to delete it.
+- Notes on solves, and the date of each solve in the history.
 - A Cancel button during inspection, for phones without an Escape key.
 - Proper home-screen icons for iPhone and Android.
 - Switch sessions right above the stats, when you have more than one.

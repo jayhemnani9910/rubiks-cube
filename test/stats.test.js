@@ -5,6 +5,7 @@ import {
   buildHistogram,
   computeAverageOf,
   describeAverage,
+  newRecords,
   rollingAverages,
   standardDeviation,
 } from "../src/js/utils.js";
@@ -122,4 +123,17 @@ test("a mean of 3 counts all three solves", () => {
   list[1].penalty = "dnf";
   assert.equal(computeAverageOf(list, 3), "DNF");
   assert.equal(rollingAverages(list, 3)[0], "DNF");
+});
+
+test("a record is a value that beats an older one, not the first and not a tie", () => {
+  const list = (...times) => times.map((timeMs) => ({ timeMs, penalty: timeMs ? "ok" : "dnf" }));
+  assert.deepEqual(newRecords([], [5]), []);
+  assert.deepEqual(newRecords(list(9000), [5]), []);
+  assert.deepEqual(newRecords(list(9000, 9000), [5]), []);
+  assert.deepEqual(newRecords(list(8000, 9000), [5]), ["single"]);
+  assert.deepEqual(newRecords(list(0, 9000), [5]), []);
+  // The first Ao5 has nothing to beat; the next one does, with no record single in it
+  assert.deepEqual(newRecords(list(10, 9, 12, 12, 12), [5]), []);
+  assert.deepEqual(newRecords(list(10, 9, 12, 12, 12, 12), [5]), ["Ao5"]);
+  assert.deepEqual(newRecords(list(5, 9, 12, 12), [3]), ["single", "Mo3"]);
 });

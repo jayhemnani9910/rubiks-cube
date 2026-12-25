@@ -2,15 +2,15 @@ import {
   getState,
   getActiveSolves,
   updateSolvePenalty,
+  changeSolve,
   clearSolvesForSelection,
-  deleteSolve,
 } from "./storage.js";
 import { crossScramble, solveCrosses } from "./cross.js";
 import { formatTime, applyPenalty, isShown } from "./utils.js";
 import { caseName } from "./trainer/trainer.js";
 import { renderStats } from "./stats.js";
 import { renderCharts } from "./charts.js";
-import { syncClock } from "./last-solve.js";
+import { deleteWithUndo, syncClock } from "./last-solve.js";
 
 const solveList = () => document.getElementById("solve-list");
 const solveEmpty = () => document.getElementById("solve-empty");
@@ -51,6 +51,52 @@ const toggleCrosses = (item, button) => {
     })
   );
   item.append(list);
+};
+
+const formatWhen = (createdAt) => {
+  const date = new Date(createdAt || NaN);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+};
+
+const aboutText = (solve) =>
+  [
+    formatWhen(solve.createdAt),
+    solve.caseId && caseName(solve.cubeType, solve.caseId),
+    solve.comment,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+// Opens a field to write a note on a solve; leaving it or Enter saves
+const editNote = (item) => {
+  if (item.querySelector(".solve-note")) {
+    return;
+  }
+  const solve = getState().solves.find(({ id }) => id === item.dataset.solveId);
+  const field = document.createElement("input");
+  field.className = "solve-note";
+  field.maxLength = 200;
+  field.placeholder = "Note, for example: PLL skip";
+  field.setAttribute("aria-label", "Note on this solve");
+  field.value = solve.comment ?? "";
+  item.append(field);
+  field.focus();
+  field.addEventListener("blur", () => {
+    const comment = field.value.trim();
+    if (comment !== (solve.comment ?? "")) {
+      changeSolve(solve.id, { comment });
+    }
+    // Only this row: a new list would swallow the click that left the field
+    item.querySelector(".solve-about").textContent = aboutText({ ...solve, comment });
+    field.remove();
+  });
+  field.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      field.blur();
+    }
+  });
 };
 
 export const renderSolves = () => {
@@ -141,17 +187,24 @@ export const renderSolves = () => {
       crossButton.setAttribute("aria-expanded", "false");
       actions.append(crossButton);
     }
-    actions.append(penaltySelect, deleteButton);
+    const noteButton = document.createElement("button");
+    noteButton.type = "button";
+    noteButton.className = "solve-note-button";
+    noteButton.textContent = "Note";
+    noteButton.title = "Write a note on this solve";
+    actions.append(noteButton, penaltySelect, deleteButton);
 
     header.append(label, time, actions);
 
     const meta = document.createElement("div");
     meta.className = "solve-meta";
-    const scrambleText = solve.scramble || "No scramble";
-    const notes = [solve.caseId && caseName(solve.cubeType, solve.caseId), solve.comment].filter(Boolean);
-    meta.textContent = notes.length ? `${scrambleText} (${notes.join(", ")})` : scrambleText;
+    meta.textContent = solve.scramble || "No scramble";
 
-    item.append(header, meta);
+    const about = document.createElement("div");
+    about.className = "solve-about";
+    about.textContent = aboutText(solve);
+
+    item.append(header, meta, about);
     list.append(item);
   });
 };
@@ -188,19 +241,17 @@ export const bindHistory = () => {
         toggleCrosses(cross.closest(".solve-item"), cross);
         return;
       }
+      const note = event.target.closest(".solve-note-button");
+      if (note) {
+        editNote(note.closest(".solve-item"));
+        return;
+      }
       const button = event.target.closest(".solve-delete");
       const item = button?.closest(".solve-item");
       if (!item?.dataset.solveId) {
         return;
       }
-      if (!window.confirm("Delete this solve?")) {
-        return;
-      }
-      deleteSolve(item.dataset.solveId);
-      syncClock(item.dataset.solveId);
-      renderSolves();
-      renderStats();
-      renderCharts();
+      deleteWithUndo(item.dataset.solveId);
     });
   }
 

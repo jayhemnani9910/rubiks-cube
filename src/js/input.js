@@ -5,6 +5,7 @@ import {
 } from "./cube.js";
 import { clearScramble, generateScramble, stepScramble } from "./scramble.js";
 import { pressTimer, resetTimer, isTimerActive } from "./timer.js";
+import { deleteLastSolve, toggleLastPenalty } from "./last-solve.js";
 import { isAnyPanelOpen, openShortcuts } from "./panels.js";
 
 const CUBE_ROTATION_KEYS = {
@@ -64,6 +65,16 @@ export const handleInput = (eventKey, at) => {
       break;
     case ".":
       stepScramble(1);
+      break;
+    case "2":
+      toggleLastPenalty("plus2");
+      break;
+    case "x":
+      toggleLastPenalty("dnf");
+      break;
+    case "Delete":
+    case "Backspace":
+      deleteLastSolve();
       break;
     case "?":
       openShortcuts();

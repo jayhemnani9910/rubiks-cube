@@ -71,8 +71,8 @@
         <div class="timer-area">
             <div id="inspection" class="inspection-display hide">15</div>
             <div id="timer" class="timer-display" role="timer">0.000</div>
-            <!-- Training: what the last case was. Takes the place of the hint. -->
-            <div id="case-note" class="case-note hide"></div>
+            <!-- What the last training case was, or a new record. Takes the place of the hint. -->
+            <div id="case-note" class="case-note hide" role="status"></div>
             <div id="timer-hint" class="timer-hint"></div>
             <form id="typed-entry" class="typed-entry hide" autocomplete="off">
                 <input id="typed-time" class="typed-time" type="text" inputmode="text" placeholder="Type a time" aria-label="Solve time" aria-describedby="typed-preview" enterkeyhint="done">
@@ -305,6 +305,12 @@
     <!-- Panel Overlay -->
     <div id="panel-overlay" class="panel-overlay hide"></div>
 
+    <!-- Take back a delete -->
+    <div id="toast" class="toast hide" role="status">
+        <span id="toast-text"></span>
+        <button type="button" id="toast-action"></button>
+    </div>
+
     <!-- Install Banner -->
     <div id="install-banner" class="install-banner hide">
         <span>Install app for offline use</span>
@@ -339,6 +345,7 @@
                 <div><dt><kbd>R</kbd> <kbd>L</kbd> <kbd>U</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>B</kbd></dt><dd>Turn a face clockwise</dd></div>
                 <div><dt><kbd>Shift</kbd> + face key</dt><dd>Turn it counter-clockwise</dd></div>
                 <div><dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></dt><dd>Rotate the view</dd></div>
+                <div><dt><kbd>2</kbd> <kbd>X</kbd> <kbd>Delete</kbd></dt><dd>+2, DNF or delete the last solve</dd></div>
                 <div><dt><kbd>?</kbd></dt><dd>Show this list</dd></div>
             </dl>
             <button type="button" id="shortcuts-close">Close</button>

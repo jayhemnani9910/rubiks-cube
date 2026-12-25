@@ -179,6 +179,22 @@ export const bestAverageOf = (solves, count) =>
     null
   );
 
+// What the newest solve just beat: "single", "Ao5" and so on. Nothing to beat, no record.
+export const newRecords = (solves, counts) => {
+  const older = solves.slice(1);
+  const beats = (value, best) => typeof value === "number" && best !== null && value < best;
+  const times = older.map((solve) => applyPenalty(solve)).filter((time) => time !== null);
+  const bestTime = times.length ? times.reduce((a, b) => Math.min(a, b)) : null;
+  return [
+    ...(solves.length && beats(applyPenalty(solves[0]), bestTime) ? ["single"] : []),
+    ...counts
+      .filter((count) =>
+        beats(computeAverageOf(solves, count), bestAverageOf(older, count)?.value ?? null)
+      )
+      .map(averageName),
+  ];
+};
+
 export const standardDeviation = (values) => {
   if (values.length < 2) {
     return null;

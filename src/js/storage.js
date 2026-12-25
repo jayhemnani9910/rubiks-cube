@@ -672,23 +672,37 @@ export const addImportedSessions = (imported) => {
   return result;
 };
 
-export const deleteSolve = (id) =>
+// Answers with a function that takes it back
+export const deleteSolve = (id) => {
+  const solve = cachedState.solves.find((other) => other.id === id);
   updateState(
-    (state) => ({ ...state, solves: state.solves.filter((solve) => solve.id !== id) }),
+    (state) => ({ ...state, solves: state.solves.filter((other) => other !== solve) }),
     (solveDb) => removeSolves(solveDb, [id])
   );
+  return () => solve && restoreSolve(solve);
+};
 
-export const updateSolvePenalty = (id, penalty) => {
+// Puts a deleted solve back where it was
+const restoreSolve = (solve) => {
+  updateState(
+    (state) => ({ ...state, solves: [solve, ...state.solves].sort(newestFirst) }),
+    (solveDb) => insertSolve(solveDb, solve)
+  );
+};
+
+export const changeSolve = (id, fields) => {
   const old = cachedState.solves.find((solve) => solve.id === id);
   if (!old) {
     return;
   }
-  const changed = { ...old, penalty };
+  const changed = { ...old, ...fields };
   updateState(
     (state) => ({ ...state, solves: state.solves.map((solve) => (solve === old ? changed : solve)) }),
     (solveDb) => updateSolve(solveDb, changed)
   );
 };
+
+export const updateSolvePenalty = (id, penalty) => changeSolve(id, { penalty });
 
 export const clearSolvesForSelection = (cubeType, sessionId) => {
   const isSelected = (solve) => cubeOf(solve) === cubeType && solve.sessionId === sessionId;
