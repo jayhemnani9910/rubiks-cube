@@ -103,7 +103,7 @@ const renderPbHistory = (solves, precision) => {
       time.type = "button";
       time.className = "average-button pb-time";
       time.title = "Show this solve";
-      time.addEventListener("click", () => openAverage([entry.solve]));
+      time.addEventListener("click", () => openAverage([entry.solve], time));
       time.textContent = formatTime(entry.time, precision);
 
       const meta = document.createElement("span");
@@ -128,7 +128,7 @@ const averageCell = (id, text, solves) => {
   button.className = "average-button";
   button.textContent = text;
   button.title = "Show these solves";
-  button.addEventListener("click", () => openAverage(solves));
+  button.addEventListener("click", () => openAverage(solves, button));
   cell.append(button);
   return cell;
 };

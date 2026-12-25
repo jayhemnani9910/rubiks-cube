@@ -154,9 +154,9 @@ const viewsOf = (cube) => {
     [cube, (moves) => moves],
     [turned(cube), back],
     [twice, (moves) => back(back(moves))],
-  ].flatMap(([view, original]) => [
-    [view, original],
-    [inverse(view), (moves) => original(invertMoves(moves))],
+  ].flatMap(([view, toOriginal]) => [
+    [view, toOriginal],
+    [inverse(view), (moves) => toOriginal(invertMoves(moves))],
   ]);
 };
 
