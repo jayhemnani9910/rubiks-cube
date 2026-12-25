@@ -168,11 +168,12 @@ a {
 
 /* ===== Hero Area ===== */
 .hero {
-  flex: 1 0 auto;
+  flex: 1 1 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   padding: var(--space-5);
   gap: var(--space-5);
   position: relative;
@@ -185,6 +186,9 @@ a {
     gap: var(--space-3);
   }
 }
+
+/* Only the cube gives up height */
+.hero > * { flex-shrink: 0; }
 
 /* A phone on its side: cube on the left, the rest next to it */
 @media (max-height: 500px) and (orientation: landscape) {
@@ -282,28 +286,17 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: clamp(200px, min(80vw, 39vh), 400px);
+  /* Gives up height first, so the timer and the stats stay on the screen */
+  height: clamp(200px, min(80vw, 39vh), 400px);
+  min-height: 100px;
+  flex-shrink: 1;
   aspect-ratio: 1;
   position: relative;
   transition: opacity var(--duration-slow) var(--ease-out);
 }
 
 @media (max-height: 500px) and (orientation: landscape) {
-  .cube-area { width: min(40vw, 75vh); }
-}
-
-/* A small phone: the stats fit under the timer without scrolling */
-@media (max-height: 600px) and (orientation: portrait) {
-  .cube-area { width: 165px; }
-}
-
-/* Makes room for the line about the Stackmat */
-@media (min-height: 601px) {
-  .using-stackmat .cube-area { max-width: 36vh; }
-}
-
-@media (max-height: 600px) and (orientation: portrait) {
-  .using-stackmat .cube-area { width: 145px; }
+  .cube-area { height: min(36vw, 68vh); }
 }
 
 /* Warm ambient ring behind the cube */
@@ -520,6 +513,43 @@ button:disabled {
   text-align: center;
   font-size: 0.8125rem;
   color: var(--color-text-secondary);
+}
+
+/* ===== Room for everything ===== */
+/* Read from the table, not from the hand */
+@media (min-width: 700px) and (min-height: 700px) {
+  .scramble-bar { max-width: 760px; }
+  .scramble-text { font-size: 1rem; }
+}
+
+/* 60 to 100 moves */
+.scramble-text:is([data-cube="5x5"], [data-cube="6x6"], [data-cube="7x7"]) {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  .scramble-bar:has([data-cube="5x5"], [data-cube="6x6"], [data-cube="7x7"]) {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .scramble-text:is([data-cube="5x5"], [data-cube="6x6"], [data-cube="7x7"]) {
+    flex: 1 0 100%;
+    order: -1;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .hero { padding-block: var(--space-1); row-gap: var(--space-1); }
+  .timer-display { font-size: 3.25rem; }
+  .hero .stats-bar { padding-block: var(--space-1); }
+}
+
+@media (max-width: 300px) {
+  .stats-bar .stat-pill { padding-inline: var(--space-2); }
 }
 
 /* ===== Timer Feedback States ===== */

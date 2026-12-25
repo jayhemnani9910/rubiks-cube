@@ -324,3 +324,22 @@ test("Back closes what is open and stays in the app", async ({ page }) => {
   await page.click("#stats-toggle");
   await expect(page.locator("#stats-panel")).toBeVisible();
 });
+
+test("the timer is on the screen for every cube, also with 100 moves on a phone", async ({ page }) => {
+  await openApp(page);
+  for (const [width, height, fits] of [[320, 568, false], [390, 664, true], [844, 390, true], [1280, 800, true]]) {
+    await page.setViewportSize({ width, height });
+    for (const cube of ["3x3", "5x5", "7x7"]) {
+      await page.selectOption("#cube-select", cube);
+      await expect(page.locator(`#seq[data-cube="${cube}"]:not(.scramble-loading)`)).toBeVisible();
+      const [below, tooTall] = await page.evaluate(() => [
+        document.getElementById("timer").getBoundingClientRect().bottom - innerHeight,
+        document.documentElement.scrollHeight - innerHeight,
+      ]);
+      expect(below, `${cube} at ${width}x${height}`).toBeLessThan(0);
+      if (fits) {
+        expect(tooTall, `${cube} at ${width}x${height}`).toBeLessThanOrEqual(0);
+      }
+    }
+  }
+});
