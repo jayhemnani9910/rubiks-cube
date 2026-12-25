@@ -107,3 +107,14 @@ test("with a Stackmat inspection survives its reset button, and counts from its 
   await expectSaved(page, 1);
   expect((await savedSolves(page))[0].timeMs).toBe(3000);
 });
+
+test("with a Stackmat an inspection left alone ends", async ({ page }) => {
+  await page.addInitScript(fakeMicrophone);
+  await openApp(page, { settings: { entryMode: "stackmat", inspectionEnabled: true } });
+  await page.clock.install();
+  await page.keyboard.press("Space");
+  await page.clock.fastForward(18_000);
+  await expect(page.locator("body")).toHaveClass(/inspecting/);
+  await page.clock.fastForward(45_000);
+  await expect(page.locator("body")).not.toHaveClass(/inspecting/);
+});
