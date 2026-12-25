@@ -278,29 +278,49 @@ export const addSolve = (solve) =>
 const cubeOf = (solve) => solve.cubeType ?? "3x3";
 const solveKey = (solve) => [solve.createdAt, solve.timeMs, solve.scramble, cubeOf(solve)].join("|");
 
-// Adds sessions read from another timer next to the ones already here. Importing the
-// same file again only adds what is new. Returns null, with nothing changed, when it
-// does not fit in storage.
+// Adds sessions read from another timer next to the ones already here. A session that
+// shares solves with one here is that same session from an earlier import, so only its
+// new solves are added. Returns null, with nothing changed, when it does not fit in storage.
 export const addImportedSessions = (imported) => {
   const previous = cachedState;
-  const known = new Set(previous.solves.map(solveKey));
   const sessions = [...previous.sessions];
   let solves = previous.solves;
+  let firstId = null;
   let added = 0;
   let overLimit = 0;
 
-  imported.forEach(({ id, name, solves: incoming }) => {
+  imported.forEach(({ name, solves: incoming }) => {
+    const keys = new Set(incoming.map(solveKey));
+    const shared = {};
+    solves.forEach((solve) => {
+      if (keys.has(solveKey(solve))) {
+        shared[solve.sessionId] = (shared[solve.sessionId] ?? 0) + 1;
+      }
+    });
+    const [match] = Object.entries(shared).sort((a, b) => b[1] - a[1]);
+    let sessionId = match?.[0];
+    if (!sessions.some((session) => session.id === sessionId)) {
+      sessionId = createId();
+    }
+    const here = solves.filter((solve) => solve.sessionId === sessionId);
+    const known = new Set(here.map(solveKey));
     const fresh = incoming
       .filter((solve) => !known.has(solveKey(solve)))
-      .map((solve) => ({ ...solve, id: createId(), sessionId: id }));
+      .map((solve) => ({ ...solve, id: createId(), sessionId }));
     if (!fresh.length) {
       return;
     }
-    if (!sessions.some((session) => session.id === id)) {
-      sessions.push({ id, name, createdAt: new Date().toISOString() });
+
+    if (!sessions.some((session) => session.id === sessionId)) {
+      const taken = new Set(sessions.map((session) => session.name));
+      let label = name;
+      for (let number = 2; taken.has(label); number += 1) {
+        label = `${name} (${number})`;
+      }
+      sessions.push({ id: sessionId, name: label, createdAt: new Date().toISOString() });
     }
     // Newest first, like every solve list; solves without a date count as the oldest
-    const own = [...fresh, ...solves.filter((solve) => solve.sessionId === id)].sort((a, b) =>
+    const own = [...fresh, ...here].sort((a, b) =>
       (b.createdAt ?? "").localeCompare(a.createdAt ?? "")
     );
     const perCube = {};
@@ -309,23 +329,24 @@ export const addImportedSessions = (imported) => {
       perCube[cube] = (perCube[cube] ?? 0) + 1;
       return perCube[cube] <= MAX_SOLVES;
     });
-    added += fresh.length;
+    const freshIds = new Set(fresh.map((solve) => solve.id));
+    added += kept.filter((solve) => freshIds.has(solve.id)).length;
     overLimit += own.length - kept.length;
-    solves = [...kept, ...solves.filter((solve) => solve.sessionId !== id)];
+    firstId ??= sessionId;
+    solves = [...kept, ...solves.filter((solve) => solve.sessionId !== sessionId)];
   });
 
   if (added) {
-    const first = imported.find(({ id }) => sessions.some((session) => session.id === id));
     const settings = {
       ...previous.settings,
-      sessionId: first.id,
-      cubeType: cubeOf(first.solves[0]),
+      sessionId: firstId,
+      cubeType: cubeOf(solves.find((solve) => solve.sessionId === firstId)),
     };
     if (!replaceState({ ...previous, sessions, solves, settings })) {
       return null;
     }
   }
-  return { added: added - overLimit, overLimit };
+  return { added, overLimit };
 };
 
 export const deleteSolve = (id) =>

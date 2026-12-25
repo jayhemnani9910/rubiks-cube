@@ -82,7 +82,21 @@ export const initPwa = () => {
     installNote.classList.toggle("hide", !(isIos() && !isStandalone));
   }
 
+  // On the first visit the page loads before the worker is there to cache it.
+  // Ask for the same files again once it is, so the app already works offline.
+  const cacheThisVisit = () => {
+    performance
+      .getEntriesByType("resource")
+      .map(({ name }) => new URL(name))
+      .filter((url) => url.origin === location.origin && /\.(js|css)$/.test(url.pathname))
+      .filter((url) => !url.pathname.endsWith("/sw.js"))
+      .forEach((url) => fetch(url).catch(() => {}));
+  };
+
   window.addEventListener("load", () => {
+    if (!navigator.serviceWorker.controller) {
+      navigator.serviceWorker.addEventListener("controllerchange", cacheThisVisit, { once: true });
+    }
     navigator.serviceWorker.register("./sw.js").catch((error) => {
       console.warn("Service worker registration failed", error);
     });

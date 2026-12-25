@@ -25,7 +25,7 @@ import { warmUp } from "./random-state/scrambler.js";
 warmUp(getState().settings.cubeType);
 
 // Letters, digits, Space and the big keys around them, but not volume or function keys
-const STOP_KEYS = /^(.|Enter|Shift|Tab|Backspace)$/;
+const STOP_KEYS = /^(.|Enter|Shift|Tab|Backspace|Arrow.*)$/;
 
 document.addEventListener("keydown", (event) => {
   const tagName = event.target.tagName;

@@ -26,12 +26,20 @@ export const isCsTimerExport = (data) =>
   !Array.isArray(data.solves) &&
   sessionKeys(data).length > 0;
 
-// csTimer names its scrambles "333", "222so", "444wca", "333oh"; no name means 3x3
+// csTimer's 3x3 training scrambles do not have the cube in their name
+const TRAINING_3X3 = new Set(
+  (
+    "edges corners pll pllx2 oll ollx2 lsll2 ll zbll zbllx2 coll cll ell 2gll zzll zbls eols wvls vls " +
+    "f2l eoline eocross easyc easyxc sbrx cmll lse lsemu mt3qb mteole mttdr mt6cp mtcdrll mtl5ep ttll r3ni"
+  ).split(" ")
+);
+
+// The others are named "333", "222so", "2223", "444wca", "333oh"; no name means 3x3
 const cubeTypeFor = (scrambleType) => {
-  if (!scrambleType) {
+  if (!scrambleType || TRAINING_3X3.has(scrambleType)) {
     return "3x3";
   }
-  const match = /^([2-7])\1\1(?!\d)/.exec(scrambleType);
+  const match = /^([2-7])\1\1/.exec(scrambleType);
   return match ? `${match[1]}x${match[1]}` : null;
 };
 
@@ -59,7 +67,7 @@ const toSolve = (entry, cubeType) => {
   return solve;
 };
 
-// -> { sessions: [{ id, name, solves }], skipped: [{ name, count }] }, solves newest first
+// -> { sessions: [{ name, solves }], skipped: [{ name, count }] }, solves newest first
 export const readCsTimer = (data) => {
   const info = asObject(asObject(data.properties)?.sessionData) ?? {};
   const sessions = [];
@@ -81,7 +89,7 @@ export const readCsTimer = (data) => {
     }
     const solves = entries.map((entry) => toSolve(entry, cubeType)).filter(Boolean);
     if (solves.length) {
-      sessions.push({ id: `cstimer-${number}`, name, solves: solves.reverse() });
+      sessions.push({ name, solves: solves.reverse() });
     }
   });
 

@@ -113,16 +113,15 @@ test("a session keeps its oldest solve past 1000 solves", () => {
   assert.ok(ids.includes("s1499"));
 });
 
-const imported = (count, id = "cstimer-1") => [
+const imported = (count, start = 1.7e12) => [
   {
-    id,
     name: "OH",
     solves: Array.from({ length: count }, (_, i) => ({
       timeMs: 10000 + i,
       penalty: "ok",
       cubeType: "3x3",
       scramble: "R U",
-      createdAt: new Date(1.7e12 - i * 1000).toISOString(),
+      createdAt: new Date(start - i * 1000).toISOString(),
     })),
   },
 ];
@@ -132,7 +131,7 @@ test("imported sessions sit next to the old ones, and a second import adds nothi
   assert.deepEqual(addImportedSessions(imported(3)), { added: 3, overLimit: 0 });
   const state = getState();
   assert.deepEqual(state.sessions.map((s) => s.name), ["Session 1", "OH"]);
-  assert.equal(state.settings.sessionId, "cstimer-1");
+  assert.equal(state.settings.sessionId, state.sessions[1].id);
   assert.ok(state.solves.some((s) => s.id === "mine"));
   assert.deepEqual(addImportedSessions(imported(3)), { added: 0, overLimit: 0 });
   assert.equal(getState().solves.length, 4);
@@ -168,4 +167,20 @@ test("an import that cannot be saved changes nothing", () => {
     globalThis.localStorage.setItem = realSet;
     console.error = realError;
   }
+});
+
+test("sessions from two devices stay apart, even with the same name", () => {
+  replaceState({ solves: [] });
+  addImportedSessions(imported(3));
+  addImportedSessions(imported(2, 1.6e12));
+  const { sessions, solves } = getState();
+  assert.deepEqual(sessions.slice(1).map((s) => s.name), ["OH", "OH (2)"]);
+  assert.deepEqual(sessions.slice(1).map((s) => solves.filter((x) => x.sessionId === s.id).length), [3, 2]);
+});
+
+test("one new solve for a full session counts as added, and says one was left out", () => {
+  replaceState({ solves: [] });
+  const [session] = imported(10001);
+  addImportedSessions([{ ...session, solves: session.solves.slice(1) }]);
+  assert.deepEqual(addImportedSessions([session]), { added: 1, overLimit: 1 });
 });

@@ -205,7 +205,7 @@ export const stopTimer = () => {
   elapsed = stoppedAt - timerStart;
   timerRunning = false;
   letScreenSleep();
-  document.body.classList.remove("timing", "inspecting");
+  document.body.classList.remove("timing");
   if (timerFrame) {
     cancelAnimationFrame(timerFrame);
   }
@@ -231,7 +231,7 @@ export const resetTimer = () => {
   elapsed = 0;
   inspectionPenalty = "ok";
   letScreenSleep();
-  document.body.classList.remove("timing");
+  document.body.classList.remove("timing", "inspecting");
 
   if (timerFrame) {
     cancelAnimationFrame(timerFrame);
@@ -261,6 +261,10 @@ export const toggleTimer = () => {
     return;
   }
   if (performance.now() - stoppedAt < RESTART_DELAY) {
+    return;
+  }
+  // The solve would be saved without its scramble
+  if (document.querySelector("#seq.scramble-loading")) {
     return;
   }
   if (inspectionEnabled) {

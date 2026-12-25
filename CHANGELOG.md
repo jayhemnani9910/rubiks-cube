@@ -27,6 +27,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Changed
 
+- The app works offline after one visit instead of two.
 - Panels draw only what is on screen, and long histories load 100 at a time. Stopping the timer with 10,000 solves saved went from about 330 ms to 25 ms.
 - The histogram uses round time steps.
 - The cube shows its top, front and right faces, with rounded pieces, brighter colours, and an orange that is easy to tell from red.

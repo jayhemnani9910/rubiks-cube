@@ -28,8 +28,10 @@ const escapeCsv = (value) => {
   if (value === null || value === undefined) {
     return "";
   }
-  // Normalize line endings and escape double quotes
+  // Normalize line endings and escape double quotes. A leading = + - or @ would make
+  // a spreadsheet run the text as a formula, so it gets a quote mark in front.
   const text = String(value)
+    .replace(/^[=+\-@\t]/, "'$&")
     .replace(/\r\n/g, "\n")
     .replace(/\r/g, "\n")
     .replace(/"/g, '""');

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "rubiks-cube-";
-const CACHE_NAME = `${CACHE_PREFIX}v21`;
+const CACHE_NAME = `${CACHE_PREFIX}v22`;
 // Static assets that don't change (images, icons)
 const STATIC_ASSETS = [
   "./",
@@ -98,9 +98,10 @@ self.addEventListener("fetch", (event) => {
   }
 
   // Hashed assets are immutable - cache-first is perfect
+  // (the name says it all, so a Vary header from the server does not matter)
   if (isHashedAsset(event.request.url)) {
     event.respondWith(
-      caches.match(event.request).then((cached) => {
+      caches.match(event.request, { ignoreVary: true }).then((cached) => {
         if (cached) {
           return cached;
         }

@@ -58,7 +58,7 @@ It's a static Vite app with no backend. Three.js draws the cube and Chart.js dra
 
 **Your data** stays in `localStorage`. There's no account, and your times don't leave your browser unless you export them.
 
-**Offline:** a service worker caches the app, and you can install it as a PWA. Offline only works from your second visit on, because the worker caches the JS and CSS when it sees them requested.
+**Offline:** a service worker caches the app, and you can install it as a PWA. Offline works once the first visit has finished loading.
 
 Diagrams: [architecture](./docs/architecture.svg), [data flow](./docs/data-flow.svg), [modules](./docs/modules.svg). The D2 sources sit next to them.
 

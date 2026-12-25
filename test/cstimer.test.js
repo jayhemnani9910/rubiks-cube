@@ -33,7 +33,6 @@ test("a csTimer export is told apart from this app's own", () => {
 test("csTimer solves keep time, penalty, scramble, comment and date, newest first", () => {
   const { sessions } = readCsTimer(exported);
   assert.deepEqual(sessions[0], {
-    id: "cstimer-1",
     name: "csTimer 1",
     solves: [
       { timeMs: 15000, penalty: "dnf", cubeType: "3x3", scramble: "B2 L", createdAt: "2023-11-14T22:15:20.000Z" },
@@ -67,6 +66,8 @@ test("one-handed and big-cube csTimer sessions land on the right cube", () => {
     }).sessions[0]?.solves[0].cubeType;
   assert.equal(cubeFor("333oh"), "3x3");
   assert.equal(cubeFor("777wca"), "7x7");
+  assert.equal(cubeFor("pll"), "3x3");
+  assert.equal(cubeFor("2223"), "2x2");
   assert.equal(cubeFor("mgmp"), undefined);
   assert.equal(cubeFor("888"), undefined);
 });
