@@ -236,7 +236,8 @@ const moveIntoDb = async (opened, stored) => {
   const state = withRecoveredSessions(mergeState({ ...cachedState, solves, movedAt: loadedAt }));
   if (missing.length) {
     await importSolves(opened, missing, headOf(state), { replace: false });
-    if ((await readDb(opened)).solves.length !== solves.length) {
+    const copied = new Set((await readDb(opened)).solves.map((solve) => solve.id));
+    if (!missing.every((solve) => copied.has(solve.id))) {
       throw new Error("Not every solve was copied");
     }
   }
@@ -323,7 +324,12 @@ export const onExternalChange = (callback) => {
       do {
         // A solve made here while reading would be missing from what was read
         before = changes;
-        ({ solves } = await useDb(readDb));
+        try {
+          ({ solves } = await useDb(readDb));
+        } catch (error) {
+          console.warn("Could not read what another tab saved.", error);
+          return;
+        }
       } while (before !== changes);
     }
     take({ ...readKey(HEAD_KEY), solves });
@@ -572,7 +578,10 @@ export const addSolve = (solve) => {
   }
 };
 
-const solveKey = (solve) => [solve.createdAt, solve.timeMs, solve.scramble, cubeOf(solve)].join("|");
+// The same solve, also after a trip through csTimer: that keeps whole seconds only, and
+// knows a PLL as a 3x3
+const solveKey = (solve) =>
+  [(solve.createdAt ?? "").slice(0, 19), solve.timeMs, solve.scramble].join("|");
 
 // Adds sessions read from another timer next to the ones already here. A session that
 // shares solves with one here is that same session from an earlier import, so only its
@@ -582,7 +591,9 @@ export const addImportedSessions = (imported) => {
   const previous = cachedState;
   const sessions = [...previous.sessions];
   let solves = previous.solves;
-  // Sessions of this file that already have a place; each gets its own
+  const everywhere = new Set(previous.solves.filter((solve) => solve.createdAt).map(solveKey));
+  // Sessions of this file that already have a place. Each gets its own, but a csTimer
+  // session has one cube, so several can belong to one session here.
   const taken = new Set();
   const additions = [];
   let firstId = null;
@@ -590,10 +601,11 @@ export const addImportedSessions = (imported) => {
   let overLimit = 0;
 
   imported.forEach(({ name, solves: incoming }) => {
+    const place = (sessionId) => `${sessionId} ${cubeOf(incoming[0])}`;
     const keys = new Set(incoming.map(solveKey));
     const shared = {};
     previous.solves.forEach((solve) => {
-      if (!taken.has(solve.sessionId) && keys.has(solveKey(solve))) {
+      if (!taken.has(place(solve.sessionId)) && keys.has(solveKey(solve))) {
         shared[solve.sessionId] = (shared[solve.sessionId] ?? 0) + 1;
       }
     });
@@ -607,11 +619,11 @@ export const addImportedSessions = (imported) => {
     if (!sessions.some((session) => session.id === sessionId)) {
       sessionId = createId();
     }
-    taken.add(sessionId);
+    taken.add(place(sessionId));
     const here = solves.filter((solve) => solve.sessionId === sessionId);
     const known = new Set(here.map(solveKey));
     const fresh = incoming
-      .filter((solve) => !known.has(solveKey(solve)))
+      .filter((solve) => !known.has(solveKey(solve)) && !everywhere.has(solveKey(solve)))
       .map((solve) => ({ ...solve, id: createId(), sessionId }));
     if (!fresh.length) {
       return;

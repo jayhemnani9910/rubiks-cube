@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
+import { readCsTimer, writeCsTimer } from "../src/js/cstimer.js";
 
 // Just enough of IndexedDB for solve-db.js: a store with counting keys and one for
 // settings. Transactions run one after another, each on a copy that replaces the records
@@ -237,6 +238,31 @@ const session = (name, ...solves) => ({
     cubeType: "3x3",
     scramble: "R U",
   })),
+});
+
+test("two tabs that move the old solves at the same time do not double them", async () => {
+  oldSave([solve("b"), solve("a")]);
+  const [one, two] = await Promise.all([load(), load()]);
+  assert.deepEqual(saved(), ["b", "a"]);
+  assert.deepEqual([ids(one), ids(two)], [["b", "a"], ["b", "a"]]);
+  one.addSolve(solve("c"));
+  await settled();
+  assert.deepEqual(saved(), ["c", "b", "a"]);
+});
+
+test("a trip through csTimer brings no solve twice", async () => {
+  const createdAt = "2026-01-01T10:00:00.789Z";
+  oldSave([
+    solve("a", { createdAt, scramble: "R U" }),
+    solve("b", { createdAt, scramble: "R2", cubeType: "7x7" }),
+    solve("c", { createdAt, scramble: "F2", cubeType: "PLL", caseId: "T" }),
+  ]);
+  const storage = await load();
+  const file = JSON.parse(JSON.stringify(writeCsTimer(storage.getState())));
+  assert.equal((await storage.addImportedSessions(readCsTimer(file).sessions)).added, 0);
+  file.session2.push([[0, 99000], "U2", "", 1800000000]);
+  assert.equal((await storage.addImportedSessions(readCsTimer(file).sessions)).added, 1);
+  assert.equal(storage.getSessions().length, 1);
 });
 
 test("a csTimer import keeps a solve that another tab saved meanwhile", async () => {

@@ -81,14 +81,22 @@ export const removeSolves = (db, ids) =>
     });
   });
 
-// Adds `solves`, or puts them in place of everything, together with the settings and
+// Adds the `solves` that are not there yet, which another tab may have done a moment
+// ago, or puts them in place of everything, together with the settings and
 // sessions they belong to. Call forgetHead() once those are in localStorage.
 export const importSolves = (db, solves, head, { replace }) =>
   write(db, (store, meta) => {
     if (replace) {
       store.clear();
     }
-    solves.toReversed().forEach((solve) => store.add(solve));
+    solves.toReversed().forEach((solve) => {
+      const request = store.index("id").getKey(solve.id);
+      request.onsuccess = () => {
+        if (request.result === undefined) {
+          store.add(solve);
+        }
+      };
+    });
     meta.put(head, PENDING);
   });
 
