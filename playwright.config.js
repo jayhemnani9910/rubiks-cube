@@ -7,7 +7,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   // The 3D cube is drawn without a graphics card, which keeps a processor busy
-  workers: process.env.CI ? 2 : 4,
+  workers: process.env.CI ? 2 : 3,
   use: {
     ...devices["Desktop Chrome"],
     baseURL: `http://127.0.0.1:${PORT}/`,
