@@ -1,6 +1,8 @@
 const SHOWN_FOR = 8000;
 
 let hideTimer = null;
+// The message that waits for an answer
+let staying = null;
 
 const toast = () => document.getElementById("toast");
 
@@ -9,13 +11,19 @@ export const isToastOpen = () => !toast()?.classList.contains("hide");
 export const hideToast = () => {
   clearTimeout(hideTimer);
   toast()?.classList.add("hide");
+  if (staying) {
+    showToast(...staying);
+  }
 };
 
-const setButton = (id, label, action) => {
+const setButton = (id, label, action, stays) => {
   const button = document.getElementById(id);
   button.classList.toggle("hide", !label);
   button.textContent = label;
   button.onclick = () => {
+    if (stays) {
+      staying = null;
+    }
     hideToast();
     // Space belongs to the timer again
     button.blur();
@@ -23,7 +31,8 @@ const setButton = (id, label, action) => {
   };
 };
 
-// A short message with one or two buttons, for example to take back a delete
+// A short message with one or two buttons, for example to take back a delete. One that
+// stays comes back after a short one, until one of its buttons is pressed.
 export const showToast = (
   text,
   [label, action],
@@ -31,11 +40,13 @@ export const showToast = (
   { stays = false } = {}
 ) => {
   document.getElementById("toast-text").textContent = text;
-  setButton("toast-action", label, action);
-  setButton("toast-other", otherLabel, otherAction);
+  setButton("toast-action", label, action, stays);
+  setButton("toast-other", otherLabel, otherAction, stays);
   toast().classList.remove("hide");
   clearTimeout(hideTimer);
-  if (!stays) {
+  if (stays) {
+    staying = [text, [label, action], [otherLabel, otherAction], { stays }];
+  } else {
     hideTimer = setTimeout(hideToast, SHOWN_FOR);
   }
 };
