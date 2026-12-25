@@ -21,7 +21,7 @@ const dialogs = () =>
     .filter(Boolean);
 
 // A panel, the onboarding or the tutorial is covering the timer
-const isDialogOpen = () => dialogs().some((d) => !d.classList.contains("hide"));
+export const isDialogOpen = () => dialogs().some((d) => !d.classList.contains("hide"));
 
 export const isOverlayOpen = () => isAnyPanelOpen() || isDialogOpen();
 

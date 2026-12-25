@@ -706,6 +706,14 @@ test("the clock shows the last solve of the cube on screen", async ({ page }) =>
   await page.selectOption("#cube-select", "3x3");
   await expect(page.locator("#timer")).toHaveText(time);
   await expect(page.locator('#last-solve [data-penalty="plus2"]')).toBeVisible();
+
+  await page.click('#last-solve [data-penalty="dnf"]');
+  await expect(page.locator("#saved-time")).toHaveText("DNF");
+  page.on("dialog", (dialog) => dialog.accept("Evening"));
+  await page.click("#settings-toggle");
+  await page.click("#session-new");
+  await expect(page.locator("#timer")).toHaveText("0.000");
+  await expect(page.locator("#saved-time")).toBeEmpty();
 });
 
 test("Ctrl+Z takes back a delete, also with the history open", async ({ page }) => {
@@ -720,6 +728,18 @@ test("Ctrl+Z takes back a delete, also with the history open", async ({ page }) 
   await expectSaved(page, 2);
   // Nothing left to take back
   await page.keyboard.press("Control+z");
+  await page.keyboard.press("Backspace");
+  await expectSaved(page, 1);
+  // Redo elsewhere, and the letter with Caps Lock on
+  await page.keyboard.press("Control+Shift+Z");
+  await page.waitForTimeout(300);
+  await expectSaved(page, 1);
+  await page.evaluate(() =>
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Z", code: "KeyZ", ctrlKey: true, bubbles: true })
+    )
+  );
+  await expectSaved(page, 2);
   await page.click("#stats-toggle");
   await page.click('[data-tab="history"]');
   await page.locator(".solve-delete").last().click();
@@ -735,6 +755,7 @@ test.describe("on the smallest phones", () => {
     await openApp(page, { solves: Array.from({ length: 5 }, (_, i) => solve(`s${i}`)) });
     await page.click("#settings-toggle");
     await page.click("#shortcuts-open");
+    await expect(page.locator("#shortcuts-title")).toBeInViewport();
     await page.locator("#shortcuts-close").tap({ timeout: 5000 });
     await expect(page.locator("#shortcuts-modal")).toBeHidden();
     await page.click("#stats-toggle");

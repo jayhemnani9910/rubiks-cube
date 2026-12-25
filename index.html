@@ -72,8 +72,6 @@
         <div class="timer-area">
             <div id="inspection" class="inspection-display hide">15</div>
             <div id="timer" class="timer-display" role="timer">0.000</div>
-            <!-- A screen reader does not read the clock by itself -->
-            <div id="saved-time" class="sr-only" role="status"></div>
             <!-- What the last training case was, or a new record. Takes the place of the hint. -->
             <div id="case-note" class="case-note hide" role="status"></div>
             <div id="timer-hint" class="timer-hint"></div>
@@ -118,6 +116,10 @@
             <div id="last-times" class="last-times hide"></div>
         </button>
     </main>
+
+    <!-- A screen reader does not read the clock by itself. Out here, as an open panel
+         switches off everything in main. -->
+    <div id="saved-time" class="sr-only" role="status"></div>
 
     <!-- Settings Panel (Slide from right) -->
     <div id="settings-panel" class="slide-panel hide" role="dialog" aria-modal="true" aria-label="Settings" tabindex="-1">
@@ -368,7 +370,7 @@
                 <div><dt><kbd>Shift</kbd> + face key</dt><dd>Turn it counter-clockwise</dd></div>
                 <div><dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></dt><dd>Rotate the view</dd></div>
                 <div><dt><kbd>2</kbd> <kbd>X</kbd> <kbd>Delete</kbd></dt><dd>+2, DNF or delete the last solve</dd></div>
-                <div><dt><kbd>Ctrl</kbd> + <kbd>Z</kbd></dt><dd>Take back a delete or a move</dd></div>
+                <div><dt><kbd>Ctrl</kbd> + <kbd>Z</kbd></dt><dd>Take back a delete, or moving solves to another session</dd></div>
                 <div><dt><kbd>?</kbd></dt><dd>Show this list</dd></div>
             </dl>
             <button type="button" id="shortcuts-close">Close</button>

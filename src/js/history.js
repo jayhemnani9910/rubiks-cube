@@ -12,7 +12,7 @@ import { formatTime, applyPenalty, isShown } from "./utils.js";
 import { caseName } from "./trainer/trainer.js";
 import { renderStats } from "./stats.js";
 import { renderCharts } from "./charts.js";
-import { deleteWithUndo, syncClock } from "./last-solve.js";
+import { deleteWithUndo, showOwnTime, syncClock } from "./last-solve.js";
 import { showToast, UNDO } from "./toast.js";
 import { getCubeConfig } from "./cubes.js";
 
@@ -364,6 +364,7 @@ export const bindHistory = () => {
         return;
       }
       clearSolvesForSelection(cubeType ?? "3x3", sessionId);
+      showOwnTime();
       renderAll();
     });
   }

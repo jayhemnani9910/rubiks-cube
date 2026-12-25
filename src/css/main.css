@@ -1139,6 +1139,7 @@ body.timing .timer-display {
   .solve-note-button,
   .solve-move-button,
   .solve-penalty,
+  .solve-move > *,
   .average-button,
   .toast button { min-height: 44px; }
 
@@ -1473,10 +1474,14 @@ input:focus-visible {
 .shortcuts-card {
   width: min(440px, 100%);
   max-height: calc(100dvh - 3rem);
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
 }
 
+.shortcuts-card button { align-self: center; }
+
 .shortcuts-list {
+  overflow-y: auto;
   margin: var(--space-5) 0;
   text-align: left;
   font-size: 0.875rem;

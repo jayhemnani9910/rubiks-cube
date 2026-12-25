@@ -230,6 +230,10 @@ const startTimer = (at) => {
   playStartSound();
 };
 
+const readOut = (text) => {
+  document.getElementById("saved-time").textContent = text;
+};
+
 // Saves a solve and shows whether it is a personal best
 const recordSolve = (timeMs, penalty, context) => {
   const solve = {
@@ -258,7 +262,7 @@ const recordSolve = (timeMs, penalty, context) => {
     .reduce((best, value) => Math.min(best, value), Infinity);
 
   addSolve(solve);
-  document.getElementById("saved-time").textContent = timerDisplay().textContent;
+  readOut(timerDisplay().textContent);
 
   // Visual feedback
   const display = timerDisplay();
@@ -373,6 +377,7 @@ export const resetTimer = () => {
   inspectionActive = false;
   renderHint();
   updateTimerDisplay();
+  readOut("");
 
   const display = inspectionDisplay();
   if (display) {
@@ -476,6 +481,7 @@ export const showSolve = ({ timeMs, penalty }) => {
   }
   elapsed = timeMs;
   updateTimerDisplayWithPenalty(penalty);
+  readOut(timerDisplay().textContent);
 };
 
 export const refreshTimer = () => {

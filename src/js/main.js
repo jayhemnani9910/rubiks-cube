@@ -16,7 +16,7 @@ import { hideToast, pressUndo } from "./toast.js";
 import { initTutorial } from "./tutorial.js";
 import { initOnboarding } from "./onboarding.js";
 import { initAverageView } from "./average-view.js";
-import { initPanels, isOverlayOpen, onPanelView } from "./panels.js";
+import { isDialogOpen, initPanels, isOverlayOpen, onPanelView } from "./panels.js";
 import { getState, loadSolves, onExternalChange } from "./storage.js";
 import { warmUp } from "./random-state/scrambler.js";
 import { keyOf } from "./utils.js";
@@ -40,7 +40,9 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   const key = keyOf(event);
-  if ((event.ctrlKey || event.metaKey) && key === "z" && !isTimerActive() && pressUndo()) {
+  const isUndoKey =
+    (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && key.toLowerCase() === "z";
+  if (isUndoKey && !isTimerActive() && !isDialogOpen() && pressUndo()) {
     event.preventDefault();
     return;
   }

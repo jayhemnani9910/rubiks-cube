@@ -89,8 +89,7 @@ export const initSessions = () => {
         return;
       }
       addSession(name);
-      refreshSessionOptions();
-      renderAll();
+      showSession();
     });
   }
 
