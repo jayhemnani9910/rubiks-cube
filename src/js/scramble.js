@@ -178,6 +178,10 @@ export const keepingScramble = async (action) => {
   const caseId = document.getElementById("seq")?.dataset.caseId;
   const request = latestRequest;
   resetCube();
+  if (before) {
+    // No solve may start until it is back
+    document.getElementById("seq").classList.add("scramble-loading");
+  }
   await action();
   // A newer scramble is already on the cube
   if (before && request === latestRequest) {

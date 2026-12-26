@@ -131,6 +131,48 @@ test("a record is announced, and gone when the solve becomes a DNF", async ({ pa
   await expect(page.locator("#timer-hint")).toBeVisible();
 });
 
+test("Enter that only confirms a word in Japanese or Chinese keeps the note open", async ({ page }) => {
+  await openApp(page, { solves: [solve("a")] });
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="history"]');
+  await page.click(".solve-note-button");
+  const enter = (init) =>
+    page.locator(".solve-note").evaluate(
+      (field, options) => field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, ...options })),
+      init
+    );
+  await enter({ isComposing: true });
+  // Safari says it this way
+  await enter({ keyCode: 229 });
+  await expect(page.locator(".solve-note")).toBeVisible();
+  await enter({ keyCode: 13 });
+  await expect(page.locator(".solve-note")).toHaveCount(0);
+});
+
+test("no solve starts without its scramble after a demo closed half way", async ({ page }) => {
+  await openApp(page);
+  const scramble = await page.locator("#seq").textContent();
+  await page.click("#settings-toggle");
+  await page.click("#tutorial-open");
+  await expect(async () => {
+    if (!(await page.locator("#tutorial-play").isVisible())) {
+      await page.click("#tutorial-next");
+    }
+    await page.click("#tutorial-play", { timeout: 300 });
+  }).toPass();
+  await expect(page.locator("#seq")).toHaveText("");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.keyboard.down("Space");
+  await page.waitForTimeout(400);
+  await page.keyboard.up("Space");
+  await expect(page.locator("#seq")).toHaveText(scramble);
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  await expectSaved(page, 1);
+  expect((await savedSolves(page))[0].scramble).toBe(scramble.trim());
+});
+
 test("a note on a solve is saved", async ({ page }) => {
   await openApp(page, { solves: [solve("a")] });
   await page.click("#stats-toggle");

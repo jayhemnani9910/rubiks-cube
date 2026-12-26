@@ -88,6 +88,8 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- Enter that confirms a word in Japanese, Chinese or Korean no longer closes a note.
+- A solve started right after a tutorial demo keeps its scramble.
 - Notes with quotes come whole from Twisty Timer.
 - A training scramble confirmed with the pencil keeps its case.
 - Two tabs no longer get the same scramble.

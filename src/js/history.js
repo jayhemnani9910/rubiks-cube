@@ -147,7 +147,8 @@ const editNote = (item) => {
     field.remove();
   });
   field.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
+    // Not the one that confirms a word in Japanese or Chinese; Safari only tells by the 229
+    if (event.key === "Enter" && !event.isComposing && event.keyCode !== 229) {
       field.blur();
     }
   });
