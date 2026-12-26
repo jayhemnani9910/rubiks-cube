@@ -329,6 +329,20 @@ test("own algorithms are written again after a tab of an older version saved wit
   assert.deepEqual((await load()).getState().settings.algorithms, { "PLL T": "R U" });
 });
 
+test("a solve in one tab leaves a setting from another tab alone", async () => {
+  oldSave([solve("a")]);
+  const [one, two] = [await load(), await load()];
+  one.updateSettings({ precision: 2, skippedCases: ["PLL T"] });
+  two.updateSettings({ cubeType: "4x4" });
+  two.addSolve(solve("b", { cubeType: "4x4" }));
+  await settled();
+  const { settings } = (await load()).getState();
+  assert.deepEqual(
+    [settings.precision, settings.skippedCases, settings.cubeType],
+    [2, ["PLL T"], "4x4"]
+  );
+});
+
 test("a csTimer import keeps a solve that another tab saved meanwhile", async () => {
   oldSave([solve("a")]);
   const storage = await load();

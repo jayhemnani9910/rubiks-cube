@@ -88,6 +88,8 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- A solve in one tab no longer takes back a setting you changed in another one.
+- The saved app opens while the server has trouble, and the clock follows a penalty given in another tab.
 - The export reminder, the new-version message, the install offer and the iPhone tip no longer cover the statistics or the buttons in Settings.
 - Enter that confirms a word in Japanese, Chinese or Korean no longer closes a note.
 - A solve started right after a tutorial demo keeps its scramble.

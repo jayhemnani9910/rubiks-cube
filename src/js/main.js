@@ -145,6 +145,7 @@ onExternalChange(() => {
   // What it would take back may be gone
   hideToast();
   refreshSessionOptions();
+  showOwnTime();
   renderAll();
   renderBackupNote();
 });

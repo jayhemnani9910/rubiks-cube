@@ -387,6 +387,7 @@ export const onExternalChange = (callback) => {
         ...state,
         settings: { ...cachedState.settings, algorithms, skippedCases, lastExportAt },
       });
+      savedSettings = { ...savedSettings, algorithms, skippedCases, lastExportAt };
       if (state?.settings && !state.settings.algorithms && Object.keys(algorithms).length) {
         // Or they are gone on the next reload
         saveState({ warn: false });
@@ -420,6 +421,16 @@ export const onExternalChange = (callback) => {
   });
 };
 
+// Each tab has its own copy of the settings. Only what changed here since the last save is
+// written, or a solve in this tab would undo a setting made in another one.
+let savedSettings = cachedState.settings;
+const headToSave = () => {
+  const head = headOf(cachedState);
+  const isChanged = ([key, value]) => JSON.stringify(value) !== JSON.stringify(savedSettings[key]);
+  const changed = Object.fromEntries(Object.entries(head.settings).filter(isChanged));
+  return { ...head, settings: { ...head.settings, ...readKey(HEAD_KEY)?.settings, ...changed } };
+};
+
 let warnedSaveFailed = false;
 
 const saveFailed = (error, warn = true) => {
@@ -439,7 +450,8 @@ const saveFailed = (error, warn = true) => {
 const saveState = ({ warn = true } = {}) => {
   try {
     if (db || solvesMissing) {
-      localStorage.setItem(HEAD_KEY, JSON.stringify(headOf(cachedState)));
+      localStorage.setItem(HEAD_KEY, JSON.stringify(headToSave()));
+      savedSettings = cachedState.settings;
     } else {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(cachedState));
     }

@@ -311,6 +311,19 @@ test("practice of less than shown is not called more than it was", async ({ page
   await expect(page.locator("#day-rows td:last-child")).toHaveText(["0.2", "0.0"]);
 });
 
+test("the clock follows a penalty from another tab", async ({ page, context }) => {
+  await openApp(page, { settings: { entryMode: "typing" } });
+  await page.fill("#typed-time", "12.34");
+  await page.press("#typed-time", "Enter");
+  await expect(page.locator("#timer")).toHaveText("12.340");
+  const other = await context.newPage();
+  await openApp(other);
+  await other.click("#stats-toggle");
+  await other.click('[data-tab="history"]');
+  await other.selectOption(".solve-penalty", "plus2");
+  await expect(page.locator("#timer")).toHaveText(/^14\.340/);
+});
+
 test("the export reminder goes with an export in Settings", async ({ page }) => {
   const dated = (count) =>
     Array.from({ length: count }, (_, i) => solve(`s${i}`, { createdAt: new Date(Date.now() - i * 6e4).toISOString() }));
