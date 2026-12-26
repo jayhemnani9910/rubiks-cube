@@ -41,7 +41,7 @@ export const formatTime = (milliseconds, precision = 3) => {
 export const formatAverage = (milliseconds, precision) => {
   const unit = 1000 / 10 ** precision;
   // The tiny bit is for a half that came from the charts, which count in seconds
-  return formatTime(Math.round(milliseconds / unit + 1e-6) * unit, precision);
+  return formatTime(Math.round(milliseconds / unit + 1e-8) * unit, precision);
 };
 
 // Reads a typed time: 12.34, .85, 1:02.50, 1234 (12.34), 12.34+ (a +2 already counted in),

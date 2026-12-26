@@ -65,6 +65,8 @@ test("an average is the same on the chart, which counts in seconds", () => {
   const average = computeAverageOf(list, 12);
   assert.equal(formatAverage(average, 2), "8.07");
   assert.equal(formatAverage((average / 1000) * 1000, 2), "8.07");
+  // Just below the half stays below it
+  assert.equal(formatAverage(8384.49999954823, 3), "8.384");
 });
 
 test("a bar ends where the bar of the outliers begins", () => {
