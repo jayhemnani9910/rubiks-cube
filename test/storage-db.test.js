@@ -18,7 +18,13 @@ const runTransaction = (transaction, steps) => {
   while (steps.length) {
     steps.shift()(draft);
   }
-  if (writeFails) {
+  // "when growing" is a full disk, which still takes deletes
+  if (writeFails === "when growing" && draft.size > records.size) {
+    transaction.error = new DOMException("full", "QuotaExceededError");
+    transaction.onabort?.();
+    return;
+  }
+  if (writeFails === true) {
     transaction.error = new Error("full");
     transaction.onabort?.();
     return;
@@ -568,4 +574,59 @@ test("doubles on another device do not come along", async () => {
   const storage = await load();
   const theirs = { sessions: [{ id: "s", name: "Main" }], solves: [solve("a", twin), solve("b", twin)] };
   assert.equal(await storage.addFromExport(theirs), 0);
+});
+
+test("solves made while the database was away are saved once it is back", async () => {
+  const storage = await load();
+  storage.addSolve(solve("a", { createdAt: "2026-01-01T00:00:01.000Z" }));
+  await settled();
+  writeFails = true;
+  openFails = true;
+  storage.addSolve(solve("b", { createdAt: "2026-01-01T00:00:02.000Z" }));
+  storage.addSolve(solve("c", { createdAt: "2026-01-01T00:00:03.000Z" }));
+  storage.updateSolvePenalty("b", "plus2");
+  await settled();
+  assert.equal(alerts.length, 1);
+  assert.deepEqual(saved(), ["a"]);
+  writeFails = false;
+  openFails = false;
+  storage.addSolve(solve("d", { createdAt: "2026-01-01T00:00:04.000Z" }));
+  await settled();
+  assert.deepEqual(saved(), ["d", "c", "b", "a"]);
+  const again = await load();
+  assert.deepEqual(ids(again), ["d", "c", "b", "a"]);
+  assert.equal(again.getState().solves[2].penalty, "plus2");
+});
+
+test("a solve that does not fit on a full disk does not hold up later changes", async () => {
+  const storage = await load();
+  storage.addSolve(solve("a"));
+  await settled();
+  writeFails = "when growing";
+  storage.addSolve(solve("b"));
+  await settled();
+  assert.equal(alerts.length, 1);
+  storage.deleteSolve("a");
+  await settled();
+  assert.deepEqual(saved(), []);
+});
+
+test("news from another tab keeps the solves that could not be saved yet", async () => {
+  let changed;
+  globalThis.addEventListener = (_name, listener) => {
+    changed = listener;
+  };
+  const storage = await load();
+  storage.onExternalChange(() => {});
+  delete globalThis.addEventListener;
+  writeFails = true;
+  openFails = true;
+  storage.addSolve(solve("mine", { createdAt: "2026-01-01T00:00:01.000Z" }));
+  await settled();
+  writeFails = false;
+  openFails = false;
+  records.set((nextKey += 1), solve("theirs", { createdAt: "2026-01-01T00:00:02.000Z" }));
+  await changed({ key: "rubiksCubeSolvesChanged" });
+  assert.deepEqual(ids(storage), ["theirs", "mine"]);
+  assert.deepEqual([...saved()].sort(), ["mine", "theirs"]);
 });

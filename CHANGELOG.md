@@ -82,6 +82,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- Solves made while the browser had lost its database are saved as soon as it is back.
 - The keyboard shortcuts can be closed on small phones.
 - After a switch to another cube or session the clock no longer shows the time of the old one.
 - Bigger buttons in the history on touch screens, darker small text in the light theme, and the clock also grows when it is ready.

@@ -163,15 +163,36 @@ let changes = 0;
 
 export const getState = () => cachedState;
 
+const isFull = (error) => error?.name === "QuotaExceededError";
+
+// Changes to solves that are not in the database yet, oldest first
+const unsaved = [];
+const saveUnsaved = async () => {
+  while (unsaved.length) {
+    try {
+      await unsaved[0](db);
+    } catch (error) {
+      // Would hold up the later ones, also a delete that makes room
+      if (isFull(error)) {
+        unsaved.shift();
+      }
+      throw error;
+    }
+    unsaved.shift();
+  }
+};
+
 // Writes run one after another. Browsers can close a database under an open page, mostly
-// on phones; then open it again and repeat. A write that failed has saved nothing.
+// on phones; then open it again and repeat. A write that failed has saved nothing, and
+// runs again before the next use.
 let lastWrite = Promise.resolve();
 const useDb = (work) => {
   const run = lastWrite
-    .then(() => work(db))
+    .then(saveUnsaved)
+    .then(() => work?.(db))
     .catch(async (error) => {
       // A full disk stays full
-      if (error?.name === "QuotaExceededError") {
+      if (isFull(error)) {
         throw error;
       }
       const reopened = await openSolveDb().catch(() => {
@@ -179,7 +200,8 @@ const useDb = (work) => {
       });
       db.close();
       db = reopened;
-      return work(db);
+      await saveUnsaved();
+      return work?.(db);
     });
   lastWrite = run.catch(() => {});
   return run;
@@ -520,7 +542,8 @@ export const updateState = (updater, writeSolves) => {
   changes += 1;
   saveState();
   if (db && writeSolves) {
-    useDb(writeSolves).then(tellOtherTabs, saveFailed);
+    unsaved.push(writeSolves);
+    useDb().then(tellOtherTabs, saveFailed);
   }
   return cachedState;
 };
