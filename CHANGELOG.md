@@ -69,6 +69,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Changed
 
+- PLL, OLL and easy cross sessions from csTimer go to the trainer here, not in between your 3x3 solves. Solves you imported before this stay in 3x3.
 - New demo GIF and diagrams.
 - Solves are kept in IndexedDB, so a session has no 10,000 limit and long csTimer histories fit. Saved solves move over on the first visit; the old copy stays as a backup.
 - Importing this app's own export adds the solves you do not have yet. It used to replace everything.

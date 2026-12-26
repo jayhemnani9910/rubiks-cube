@@ -722,7 +722,7 @@ export const addSolve = (solve) => {
 };
 
 // The same solve, also after a trip through csTimer: that keeps whole seconds only, and
-// knows a PLL as a 3x3
+// an import before knew a PLL as a 3x3
 const solveKey = (solve) =>
   [(solve.createdAt ?? "").slice(0, 19), solve.timeMs, solve.scramble].join("|");
 
