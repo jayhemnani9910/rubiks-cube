@@ -1133,7 +1133,7 @@ test("a cross scramble does not come back for another colour", async ({ page }) 
   await openApp(page, { settings: { cubeType: "CROSS" } });
   await page.click("#stats-toggle");
   await page.click('[data-tab="cases"]');
-  // Hardly ever that short on another colour too
+  // Hardly ever that short on the opposite colour too
   await page.click('[data-cases="none"]');
   await page.locator('#case-rows input[value="2"]').check();
   await expect(page.locator("#seq")).toHaveAttribute("data-case-id", "2");
@@ -1142,7 +1142,7 @@ test("a cross scramble does not come back for another colour", async ({ page }) 
   await startTimer(page);
   // With the mouse, while the clock runs
   await page.click("#stats-toggle");
-  await page.selectOption("#cross-color", "Blue");
+  await page.selectOption("#cross-color", "Yellow");
   await page.keyboard.press("Space");
   await expectSaved(page, 1);
   await page.keyboard.press("Escape");

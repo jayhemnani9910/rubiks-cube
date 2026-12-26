@@ -1027,6 +1027,11 @@ body.timing .timer-display {
 
 .average-table th:first-child { text-align: left; }
 
+@media (max-width: 340px) {
+  .average-table th,
+  .average-table td { padding-inline: 3px; }
+}
+
 .average-button {
   padding: 0.25rem 0.625rem;
   font-variant-numeric: tabular-nums;

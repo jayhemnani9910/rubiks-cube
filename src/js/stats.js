@@ -9,6 +9,7 @@ import {
   computeAverageOf,
   cutTimes,
   isBigCube,
+  isolate,
   isShown,
   lastTimes,
   nextAo5,
@@ -18,7 +19,7 @@ import {
 import { getCubeConfig } from "./cubes.js";
 import { renderLastSolve } from "./last-solve.js";
 import { renderTrainer } from "./trainer/trainer.js";
-import { practiceByDay } from "./practice.js";
+import { practiceByDay, practiceByMonth } from "./practice.js";
 import { openAverage } from "./average-view.js";
 
 const AVERAGES = [3, 5, 12, 50, 100, 1000];
@@ -39,6 +40,8 @@ const formatStat = (value, precision, format = formatTime) => {
   return format(value, precision);
 };
 
+const ELEVEN_MONTHS = 330 * 24 * 60 * 60 * 1000;
+
 const formatDate = (isoString) => {
   if (!isoString) {
     return "";
@@ -47,12 +50,22 @@ const formatDate = (isoString) => {
   if (Number.isNaN(date.getTime())) {
     return "";
   }
-  return date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "2-digit",
-    year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
-  });
+  // Without its year while that is clear anyway
+  const isRecent = Math.abs(Date.now() - date) < ELEVEN_MONTHS;
+  return isolate(
+    date.toLocaleDateString(undefined, {
+      month: "short",
+      day: "2-digit",
+      year: isRecent ? undefined : "numeric",
+    })
+  );
 };
+
+// They are counted by our calendar, so they are named by it too
+const formatMonth = (date) =>
+  isolate(
+    date.toLocaleDateString(undefined, { month: "short", year: "numeric", calendar: "gregory" })
+  );
 
 const renderPbHistory = (solves, precision) => {
   const list = pbList();
@@ -177,21 +190,21 @@ const renderNextAverage = (solves, precision) => {
 
 const SHOWN_DAYS = 14;
 
-const renderDays = (solves, precision) => {
-  const days = practiceByDay(solves).slice(0, SHOWN_DAYS);
-  document.getElementById("day-empty")?.classList.toggle("hide", days.length > 0);
-  document.getElementById("day-table")?.classList.toggle("hide", !days.length);
-  document.getElementById("day-rows")?.replaceChildren(
-    ...days.map(({ date, count, mean, best, spentMs }) => {
+const SHOWN_MONTHS = 24;
+const MINUTE = 60_000;
+
+const showPractice = (id, practice, formatName, unitMs, precision) =>
+  document.getElementById(id)?.replaceChildren(
+    ...practice.map(({ date, count, mean, best, spentMs }) => {
       const row = document.createElement("tr");
       const name = document.createElement("th");
       name.scope = "row";
-      name.textContent = formatDate(date);
+      name.textContent = formatName(date);
       const cells = [
         count.toLocaleString(),
         formatStat(mean, precision, formatAverage),
         formatStat(best, precision),
-        (spentMs / 60000).toFixed(1),
+        (spentMs / unitMs).toFixed(1),
       ].map((text) => {
         const cell = document.createElement("td");
         cell.textContent = text;
@@ -201,6 +214,16 @@ const renderDays = (solves, precision) => {
       return row;
     })
   );
+
+const renderPractice = (solves, precision) => {
+  const days = practiceByDay(solves).slice(0, SHOWN_DAYS);
+  document.getElementById("day-empty")?.classList.toggle("hide", days.length > 0);
+  document.getElementById("day-table")?.classList.toggle("hide", !days.length);
+  showPractice("day-rows", days, formatDate, MINUTE, precision);
+  // One month says no more than its days
+  const months = practiceByMonth(solves).slice(0, SHOWN_MONTHS);
+  document.getElementById("months")?.classList.toggle("hide", months.length < 2);
+  showPractice("month-rows", months, formatMonth, 60 * MINUTE, precision);
 };
 
 const setTexts = (texts) =>
@@ -259,6 +282,6 @@ export const renderStats = () => {
   });
   renderAverages(solves, precision);
   renderNextAverage(solves, precision);
-  renderDays(solves, precision);
+  renderPractice(solves, precision);
   renderPbHistory(solves, precision);
 };

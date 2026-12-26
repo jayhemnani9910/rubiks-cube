@@ -6,6 +6,8 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Added
 
+- Practice by month, once there are two of them.
+- Once a month the main screen offers an export, if 100 or more solves are in none yet.
 - Undo after `Z` cleared the scramble.
 - Your own algorithm for a PLL or OLL case: click ours in the Cases tab.
 - `S` opens the statistics.
@@ -86,6 +88,8 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- Dates in Hebrew and Persian read in the right order, and January's days fit a phone.
+- A clock that was wrong for a while no longer silences the export reminder.
 - On a touch screen a hold also counts beside the digits, and a stop on the cube menu does not open it.
 - A cancelled inspection puts the last time back on the clock.
 - Best, Ao5 and Ao12 of a minute or more fit a small phone.

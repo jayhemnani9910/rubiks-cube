@@ -10,7 +10,7 @@ import { bindHistory, renderAll, renderSolves } from "./history.js";
 import { renderStats } from "./stats.js";
 import { initCharts, renderCharts } from "./charts.js";
 import { initSessions, refreshSessionOptions } from "./sessions.js";
-import { initIO, renderBackupNote } from "./io.js";
+import { initIO, remindToExport, renderBackupNote } from "./io.js";
 import { initPwa, suggestHomeScreen } from "./pwa.js";
 import { hideToast, pressUndo } from "./toast.js";
 import { initTutorial } from "./tutorial.js";
@@ -150,3 +150,4 @@ onExternalChange(() => {
 });
 onPanelView(renderAll);
 onPanelView(renderBackupNote);
+remindToExport();

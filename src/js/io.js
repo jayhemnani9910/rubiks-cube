@@ -3,6 +3,7 @@ import { getState, getActiveSolves, updateSettings, replaceState, addFromExport,
 import { isCsTimerExport, readCsTimer, writeCsTimer } from "./cstimer.js";
 import { isTwistyTimerBackup, readTwistyTimer } from "./twisty-timer.js";
 import { formatResult, plural } from "./utils.js";
+import { showToast } from "./toast.js";
 
 const exportJsonButton = () => document.getElementById("export-json");
 const exportCsvButton = () => document.getElementById("export-csv");
@@ -39,6 +40,37 @@ const exportJson = () => {
   const data = JSON.stringify(getState(), null, 2);
   downloadFile(data, "rubiks-cube-data.json", "application/json");
   renderBackupNote();
+};
+
+const REMINDED_KEY = "rubiksCubeRemindedToExport";
+const MONTH = 30 * 24 * 60 * 60 * 1000;
+
+const rememberReminder = () => {
+  try {
+    localStorage.setItem(REMINDED_KEY, Date.now());
+  } catch {
+    // Not remembered: once a visit
+  }
+};
+
+// Once a month on the main screen: the note in Settings is easy to miss
+export const remindToExport = () => {
+  const { solves, settings } = getState();
+  const count = solvesToBackUp(solves, settings.lastExportAt);
+  try {
+    if (!count || Math.abs(Date.now() - Number(localStorage.getItem(REMINDED_KEY))) < MONTH) {
+      return;
+    }
+  } catch {
+    // Storage is blocked, so nothing is remembered
+  }
+  rememberReminder();
+  showToast(
+    `${count.toLocaleString()} solves are only in this browser`,
+    ["Export", exportJson],
+    ["Later", () => {}],
+    { stays: true }
+  );
 };
 
 const exportCsTimer = () => {
@@ -195,6 +227,8 @@ const importText = (text) => {
 const importFrom = async (file) => {
   try {
     if (await importText(await file.text())) {
+      // Those are still in that file, so not at once
+      rememberReminder();
       window.location.reload();
     }
   } catch (error) {

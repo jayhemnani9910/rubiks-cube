@@ -274,6 +274,32 @@ test("the keyboard keeps its place in the history after a change", async ({ page
   expect(await at()).toBe("a solve-delete");
 });
 
+test("solves in no export yet bring up a reminder, once a month", async ({ page }) => {
+  const solves = Array.from({ length: 120 }, (_, i) =>
+    solve(`s${i}`, { timeMs: 81234, createdAt: new Date(Date.now() - i * 864e5).toISOString() })
+  );
+  await openApp(page, { solves });
+  const toast = page.locator("#toast");
+  await expect(toast).toContainText("120 solves are only in this browser");
+  await page.click("#toast-other");
+  await page.reload();
+  await expectScramble(page);
+  await expect(toast).toBeHidden();
+  await page.evaluate(() => (localStorage.rubiksCubeRemindedToExport = Date.now() - 31 * 864e5));
+  await page.reload();
+  await Promise.all([page.waitForEvent("download"), page.click("#toast-action")]);
+  await page.evaluate(() => localStorage.removeItem("rubiksCubeRemindedToExport"));
+  await page.reload();
+  await expectScramble(page);
+  await expect(toast).toBeHidden();
+  await page.click("#stats-toggle");
+  await expect(page.locator("#month-rows tr").nth(3)).toBeVisible();
+  // A small phone, with times of over a minute
+  await page.setViewportSize({ width: 320, height: 568 });
+  const tooWide = await page.locator("#stats-panel .panel-content").evaluate((e) => e.scrollWidth - e.clientWidth);
+  expect(tooWide).toBeLessThanOrEqual(0);
+});
+
 test("an app left open offers the new version, and only when there is one", async ({ page, context }) => {
   await page.clock.install();
   await openApp(page);

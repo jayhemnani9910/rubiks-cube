@@ -89,6 +89,9 @@ export const parseTypedTime = (text) => {
   return { timeMs, penalty: dnf ? "dnf" : plus ? "plus2" : "ok" };
 };
 
+// Keeps a Hebrew or Persian date in order inside our left-to-right text
+export const isolate = (text) => `\u2068${text}\u2069`;
+
 export const plural = (count, word) => `${count.toLocaleString()} ${word}${count === 1 ? "" : "s"}`;
 
 // Not crypto.randomUUID(), which is missing on a page opened over plain http

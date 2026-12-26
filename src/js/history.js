@@ -8,7 +8,7 @@ import {
   moveSolves,
 } from "./storage.js";
 import { crossScramble, solveCrosses } from "./cross.js";
-import { formatResult, formatTime, isShown } from "./utils.js";
+import { formatResult, formatTime, isolate, isShown } from "./utils.js";
 import { caseName } from "./trainer/trainer.js";
 import { renderStats } from "./stats.js";
 import { renderCharts } from "./charts.js";
@@ -111,7 +111,7 @@ const formatWhen = (createdAt) => {
   const date = new Date(createdAt || NaN);
   return Number.isNaN(date.getTime())
     ? ""
-    : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    : isolate(date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }));
 };
 
 const aboutText = (solve) =>
