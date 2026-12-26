@@ -6,6 +6,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Added
 
+- Undo after `Z` cleared the scramble.
 - Your own algorithm for a PLL or OLL case: click ours in the Cases tab.
 - `S` opens the statistics.
 - The Statistics panel says which cube and session its numbers are for, and the timer says when inspection ran out.

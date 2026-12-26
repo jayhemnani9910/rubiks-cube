@@ -721,7 +721,7 @@ body.timing .timer-display {
     min-width: min(100%, 13rem);
   }
 
-  .stat-pill { padding-inline: min(2vw, var(--space-2)); }
+  .stat-pill { padding-inline: min(1.5vw, var(--space-2)); }
 }
 
 /* ===== Slide Panels — Deep Glass ===== */

@@ -32,7 +32,7 @@ Press `g` for a scramble, `Space` to start inspection, then hold `Space` until t
 | `Escape` | Reset the timer, or close an open panel |
 | `2`, `X` | Mark the last solve +2 or DNF; again to take it back |
 | `Delete` or `Backspace` | Delete the last solve |
-| `Ctrl` + `Z` | Take back a delete, or moving solves to another session, while its message shows |
+| `Ctrl` + `Z` | Take back a delete, a cleared scramble or moved solves, while the message shows |
 | `s` | Open the statistics |
 | `?` | Show the shortcuts |
 

@@ -258,6 +258,23 @@ test("an own algorithm and the cases switched off survive another tab, and one w
   expect(saved.lastExportAt).toBeTruthy();
 });
 
+test("a cleared scramble can be taken back, until there is a new one", async ({ page }) => {
+  await openApp(page, { settings: { cubeType: "PLL" } });
+  const seq = page.locator("#seq");
+  await expectScramble(page, 6);
+  const [scramble, caseId] = [await seq.textContent(), await seq.getAttribute("data-case-id")];
+  await page.keyboard.press("z");
+  await expect(seq).toHaveText("");
+  await expect(page.locator("#toast")).toContainText("Scramble cleared");
+  await page.keyboard.press("Control+z");
+  await expect(seq).toHaveText(scramble);
+  await expect(seq).toHaveAttribute("data-case-id", caseId);
+  await page.keyboard.press("z");
+  await page.keyboard.press("g");
+  await expectScramble(page, 6);
+  await expect(page.locator("#toast")).toBeHidden();
+});
+
 test("S opens the statistics", async ({ page }) => {
   await openApp(page);
   await page.keyboard.press("s");

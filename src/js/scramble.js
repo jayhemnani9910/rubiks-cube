@@ -1,3 +1,4 @@
+import { hideToast, showToast, UNDO } from "./toast.js";
 import { resetCube, applyScrambleToThreeCube, showOnThreeCube } from "./cube.js";
 import { EMPTY_SCRAMBLE } from "./utils.js";
 import { getState } from "./storage.js";
@@ -59,6 +60,7 @@ let shown = null;
 let previous = null;
 
 const showScramble = (sequence, cubeType, caseId = "") => {
+  hideToast(CLEARED);
   const config = getCubeConfig(cubeType);
   if (sequence.join(" ") !== shown?.sequence.join(" ")) {
     previous = shown;
@@ -93,11 +95,25 @@ let latestRequest = 0;
 export const isScrambleReady = () =>
   !document.querySelector("#seq:is(.scramble-loading, .scramble-failed)");
 
+const CLEARED = "Scramble cleared";
+
 // A solved cube without a scramble; also drops one that is still on its way
 export const clearScramble = () => {
   latestRequest += 1;
   document.getElementById("seq")?.classList.remove("scramble-loading", "scramble-failed");
+  const wasShown = moveElements().length > 0;
   resetCube();
+  if (wasShown) {
+    showToast(CLEARED, [
+      UNDO,
+      () => {
+        // Not in the middle of a solve
+        if (!document.body.matches(".timing, .inspecting")) {
+          showPreviousScramble();
+        }
+      },
+    ]);
+  }
 };
 
 // Puts an earlier scramble back, for example after a false start
