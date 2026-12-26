@@ -608,10 +608,6 @@ button:disabled {
   .scramble-text:is([data-cube="5x5"], [data-cube="6x6"], [data-cube="7x7"]) { font-size: 0.875rem; }
 }
 
-@media (max-width: 300px) {
-  .stats-bar .stat-pill { padding-inline: var(--space-2); }
-}
-
 /* ===== Timer Feedback States ===== */
 body.timing .scramble-bar,
 body.timing .cube-area {
@@ -716,6 +712,12 @@ body.timing .timer-display {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--color-text);
+}
+
+/* Three times of over ten minutes still fit */
+@media (max-width: 400px) {
+  .stats-bar { padding-inline: var(--space-2); }
+  .stat-pill { padding-inline: 2vw; }
 }
 
 /* ===== Slide Panels — Deep Glass ===== */

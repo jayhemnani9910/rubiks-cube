@@ -231,7 +231,7 @@ test("your own algorithm for a case takes the place of ours, and empty brings ou
   await expect(row.locator(".case-alg")).toHaveText(ours);
 });
 
-test("an own algorithm survives another tab, and one without spaces fits a phone", async ({ page, context }) => {
+test("an own algorithm and the cases switched off survive another tab, and one without spaces fits a phone", async ({ page, context }) => {
   await openApp(page, { settings: { cubeType: "PLL" } });
   const other = await context.newPage();
   await other.goto(page.url());
@@ -242,14 +242,16 @@ test("an own algorithm survives another tab, and one without spaces fits a phone
   await page.locator(".case-alg").first().click();
   await page.fill(".case-own", "R2UR'UR'U'RU'R2U'DR'URD'R2UR'UR'U'RU'R2U'DR'URD'");
   await page.press(".case-own", "Enter");
+  await page.locator('#case-rows input[value="T"]').uncheck();
   const tooWide = await page.locator("#stats-panel .panel-content").evaluate((e) => e.scrollWidth - e.clientWidth);
   expect(tooWide).toBeLessThanOrEqual(0);
   await other.bringToFront();
   await startTimer(other);
   await other.keyboard.press("Space");
   await expectSaved(other, 1);
-  const saved = await other.evaluate(() => JSON.parse(localStorage.rubiksCubeSettings).settings.algorithms);
-  expect(Object.values(saved)).toHaveLength(1);
+  const saved = await other.evaluate(() => JSON.parse(localStorage.rubiksCubeSettings).settings);
+  expect(Object.values(saved.algorithms)).toHaveLength(1);
+  expect(saved.skippedCases).toEqual(["PLL T"]);
 });
 
 test("S opens the statistics", async ({ page }) => {
@@ -287,8 +289,8 @@ test.describe("on a phone", () => {
     await page.locator("#settings-toggle").tap();
     await expectSaved(page, 1);
     await expect(page.locator("#settings-panel")).toBeHidden();
-    const tooWide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    expect(tooWide).toBeLessThanOrEqual(0);
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(width).toBeLessThanOrEqual(page.viewportSize().width);
   });
 
   test("inspection can be cancelled by touch, and its scramble cannot be swapped", async ({ page }) => {
@@ -307,11 +309,19 @@ test.describe("on a phone", () => {
   test("long times and every Settings button fit a 320 px screen", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await openApp(page, { settings: { entryMode: "typing" } });
-    await page.fill("#typed-time", "12:34.567");
-    await page.keyboard.press("Enter");
+    for (let count = 1; count <= 12; count += 1) {
+      await expect(page.locator("#seq .scramble-move").first()).toBeVisible();
+      await page.fill("#typed-time", "12:34.567");
+      await page.keyboard.press("Enter");
+      await expectSaved(page, count);
+    }
     await expect(page.locator("#timer")).toHaveText("12:34.567");
-    const tooWide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    expect(tooWide).toBeLessThanOrEqual(0);
+    await expect(page.locator("#stat-ao12")).toHaveText("12:34.567");
+    // Not innerWidth: a phone makes that as wide as what is on the page
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(width).toBeLessThanOrEqual(320);
+    const bar = await page.locator(".stats-bar").evaluate((e) => e.scrollWidth - e.clientWidth);
+    expect(bar).toBeLessThanOrEqual(0);
     await page.click("#settings-toggle");
     const cutOff = await page
       .locator("#settings-panel button")

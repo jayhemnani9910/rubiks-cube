@@ -85,6 +85,8 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- Best, Ao5 and Ao12 of a minute or more fit a small phone.
+- A second open tab no longer switches cases back on or forgets the last export.
 - Delete, Insert, Home, End, Page Up, Page Down and Caps Lock stop the clock too, like any other key.
 - A worn key or mouse that bounces no longer saves a solve of a few milliseconds as a new best.
 - Times typed in full-width digits, as on a Japanese keyboard, are read.

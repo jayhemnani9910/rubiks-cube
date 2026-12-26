@@ -374,10 +374,14 @@ export const loadSolves = async () => {
 // Another open tab saved; take its data so the next save here does not overwrite it
 export const onExternalChange = (callback) => {
   globalThis.addEventListener?.("storage", async ({ key }) => {
-    // Each tab keeps its own settings; only the solves, sessions and own algorithms come across
+    // Each tab keeps its own cube, session and looks. The rest comes across, or the next save
+    // here would undo it.
     const take = (state) => {
-      const algorithms = state?.settings?.algorithms;
-      cachedState = mergeState({ ...state, settings: { ...cachedState.settings, algorithms } });
+      const { algorithms, skippedCases, lastExportAt = null } = state?.settings ?? {};
+      cachedState = mergeState({
+        ...state,
+        settings: { ...cachedState.settings, algorithms, skippedCases, lastExportAt },
+      });
       callback();
     };
     if (!db) {
