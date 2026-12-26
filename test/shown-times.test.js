@@ -59,3 +59,17 @@ test("the last bar never claims a time is over more than it is", () => {
   assert.ok(last.over);
   assert.ok(last.start < 15.5);
 });
+
+test("an average is the same on the chart, which counts in seconds", () => {
+  const list = solves([7060, 11060, ...Array(9).fill(8060), 8110]);
+  const average = computeAverageOf(list, 12);
+  assert.equal(formatAverage(average, 2), "8.07");
+  assert.equal(formatAverage((average / 1000) * 1000, 2), "8.07");
+});
+
+test("a bar ends where the bar of the outliers begins", () => {
+  const { bins } = buildHistogram([...Array(19).fill(3.5), ...Array(5).fill(5), 5.1]);
+  assert.deepEqual([bins.at(-1).start, bins.at(-1).over], [5, true]);
+  assert.deepEqual([bins.at(-2).start, bins.at(-2).end, bins.at(-2).count], [5, 5, 5]);
+  assert.ok(bins.slice(0, -2).every(({ start, end }) => end > start));
+});

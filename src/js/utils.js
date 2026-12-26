@@ -40,7 +40,8 @@ export const formatTime = (milliseconds, precision = 3) => {
 // Averages are rounded, also in official results
 export const formatAverage = (milliseconds, precision) => {
   const unit = 1000 / 10 ** precision;
-  return formatTime(Math.round(milliseconds / unit) * unit, precision);
+  // The tiny bit is for a half that came from the charts, which count in seconds
+  return formatTime(Math.round(milliseconds / unit + 1e-6) * unit, precision);
 };
 
 // Reads a typed time: 12.34, .85, 1:02.50, 1234 (12.34), 12.34+ (a +2 already counted in),
@@ -353,17 +354,18 @@ export const buildHistogram = (allSeconds) => {
   // Whole bin numbers, so 0.1 steps do not drift
   const first = Math.floor(min / size + 1e-9);
   const last = Math.floor(max / size + 1e-9);
+  const edge = (bin) => Math.min(limit, Number((bin * size).toFixed(1)));
   const bins = Array.from({ length: last - first + 1 }, (_, i) => ({
-    start: Number(((first + i) * size).toFixed(1)),
+    start: edge(first + i),
+    // The last bin can reach past the limit
+    end: edge(first + i + 1),
     count: 0,
   }));
   seconds.forEach((value) => {
     bins[Math.floor(value / size + 1e-9) - first].count += 1;
   });
   if (seconds.length < allSeconds.length) {
-    // The last bin can reach past the limit
-    const start = Math.min(limit, Number(((last + 1) * size).toFixed(1)));
-    bins.push({ start, count: allSeconds.length - seconds.length, over: true });
+    bins.push({ start: edge(last + 1), count: allSeconds.length - seconds.length, over: true });
   }
   return { size, bins };
 };

@@ -99,9 +99,12 @@ const buildBars = (solves, colors) => {
   const label = (seconds) => formatAverage(seconds * 1000, digits);
   return {
     labels: bins.map(({ start, over }) => (over ? `> ${label(start)}` : label(start))),
-    ranges: bins.map(({ start, over }) =>
-      over ? `Over ${label(start)}` : `${label(start)} to ${label(start + size)}`
-    ),
+    ranges: bins.map(({ start, end, over }) => {
+      if (over) {
+        return `Over ${label(start)}`;
+      }
+      return start === end ? label(start) : `${label(start)} to ${label(end)}`;
+    }),
     datasets: [
       {
         label: "Solves",
