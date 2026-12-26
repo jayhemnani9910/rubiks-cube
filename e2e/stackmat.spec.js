@@ -118,3 +118,31 @@ test("with a Stackmat an inspection left alone ends", async ({ page }) => {
   await page.clock.fastForward(45_000);
   await expect(page.locator("body")).not.toHaveClass(/inspecting/);
 });
+
+test("two open tabs save a solve on a Stackmat once, in the one you look at", async ({ page, context }) => {
+  await context.addInitScript(fakeMicrophone);
+  await openApp(page, { settings: { entryMode: "stackmat" } });
+  const other = await context.newPage();
+  await openApp(other);
+  const hear = async (packets) => {
+    for (const tab of [page, other]) {
+      await expect(tab.locator("#stackmat-status")).toHaveText(/No signal|connected/);
+      await play(tab, packets);
+    }
+  };
+  const start = [["I", "00000"], [" ", "00010"], [" ", "00020"]];
+  const scramble = await other.locator("#seq").textContent();
+  await hear(start);
+  await expect(other.locator("body")).toHaveClass(/timing/);
+  await hear([["S", "01234"], ["S", "01234"]]);
+  await expect(other.locator("#timer")).toHaveText("12.340");
+  await page.waitForTimeout(500);
+  expect((await savedSolves(page)).map((solve) => solve.scramble)).toEqual([scramble]);
+
+  // The one that is left takes over
+  await other.close();
+  await play(page, start);
+  await expect(page.locator("body")).toHaveClass(/timing/);
+  await play(page, [["S", "00900"], ["S", "00900"]]);
+  await expectSaved(page, 2);
+});

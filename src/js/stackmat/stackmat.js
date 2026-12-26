@@ -37,18 +37,83 @@ const show = (key) => {
 // Closes what start() opened; null when not listening
 let stopListening = null;
 
+const TURN = "rubiks-cube-stackmat";
+
+// With two tabs open both hear the timer, and each would save the solve. So only the tab
+// that came to the front last has the turn, and the next one gets it when that closes.
+const takeTurns = ({ onTurn, onLost }) => {
+  if (!navigator.locks) {
+    onTurn();
+    return () => {};
+  }
+  let hasTurn = false;
+  let isOver = false;
+  let leave;
+  const ask = (options) => {
+    const waiting = new AbortController();
+    const kept = new Promise((resolve) => {
+      leave = () => {
+        waiting.abort();
+        resolve();
+      };
+    });
+    navigator.locks
+      .request(TURN, options ?? { signal: waiting.signal }, () => {
+        hasTurn = true;
+        onTurn();
+        return kept;
+      })
+      .catch(() => {
+        // Another tab took it
+        if (hasTurn && !isOver) {
+          hasTurn = false;
+          onLost();
+          ask();
+        }
+      });
+  };
+  const comeToFront = () => {
+    if (!hasTurn && document.visibilityState === "visible") {
+      leave?.();
+      ask({ steal: true });
+    }
+  };
+  document.addEventListener("visibilitychange", comeToFront);
+  window.addEventListener("focus", comeToFront);
+  ask();
+  comeToFront();
+  return () => {
+    isOver = true;
+    document.removeEventListener("visibilitychange", comeToFront);
+    window.removeEventListener("focus", comeToFront);
+    leave();
+  };
+};
+
 const listen = (context, stream) => {
   let lostTimer = null;
-  const takePacket = createFollower({
-    onRunning: followStackmat,
-    onStopped: stopStackmat,
-    onReset: resetStackmat,
+  let takePacket = null;
+  const giveTurnBack = takeTurns({
+    onTurn: () => {
+      takePacket = createFollower({
+        onRunning: followStackmat,
+        onStopped: stopStackmat,
+        onReset: resetStackmat,
+      });
+    },
+    onLost: () => {
+      takePacket = null;
+      // That tab saves the solve now
+      if (document.body.matches(".timing")) {
+        resetStackmat();
+      }
+    },
   });
   const decode = createDecoder(context.sampleRate, (packet) => {
     show("connected");
     clearTimeout(lostTimer);
     lostTimer = setTimeout(show, LOST_AFTER, "waiting");
-    takePacket(packet);
+    takePacket?.(packet);
   });
   const node = new AudioWorkletNode(context, "stackmat-listener");
   node.port.onmessage = ({ data }) => decode(data);
@@ -58,6 +123,7 @@ const listen = (context, stream) => {
     // A last piece of sound may still be on its way
     node.port.onmessage = null;
     clearTimeout(lostTimer);
+    giveTurnBack();
   };
 };
 
