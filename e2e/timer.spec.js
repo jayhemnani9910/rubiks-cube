@@ -216,6 +216,8 @@ test.describe("on a phone", () => {
     await expect(page.locator("body")).toHaveClass(/ready/);
     await touch("touchEnd", []);
     await expect(page.locator("body")).toHaveClass(/timing/);
+    // A stop within 150 ms counts as a bounce
+    await page.waitForTimeout(160);
     await page.locator("#settings-toggle").tap();
     await expectSaved(page, 1);
     await expect(page.locator("#settings-panel")).toBeHidden();
@@ -261,6 +263,61 @@ test.describe("on a phone", () => {
     );
     expect(lines).toBeLessThan(2);
   });
+});
+
+test("a key or mouse that bounces does not stop the clock it just started", async ({ page }) => {
+  await openApp(page);
+  // By hand, as real presses cannot come this close together
+  const send = (type, extra) =>
+    page.evaluate(
+      ([name, init]) => document.body.dispatchEvent(new KeyboardEvent(name, { bubbles: true, key: " ", ...init })),
+      [type, { code: "Space", ...extra }]
+    );
+  await send("keydown");
+  await expect(page.locator("body")).toHaveClass(/ready/);
+  await page.evaluate(() => {
+    const press = (type) =>
+      document.body.dispatchEvent(new KeyboardEvent(type, { bubbles: true, key: " ", code: "Space" }));
+    press("keyup");
+    press("keydown");
+    press("keyup");
+  });
+  await expect(page.locator("body")).toHaveClass(/timing/);
+  await page.waitForTimeout(250);
+  await expect(page.locator("body")).toHaveClass(/timing/);
+  await send("keydown");
+  await send("keyup");
+  await expectSaved(page, 1);
+  expect((await savedSolves(page))[0].timeMs).toBeGreaterThan(240);
+});
+
+test("a Space key that reports another code starts the clock too", async ({ page }) => {
+  await openApp(page);
+  const send = (type) =>
+    page.evaluate(
+      (name) => document.body.dispatchEvent(new KeyboardEvent(name, { bubbles: true, key: " ", code: "" })),
+      type
+    );
+  await send("keydown");
+  await expect(page.locator("body")).toHaveClass(/ready/);
+  await send("keyup");
+  await expect(page.locator("body")).toHaveClass(/timing/);
+});
+
+test("the cube stays sharp when the page is zoomed", async ({ page }) => {
+  await openApp(page);
+  const canvas = page.locator("#three-cube-container canvas");
+  await expect(canvas).toBeVisible();
+  const cdp = await page.context().newCDPSession(page);
+  const { width, height } = page.viewportSize();
+  // Zoom to 200 %: half the room, twice the dots
+  await cdp.send("Emulation.setDeviceMetricsOverride", {
+    width: width / 2,
+    height: height / 2,
+    deviceScaleFactor: 2,
+    mobile: false,
+  });
+  await expect.poll(() => canvas.evaluate((c) => c.width / c.clientWidth)).toBeCloseTo(2, 1);
 });
 
 test("a double click on Cancel does not change the last solve", async ({ page }) => {

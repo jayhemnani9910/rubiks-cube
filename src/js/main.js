@@ -84,10 +84,11 @@ document.addEventListener("keydown", (event) => {
 
 // Firefox presses a focused button when Space comes up, even if the timer took the key
 document.addEventListener("keyup", (event) => {
-  if (event.code === "Space") {
+  const isSpace = keyOf(event) === " ";
+  if (isSpace) {
     releaseTimer(event.timeStamp, "key");
   }
-  if (event.code === "Space" && event.target.tagName === "BUTTON" && !isOverlayOpen()) {
+  if (isSpace && event.target.tagName === "BUTTON" && !isOverlayOpen()) {
     event.preventDefault();
   }
 });

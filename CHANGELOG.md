@@ -83,6 +83,9 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- A worn key or mouse that bounces no longer saves a solve of a few milliseconds as a new best.
+- Times typed in full-width digits, as on a Japanese keyboard, are read.
+- The cube stays sharp when the page is zoomed.
 - In a page translated by the browser, scrambles are no longer saved with changed letters.
 - Solves made while the browser had lost its database are saved as soon as it is back.
 - The keyboard shortcuts can be closed on small phones.

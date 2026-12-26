@@ -77,6 +77,9 @@ test("typed times read as seconds, minutes, or plain digits", () => {
 test("typed penalties: a + already holds the 2 seconds, DNF may have a time", () => {
   assert.deepEqual(parseTypedTime("12.34+"), { timeMs: 10340, penalty: "plus2" });
   assert.deepEqual(parseTypedTime("DNF"), { timeMs: 0, penalty: "dnf" });
+  // As a Japanese keyboard types them
+  assert.equal(parseTypedTime("１２．３４")?.timeMs, 12340);
+  assert.deepEqual(parseTypedTime("ＤＮＦ"), { timeMs: 0, penalty: "dnf" });
   assert.deepEqual(parseTypedTime("dnf(12.34)"), { timeMs: 12340, penalty: "dnf" });
 });
 

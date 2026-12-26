@@ -471,7 +471,8 @@ export const initThreeCube = async (container, size = 3) => {
     alpha: true,
   });
   renderer.setSize(container.clientWidth, container.clientHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const matchScreen = () => renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  matchScreen();
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   container.appendChild(renderer.domElement);
   // Phones take the drawing memory of a page in the background; three.js sets itself up
@@ -511,6 +512,8 @@ export const initThreeCube = async (container, size = 3) => {
     if (!width || !height) return;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    // Zooming the page changes it
+    matchScreen();
     renderer.setSize(width, height);
     // Resizing clears the canvas; draw now so it does not blink
     renderer.render(scene, camera);

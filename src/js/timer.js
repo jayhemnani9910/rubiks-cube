@@ -37,6 +37,8 @@ let lastCall = 0;
 
 // Two hands or a bouncing key right after a stop must not start the next solve
 const RESTART_DELAY = 500;
+// Nobody solves this fast: a worn key or mouse that bounces right after the start
+const SHORTEST_SOLVE = 150;
 let stoppedAt = -Infinity;
 let cancelledAt = -Infinity;
 let stoppedByTouch = false;
@@ -287,6 +289,9 @@ const recordSolve = (timeMs, penalty, context) => {
 
 // `at` is the time of the key or touch, as a busy page can hear of it late
 export const stopTimer = (at) => {
+  if (at - timerStart < SHORTEST_SOLVE) {
+    return;
+  }
   stoppedAt = at;
   elapsed = at - timerStart;
   timerRunning = false;

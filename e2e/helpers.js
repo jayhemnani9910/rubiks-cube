@@ -39,6 +39,8 @@ export const startTimer = async (page) => {
   await expect(page.locator("body")).toHaveClass(/ready/);
   await page.keyboard.up("Space");
   await expect(page.locator("body")).toHaveClass(/timing/);
+  // A stop within 150 ms counts as a bounce
+  await page.waitForTimeout(160);
 };
 
 // Asks the solve store for "getAll" or "count"
