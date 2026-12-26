@@ -387,6 +387,10 @@ export const onExternalChange = (callback) => {
         ...state,
         settings: { ...cachedState.settings, algorithms, skippedCases, lastExportAt },
       });
+      if (db && state?.settings && !state.settings.algorithms && Object.keys(algorithms).length) {
+        // Or they are gone on the next reload
+        saveState({ warn: false });
+      }
       callback();
     };
     if (!db) {
@@ -484,7 +488,8 @@ export const replaceState = (state) => {
     return false;
   }
   if (db) {
-    return importIntoDb(next, next.solves, { replace: true });
+    // With none here there is nothing to replace, but another tab may just have saved one
+    return importIntoDb(next, next.solves, { replace: cachedState.solves.length > 0 });
   }
   const previous = cachedState;
   cachedState = next;
@@ -774,7 +779,8 @@ export const addImportedSessions = (imported) => {
     });
     const freshIds = new Set(fresh.map((solve) => solve.id));
     const keptFresh = kept.filter((solve) => freshIds.has(solve.id));
-    additions.push(...keptFresh);
+    // Too many for push(...)
+    keptFresh.forEach((solve) => additions.push(solve));
     added += keptFresh.length;
     overLimit += own.length - kept.length;
     firstId ??= sessionId;

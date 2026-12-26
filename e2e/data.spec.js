@@ -300,6 +300,17 @@ test("solves in no export yet bring up a reminder, once a month", async ({ page 
   expect(tooWide).toBeLessThanOrEqual(0);
 });
 
+test("practice of less than shown is not called more than it was", async ({ page }) => {
+  const solves = [
+    solve("a", { penalty: "dnf", timeMs: 0, createdAt: new Date(Date.now() - 50 * 864e5).toISOString() }),
+    solve("b", { timeMs: 1000 * 12, createdAt: new Date().toISOString() }),
+  ];
+  await openApp(page, { solves });
+  await page.click("#stats-toggle");
+  await expect(page.locator("#month-rows td:last-child")).toHaveText(["<0.1", "0.0"]);
+  await expect(page.locator("#day-rows td:last-child")).toHaveText(["0.2", "0.0"]);
+});
+
 test("the export reminder goes with an export in Settings", async ({ page }) => {
   const dated = (count) =>
     Array.from({ length: count }, (_, i) => solve(`s${i}`, { createdAt: new Date(Date.now() - i * 6e4).toISOString() }));

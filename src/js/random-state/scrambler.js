@@ -97,6 +97,22 @@ const prepare = (cubeType) => {
   return next;
 };
 
+// Another tab that starts takes the saved scramble, which may be the next one here too
+globalThis.addEventListener?.("storage", async ({ key, oldValue, newValue }) => {
+  if (key !== SAVED_KEY) {
+    return;
+  }
+  const before = JSON.parse(oldValue) ?? {};
+  const after = JSON.parse(newValue) ?? {};
+  for (const [cubeType, next] of [...ready]) {
+    const sequence = await next.catch(() => null);
+    const isUsed = !after[cubeType] && sequence && String(before[cubeType]) === String(sequence);
+    if (isUsed && ready.get(cubeType) === next) {
+      prepare(cubeType);
+    }
+  }
+});
+
 // Starts on the first scramble before the page needs it
 export const warmUp = (cubeType) => {
   if (!RANDOM_STATE_CUBES.has(cubeType)) {

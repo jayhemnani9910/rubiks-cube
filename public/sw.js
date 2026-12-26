@@ -52,6 +52,10 @@ const savePage = async (response) => {
     return file.text();
   };
   const files = namedFiles(page);
+  // Not the app but, say, a notice of the host
+  if (!files.length) {
+    throw new Error("No scripts in this page");
+  }
   const texts = await Promise.all(files.map(readFile));
   // What the scripts load later: the cube, the charts, the solver
   const later = texts.flatMap(namedFiles).filter((name) => !files.includes(name));

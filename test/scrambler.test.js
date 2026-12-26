@@ -63,3 +63,33 @@ test("the worker is fetched too when a scramble was saved, for use offline", asy
   warmUp("3x3");
   assert.equal(started, 1);
 });
+
+test("a saved scramble that another tab used is not given out again", async () => {
+  const workers = [];
+  globalThis.Worker = class {
+    constructor() {
+      workers.push(this);
+    }
+    addEventListener(type, listener) {
+      this[type] = listener;
+    }
+    postMessage() {}
+  };
+  const saved = new Map();
+  globalThis.localStorage = { getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) };
+  let changed;
+  globalThis.addEventListener = (_name, listener) => {
+    changed = listener;
+  };
+  const { nextRandomState, warmUp } = await import("../src/js/random-state/scrambler.js?tabs");
+  delete globalThis.addEventListener;
+  const answer = (sequence) => workers[0].message({ data: { cubeType: "3x3", sequence } });
+  warmUp("3x3");
+  answer(["R", "U"]);
+  await new Promise(setImmediate);
+  const [key, oldValue] = [...saved][0];
+  await changed({ key, oldValue, newValue: '{"3x3":null}' });
+  answer(["F", "D"]);
+  assert.deepEqual(await nextRandomState("3x3"), ["F", "D"]);
+  answer(["B"]);
+});

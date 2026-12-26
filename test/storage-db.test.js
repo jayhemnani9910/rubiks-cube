@@ -295,6 +295,40 @@ test("old csTimer solves without a date do not come twice after a move", async (
   assert.equal((await storage.addImportedSessions(file(7))).added, 2);
 });
 
+test("a first import keeps a solve that another tab saved meanwhile", async () => {
+  const storage = await load();
+  records.set((nextKey += 1), solve("other-tab"));
+  assert.equal(await storage.replaceState({ solves: [solve("x")] }), true);
+  assert.deepEqual([...saved()].sort(), ["other-tab", "x"]);
+  assert.equal((await load()).getState().solves.length, 2);
+});
+
+test("a csTimer session of 200,000 solves can be imported", async () => {
+  const storage = await load();
+  const solves = Array.from({ length: 200_000 }, (_, i) =>
+    solve(`x${i}`, { createdAt: new Date(1.6e12 + i * 1000).toISOString(), scramble: "" })
+  );
+  records.set = () => {};
+  const { added } = await storage.addImportedSessions([{ name: "Big", solves }]);
+  assert.equal(added, 200_000);
+});
+
+test("own algorithms are written again after a tab of an older version saved without them", async () => {
+  let changed;
+  globalThis.addEventListener = (_name, listener) => {
+    changed = listener;
+  };
+  const storage = await load();
+  storage.onExternalChange(() => {});
+  delete globalThis.addEventListener;
+  storage.updateSettings({ algorithms: { "PLL T": "R U" } });
+  const head = JSON.parse(local.get("rubiksCubeSettings"));
+  delete head.settings.algorithms;
+  local.set("rubiksCubeSettings", JSON.stringify(head));
+  await changed({ key: "rubiksCubeSettings" });
+  assert.deepEqual((await load()).getState().settings.algorithms, { "PLL T": "R U" });
+});
+
 test("a csTimer import keeps a solve that another tab saved meanwhile", async () => {
   oldSave([solve("a")]);
   const storage = await load();

@@ -231,6 +231,14 @@ test("your own algorithm for a case takes the place of ours, and empty brings ou
   await expect(row.locator(".case-alg")).toHaveText(ours);
 });
 
+test("a training scramble confirmed as it is keeps its case", async ({ page }) => {
+  await openApp(page, { settings: { cubeType: "PLL" } });
+  const caseId = await page.locator("#seq").getAttribute("data-case-id");
+  page.once("dialog", (dialog) => dialog.accept(dialog.defaultValue()));
+  await page.click("#scramble-edit");
+  await expect(page.locator("#seq")).toHaveAttribute("data-case-id", caseId);
+});
+
 test("an own algorithm and the cases switched off survive another tab, and one without spaces fits a phone", async ({ page, context }) => {
   await openApp(page, { settings: { cubeType: "PLL" } });
   const other = await context.newPage();

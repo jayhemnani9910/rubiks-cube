@@ -204,8 +204,7 @@ const showPractice = (id, practice, formatName, unitMs, precision) =>
         count.toLocaleString(),
         formatStat(mean, precision, formatAverage),
         formatStat(best, precision),
-        // Never none, as there were solves
-        Math.max(0.1, spentMs / unitMs).toFixed(1),
+        spentMs && spentMs < unitMs / 20 ? "<0.1" : (spentMs / unitMs).toFixed(1),
       ].map((text) => {
         const cell = document.createElement("td");
         cell.textContent = text;

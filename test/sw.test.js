@@ -157,6 +157,14 @@ test("offline there is no answer to whether there is a new version", async () =>
   assert.equal(await phone.ask("index.html", "cors"), null);
 });
 
+test("a page that is not the app does not take the place of the saved one", async () => {
+  const phone = await installed();
+  phone.files.set("index.html", "<h1>Back in a moment</h1>");
+  await phone.ask("", "navigate");
+  phone.network = "off";
+  assert.equal(await phone.start(), "AAAAAAAA");
+});
+
 test("a release that is only half there leaves the version that works", async () => {
   const phone = await installed();
   phone.release("BBBBBBBB");

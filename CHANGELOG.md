@@ -88,6 +88,12 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- Notes with quotes come whole from Twisty Timer.
+- A training scramble confirmed with the pencil keeps its case.
+- Two tabs no longer get the same scramble.
+- A first import keeps a solve that another tab saved meanwhile, and very big csTimer sessions can be imported.
+- Own algorithms survive a tab that is still on an older version.
+- Offline, a notice of the host no longer takes the place of the timer.
 - Old csTimer solves without a date no longer come twice when you import the file again after a move.
 - Dates in Hebrew and Persian read in the right order, and January's days fit a phone.
 - A clock that was wrong for a while no longer silences the export reminder.

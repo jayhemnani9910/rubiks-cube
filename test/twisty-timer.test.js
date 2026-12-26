@@ -46,6 +46,16 @@ test("Twisty Timer solves keep everything, newest first, a category becomes a se
   assert.deepEqual(skipped, [{ name: "mega", count: 1 }]);
 });
 
+test("quotes in a note are read whole, though Twisty Timer does not mark them", () => {
+  const row = (note) => `"333";"Normal";"9000";"${at}";"R U";"0";"${note}"\n`;
+  const notes = ['said "no" twice', '"no"', 'twice "no"', 'a "b"; c', "", "plain"];
+  const { sessions } = readTwistyTimer(HEADER + notes.map(row).join(""));
+  assert.deepEqual(
+    sessions[0].solves.map(({ comment }) => comment ?? ""),
+    notes
+  );
+});
+
 test("broken rows are left out", () => {
   assert.deepEqual(readTwistyTimer(HEADER), { sessions: [], skipped: [] });
   const broken = `"333";"Normal"\n"333";"Normal";"abc";"1";"R";"0";""\n"333";"Normal";"";"1";"R";"0";""\n"333";"Normal";"9";"1";"R";"toString";""\n`;

@@ -1,10 +1,11 @@
 // Reads a Twisty Timer backup (Android, "Export" then "Backup"), a text file:
 //   Puzzle,Category,Time(millis),Date(millis),Scramble,Penalty,Comment
 //   "333";"Normal";"12340";"1700000000000";"R U";"0";"note"
-// The rows use semicolons, the first line does not. Quotes inside a value are doubled.
+// The rows use semicolons, the first line does not. Quotes inside a note stay as they are,
+// so a value ends at a quote with the next value, the next row or nothing after it.
 
 const HEADER = "Puzzle,Category,Time(millis),Date(millis),Scramble,Penalty,Comment";
-const FIELD = /(?:"((?:[^"]|"")*)"|([^;"\r\n]*))(;|\r?\n|$)/g;
+const FIELD = /(?:"([^]*?)"(?=;(?:"|\r?\n|$)|\r?\n(?:"|$)|$)|([^;"\r\n]*))(;|\r?\n|$)/g;
 
 const PUZZLES = { 222: "2x2", 333: "3x3", 444: "4x4", 555: "5x5", 666: "6x6", 777: "7x7" };
 const PENALTIES = { 0: "ok", 1: "plus2", 2: "dnf" };

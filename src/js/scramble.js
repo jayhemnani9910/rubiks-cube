@@ -203,5 +203,6 @@ export const editScramble = () => {
   }
   // Drops a random one that is still on its way
   latestRequest += 1;
-  showScramble(sequence, cubeType);
+  const isSame = sequence.join(" ") === current.trim();
+  showScramble(sequence, cubeType, isSame ? document.getElementById("seq").dataset.caseId : undefined);
 };
