@@ -150,6 +150,21 @@ test("Enter that only confirms a word in Japanese or Chinese keeps the note open
   await expect(page.locator(".solve-note")).toHaveCount(0);
 });
 
+test("the welcome closes with a key, comes once, and leaves the timer ready", async ({ page }) => {
+  await page.goto("./");
+  const welcome = page.locator("#onboarding");
+  await expect(welcome).toContainText("a move of the scramble");
+  await expect(page.locator("#onboarding-close")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(welcome).toBeHidden();
+  await expectScramble(page);
+  await page.keyboard.press("Space");
+  await expect(page.locator("body")).toHaveClass(/inspecting/);
+  await page.reload();
+  await expectScramble(page);
+  await expect(welcome).toBeHidden();
+});
+
 test("a note on a solve is saved", async ({ page }) => {
   await openApp(page, { solves: [solve("a")] });
   await page.click("#stats-toggle");

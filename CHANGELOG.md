@@ -70,6 +70,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Changed
 
+- The welcome is one page instead of three, says that you can click a move of the scramble, and closes with its button or Escape.
 - With three cases or fewer switched on, the trainer can show the same case twice in a row, so you cannot guess the next one.
 - PLL, OLL and easy cross sessions from csTimer go to the trainer here, not in between your 3x3 solves. Solves you imported before this stay in 3x3.
 - New demo GIF and diagrams.
