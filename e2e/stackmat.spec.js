@@ -13,6 +13,7 @@ const fakeMicrophone = () => {
     let free = 0;
     // One after the other: two at once would be noise
     window.playSignal = (samples) => {
+      context.resume();
       const buffer = context.createBuffer(1, samples.length, 48000);
       buffer.copyToChannel(Float32Array.from(samples), 0);
       const source = context.createBufferSource();
@@ -124,6 +125,11 @@ test("two open tabs save a solve on a Stackmat once, in the one you look at", as
   await openApp(page, { settings: { entryMode: "stackmat" } });
   const other = await context.newPage();
   await openApp(other);
+  // A browser listens only after a first tap or key
+  for (const tab of [page, other]) {
+    await expect(tab.locator("#stackmat-status")).toHaveText(/press a key|No signal/);
+    await tab.keyboard.press("Shift");
+  }
   const hear = async (packets) => {
     for (const tab of [page, other]) {
       await expect(tab.locator("#stackmat-status")).toHaveText(/No signal|connected/);
