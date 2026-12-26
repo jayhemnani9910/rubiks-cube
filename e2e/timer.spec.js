@@ -141,11 +141,12 @@ test("Enter that only confirms a word in Japanese or Chinese keeps the note open
       (field, options) => field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, ...options })),
       init
     );
-  await enter({ isComposing: true });
-  // Safari says it this way
+  await enter({ isComposing: true, keyCode: 229 });
+  // Safari is done composing by then
   await enter({ keyCode: 229 });
   await expect(page.locator(".solve-note")).toBeVisible();
-  await enter({ keyCode: 13 });
+  // An Android keyboard may still have the last word open at a real Enter
+  await enter({ isComposing: true, keyCode: 13 });
   await expect(page.locator(".solve-note")).toHaveCount(0);
 });
 
@@ -160,12 +161,10 @@ test("no solve starts without its scramble after a demo closed half way", async 
     }
     await page.click("#tutorial-play", { timeout: 300 });
   }).toPass();
-  await expect(page.locator("#seq")).toHaveText("");
+  // The timer waits for it, without saying that a new one is made
+  await expect(page.locator("#seq")).toHaveClass(/scramble-loading/);
+  expect(await page.locator("#seq").evaluate((e) => getComputedStyle(e, "::after").content)).toBe("none");
   await page.keyboard.press("Escape");
-  await page.keyboard.press("Escape");
-  await page.keyboard.down("Space");
-  await page.waitForTimeout(400);
-  await page.keyboard.up("Space");
   await expect(page.locator("#seq")).toHaveText(scramble);
   await startTimer(page);
   await page.keyboard.press("Space");

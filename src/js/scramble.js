@@ -182,10 +182,13 @@ export const keepingScramble = async (action) => {
     // No solve may start until it is back
     document.getElementById("seq").classList.add("scramble-loading");
   }
-  await action();
-  // A newer scramble is already on the cube
-  if (before && request === latestRequest) {
-    showScramble(before.split(/\s+/), cubeType, caseId);
+  try {
+    await action();
+  } finally {
+    // Unless a newer scramble is already on the cube
+    if (before && request === latestRequest) {
+      showScramble(before.split(/\s+/), cubeType, caseId);
+    }
   }
 };
 

@@ -1,5 +1,5 @@
 import { getActiveSolves, getState, updateSettings } from "../storage.js";
-import { cutTimes, formatAverage, formatTime, isShown } from "../utils.js";
+import { cutTimes, formatAverage, formatTime, isEnter, isShown } from "../utils.js";
 import { randomInt } from "../random-state/cubie.js";
 import { nextCaseScramble } from "../random-state/scrambler.js";
 import { CROSS_COLORS, crossScramble, solveCrosses } from "../cross.js";
@@ -115,7 +115,7 @@ const editAlgorithm = (button, type, item) => {
     }
   });
   field.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !event.isComposing) {
+    if (isEnter(event)) {
       // Or it would press the button that comes back
       event.preventDefault();
       const cell = field.parentElement;

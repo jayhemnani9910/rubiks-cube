@@ -381,6 +381,10 @@ export const buildHistogram = (allSeconds) => {
   return { size, bins };
 };
 
+// Not the Enter that confirms a word in Japanese or Chinese, which has code 229. `isComposing`
+// says too little: Safari has it off by then, and an Android keyboard on at a real Enter.
+export const isEnter = ({ key, keyCode }) => key === "Enter" && keyCode !== 229;
+
 // WCA inspection: over the limit is +2, more than 2 seconds over is DNF
 export const inspectionPenaltyFor = (elapsedSeconds, inspectionSeconds) => {
   if (elapsedSeconds > inspectionSeconds + 2) {
