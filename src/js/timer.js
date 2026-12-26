@@ -161,6 +161,7 @@ const updateInspectionDisplay = () => {
   } else {
     // Walked away, or a stray tap: without this the screen would stay on for good
     cancelInspection();
+    document.getElementById("timer-hint").textContent = "Inspection ran out, start again";
   }
 };
 

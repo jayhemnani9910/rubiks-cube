@@ -15,6 +15,7 @@ import {
   plural,
   standardDeviation,
 } from "./utils.js";
+import { getCubeConfig } from "./cubes.js";
 import { renderLastSolve } from "./last-solve.js";
 import { renderTrainer } from "./trainer/trainer.js";
 import { practiceByDay } from "./practice.js";
@@ -211,13 +212,18 @@ const setTexts = (texts) =>
   });
 
 export const renderStats = () => {
-  const { cubeType, precision } = getState().settings;
+  const { settings, sessions } = getState();
+  const { cubeType, sessionId, precision } = settings;
   const solves = cutTimes(getActiveSolves(), precision);
   const times = solves.map((solve) => applyPenalty(solve)).filter((value) => value !== null);
   const best = times.length ? times.reduce((a, b) => Math.min(a, b)) : null;
 
+  // With one session its name says nothing
+  const session = sessions.length > 1 && sessions.find(({ id }) => id === sessionId);
+
   // Compact stats bar
   setTexts({
+    "stats-title": `${getCubeConfig(cubeType).label}, ${session ? session.name : "statistics"}`,
     "stat-best": formatStat(best, precision),
     "stat-mo3": formatStat(computeAverageOf(solves, 3), precision, formatAverage),
     "stat-ao5": formatStat(computeAverageOf(solves, 5), precision, formatAverage),

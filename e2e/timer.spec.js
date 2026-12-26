@@ -272,7 +272,10 @@ test("inspection ends by itself after 17 seconds, without a solve", async ({ pag
   await page.clock.runFor(1000);
   await expect(page.locator("body")).not.toHaveClass(/inspecting/);
   await expect(page.locator("#inspection")).toBeHidden();
+  await expect(page.locator("#timer-hint")).toHaveText("Inspection ran out, start again");
   await expectSaved(page, 0);
+  await page.keyboard.press("Space");
+  await expect(page.locator("#timer-hint")).not.toContainText("ran out");
 });
 
 test("a solve starts from the scramble, also after turning the cube by hand", async ({ page }) => {

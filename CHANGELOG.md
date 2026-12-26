@@ -6,6 +6,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Added
 
+- The Statistics panel says which cube and session its numbers are for, and the timer says when inspection ran out.
 - The trainer shows what your first 12 tries of a case were like, once you have 24, and switching all cases on or off can be taken back.
 - Ctrl+Z takes back a delete or a move.
 - Click a personal best in the Stats tab to see that solve and its scramble.

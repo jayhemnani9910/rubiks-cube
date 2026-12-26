@@ -170,6 +170,28 @@ test("solves timed in the wrong session move to the right one, and back", async 
   await expect.poll(inHand).toEqual([]);
 });
 
+test("the stats say which session and cube they are about", async ({ page }) => {
+  await openApp(page, {
+    sessions: [
+      { id: "s", name: "Ann" },
+      { id: "ben", name: "Ben ".repeat(20).trim() },
+    ],
+  });
+  const title = page.locator("#stats-title");
+  await page.click("#stats-toggle");
+  await expect(title).toBeVisible();
+  await expect(title).toHaveText("3x3, Ann");
+  await page.keyboard.press("Escape");
+  await page.selectOption("#session-quick", "ben");
+  await page.selectOption("#cube-select", "PLL");
+  await page.click("#stats-toggle");
+  await expect(title).toContainText(/^3x3 PLL, Ben /);
+  // A long name leaves room for the close button
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(page.locator("#stats-panel .panel-close")).toBeInViewport({ ratio: 1 });
+  expect((await title.boundingBox()).height).toBeLessThan(30);
+});
+
 test("deleting a session takes the undo of its solves away", async ({ page }) => {
   await openApp(page, {
     sessions: [
