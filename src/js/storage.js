@@ -377,7 +377,12 @@ export const onExternalChange = (callback) => {
     // Each tab keeps its own cube, session and looks. The rest comes across, or the next save
     // here would undo it.
     const take = (state) => {
-      const { algorithms, skippedCases, lastExportAt = null } = state?.settings ?? {};
+      const {
+        // A tab still on an older version saves none
+        algorithms = cachedState.settings.algorithms,
+        skippedCases,
+        lastExportAt = null,
+      } = state?.settings ?? {};
       cachedState = mergeState({
         ...state,
         settings: { ...cachedState.settings, algorithms, skippedCases, lastExportAt },

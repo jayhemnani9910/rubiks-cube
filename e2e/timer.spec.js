@@ -245,6 +245,9 @@ test("an own algorithm and the cases switched off survive another tab, and one w
   await page.locator('#case-rows input[value="T"]').uncheck();
   const tooWide = await page.locator("#stats-panel .panel-content").evaluate((e) => e.scrollWidth - e.clientWidth);
   expect(tooWide).toBeLessThanOrEqual(0);
+  await page.keyboard.press("Escape");
+  await page.click("#settings-toggle");
+  await Promise.all([page.waitForEvent("download"), page.click("#export-json")]);
   await other.bringToFront();
   await startTimer(other);
   await other.keyboard.press("Space");
@@ -252,6 +255,7 @@ test("an own algorithm and the cases switched off survive another tab, and one w
   const saved = await other.evaluate(() => JSON.parse(localStorage.rubiksCubeSettings).settings);
   expect(Object.values(saved.algorithms)).toHaveLength(1);
   expect(saved.skippedCases).toEqual(["PLL T"]);
+  expect(saved.lastExportAt).toBeTruthy();
 });
 
 test("S opens the statistics", async ({ page }) => {

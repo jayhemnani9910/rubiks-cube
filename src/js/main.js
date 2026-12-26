@@ -152,6 +152,7 @@ onExternalChange(() => {
   hideToast();
   refreshSessionOptions();
   renderAll();
+  renderBackupNote();
 });
 onPanelView(renderAll);
 onPanelView(renderBackupNote);

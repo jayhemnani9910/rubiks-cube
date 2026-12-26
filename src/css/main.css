@@ -715,9 +715,13 @@ body.timing .timer-display {
 }
 
 /* Three times of over ten minutes still fit */
-@media (max-width: 400px) {
-  .stats-bar { padding-inline: var(--space-2); }
-  .stat-pill { padding-inline: 2vw; }
+@media (max-width: 400px), (max-height: 500px) and (orientation: landscape) {
+  .stats-bar {
+    padding-inline: var(--space-2);
+    min-width: min(100%, 13rem);
+  }
+
+  .stat-pill { padding-inline: min(2vw, var(--space-2)); }
 }
 
 /* ===== Slide Panels — Deep Glass ===== */
