@@ -33,7 +33,9 @@ const pickedFrom = (type) => {
   return chosen.length ? chosen : CASES[type].map(({ id }) => id);
 };
 
-const algorithmFor = (type, { id, alg }) => getState().settings.algorithms[`${type} ${id}`] ?? alg;
+// None for a cross, which is another one each time
+const algorithmFor = (type, { id, alg }) =>
+  alg && (getState().settings.algorithms[`${type} ${id}`] ?? alg);
 
 let lastId = null;
 
@@ -108,10 +110,12 @@ const editAlgorithm = (button, type, item) => {
     const isOwn = own && own !== item.alg;
     updateSettings({ algorithms: isOwn ? { ...others, [`${type} ${item.id}`]: own } : others });
     field.replaceWith(algorithmButton(type, item));
-    showCaseNote(notedSolve);
+    if (notedSolve?.cubeType === type && notedSolve.caseId === item.id) {
+      showCaseNote(notedSolve);
+    }
   });
   field.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
+    if (event.key === "Enter" && !event.isComposing) {
       // Or it would press the button that comes back
       event.preventDefault();
       const cell = field.parentElement;
@@ -207,6 +211,9 @@ export const initTrainer = ({ onChange }) => {
     }
   };
   document.getElementById("case-rows")?.addEventListener("change", ({ target }) => {
+    if (target.type !== "checkbox") {
+      return;
+    }
     const { cubeType } = getState().settings;
     setCases(cubeType, [target.value], target.checked);
     renderCount(cubeType);

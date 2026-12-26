@@ -28,7 +28,7 @@ Press `g` for a scramble, `Space` to start inspection, then hold `Space` until t
 | `,` `.` | Step back and forward through the scramble |
 | `p` | Previous scramble |
 | `z` | Reset the cube and clear the scramble |
-| `Space` | Inspection, then hold and let go to start (any key stops) |
+| `Space` | Inspection, then hold and let go to start (any key but `Escape` stops) |
 | `Escape` | Reset the timer, or close an open panel |
 | `2`, `X` | Mark the last solve +2 or DNF; again to take it back |
 | `Delete` or `Backspace` | Delete the last solve |

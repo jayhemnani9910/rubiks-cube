@@ -97,9 +97,9 @@ export const mergeState = (state) => {
   }
   const { algorithms } = settings;
   settings.algorithms = Object.fromEntries(
-    Object.entries(typeof algorithms === "object" && algorithms ? algorithms : {}).filter(
-      ([, alg]) => alg && typeof alg === "string"
-    )
+    Object.entries(typeof algorithms === "object" && algorithms ? algorithms : {})
+      .map(([key, alg]) => [key, textOf(alg).trim().slice(0, 120)])
+      .filter(([, alg]) => alg)
   );
   const tutorial = {
     ...DEFAULT_STATE.tutorial,
@@ -374,9 +374,10 @@ export const loadSolves = async () => {
 // Another open tab saved; take its data so the next save here does not overwrite it
 export const onExternalChange = (callback) => {
   globalThis.addEventListener?.("storage", async ({ key }) => {
-    // Each tab keeps its own settings; only the solves and sessions come across
+    // Each tab keeps its own settings; only the solves, sessions and own algorithms come across
     const take = (state) => {
-      cachedState = mergeState({ ...state, settings: cachedState.settings });
+      const algorithms = state?.settings?.algorithms;
+      cachedState = mergeState({ ...state, settings: { ...cachedState.settings, algorithms } });
       callback();
     };
     if (!db) {

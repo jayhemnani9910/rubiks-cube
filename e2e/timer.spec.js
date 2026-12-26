@@ -212,8 +212,12 @@ test("your own algorithm for a case takes the place of ours, and empty brings ou
   await expect(page.locator("#case-rows img")).toHaveCount(0);
   await row.locator(".case-alg").click();
   await expect(field).toBeFocused();
-  await field.fill("  R U2 R' U'  ");
+  // Typed, as a filled field sends other events
+  await field.fill("");
+  await field.pressSequentially("  R U2 R' U'  ");
   await field.press("Enter");
+  const settings = () => page.evaluate(() => JSON.parse(localStorage.rubiksCubeSettings).settings);
+  expect((await settings()).skippedCases).toEqual(["PLL H"]);
   await expect(row.locator(".case-alg")).toHaveText("R U2 R' U'");
   await expect(row.locator(".case-alg")).toBeFocused();
   await expect(note).toHaveText(`${name}: R U2 R' U'`);
@@ -225,6 +229,27 @@ test("your own algorithm for a case takes the place of ours, and empty brings ou
   await field.fill("");
   await field.press("Enter");
   await expect(row.locator(".case-alg")).toHaveText(ours);
+});
+
+test("an own algorithm survives another tab, and one without spaces fits a phone", async ({ page, context }) => {
+  await openApp(page, { settings: { cubeType: "PLL" } });
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await expectScramble(other, 6);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="cases"]');
+  await page.locator(".case-alg").first().click();
+  await page.fill(".case-own", "R2UR'UR'U'RU'R2U'DR'URD'R2UR'UR'U'RU'R2U'DR'URD'");
+  await page.press(".case-own", "Enter");
+  const tooWide = await page.locator("#stats-panel .panel-content").evaluate((e) => e.scrollWidth - e.clientWidth);
+  expect(tooWide).toBeLessThanOrEqual(0);
+  await other.bringToFront();
+  await startTimer(other);
+  await other.keyboard.press("Space");
+  await expectSaved(other, 1);
+  const saved = await other.evaluate(() => JSON.parse(localStorage.rubiksCubeSettings).settings.algorithms);
+  expect(Object.values(saved)).toHaveLength(1);
 });
 
 test("S opens the statistics", async ({ page }) => {

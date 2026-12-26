@@ -403,6 +403,7 @@ a {
 
 /* ===== Trainer ===== */
 .case-note {
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   color: var(--color-text-secondary);
@@ -436,6 +437,7 @@ body:not(.inspecting, .ran-out) .case-note:not(.hide) ~ .timer-hint { display: n
 
 .case-first,
 .case-alg {
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   color: var(--color-text-tertiary);

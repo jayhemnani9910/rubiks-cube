@@ -194,6 +194,8 @@ test("mergeState keeps own algorithms only when they are text", () => {
   const own = (algorithms) => mergeState({ settings: { algorithms } }).settings.algorithms;
   assert.deepEqual(own({ "PLL T": "R U R'", "PLL H": 5, "OLL 1": null }), { "PLL T": "R U R'" });
   assert.deepEqual(own("R U"), {});
+  assert.deepEqual(own({ "PLL T": "   ", "PLL H": " M2 U " }), { "PLL H": "M2 U" });
+  assert.equal(own({ "PLL T": "R".repeat(3000) })["PLL T"].length, 120);
   assert.deepEqual(own(null), {});
   assert.deepEqual(mergeState({}).settings.algorithms, {});
 });
