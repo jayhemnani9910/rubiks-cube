@@ -2,7 +2,7 @@ import { handleInput } from "./input.js";
 import { initCube } from "./cube.js";
 import { editScramble, generateScramble, initScrambleSteps, showScrambleOnCube } from "./scramble.js";
 import { initTimer, hasJustStopped, isTimerActive, isTimerRunning, releaseTimer, stopTimer } from "./timer.js";
-import { initLastSolve, renderLastSolve, setLastSolve } from "./last-solve.js";
+import { initLastSolve, renderLastSolve, setLastSolve, showOwnTime } from "./last-solve.js";
 import { initTrainer } from "./trainer/trainer.js";
 import { focusTypedEntry, initTypedEntry } from "./typed-entry.js";
 import { initSettings } from "./settings.js";
@@ -111,6 +111,8 @@ initTimer({
     // Every solve gets a fresh scramble, like other timers
     generateScramble();
   },
+  // The buttons under the clock still belong to the last solve
+  onCancel: showOwnTime,
 });
 bindHistory();
 initScrambleSteps();

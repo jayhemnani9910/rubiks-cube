@@ -86,6 +86,8 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- On a touch screen a hold also counts beside the digits, and a stop on the cube menu does not open it.
+- A cancelled inspection puts the last time back on the clock.
 - Best, Ao5 and Ao12 of a minute or more fit a small phone.
 - A second open tab no longer switches cases back on or forgets the last export.
 - Delete, Insert, Home, End, Page Up, Page Down and Caps Lock stop the clock too, like any other key.

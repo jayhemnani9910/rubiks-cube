@@ -297,6 +297,25 @@ test("clearing the scramble leaves the Undo of a delete, and its own goes when a
   await expect(page.locator("#toast")).toBeHidden();
 });
 
+test("a cancelled inspection puts the last time back on the clock", async ({ page }) => {
+  await openApp(page, { settings: { entryMode: "typing", inspectionEnabled: true } });
+  await page.fill("#typed-time", "12.34");
+  await page.press("#typed-time", "Enter");
+  await expectSaved(page, 1);
+  await expectScramble(page);
+  await page.click("#settings-toggle");
+  await page.selectOption("#entry-select", "timer");
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => document.activeElement.blur());
+  for (const cancel of [() => page.keyboard.press("Escape"), () => page.click("#inspection-cancel")]) {
+    await page.keyboard.press("Space");
+    await expect(page.locator("body")).toHaveClass(/inspecting/);
+    await cancel();
+    await expect(page.locator("body")).not.toHaveClass(/inspecting/);
+    await expect(page.locator("#timer")).toHaveText("12.340");
+  }
+});
+
 test("S opens the statistics", async ({ page }) => {
   await openApp(page);
   await page.keyboard.press("s");
@@ -334,6 +353,23 @@ test.describe("on a phone", () => {
     await expect(page.locator("#settings-panel")).toBeHidden();
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(width).toBeLessThanOrEqual(page.viewportSize().width);
+  });
+
+  test("a stop on the cube picker does not open it, and there is room beside the digits to start", async ({ page }) => {
+    await openApp(page);
+    const client = await page.context().newCDPSession(page);
+    const touch = (type, touchPoints) => client.send("Input.dispatchTouchEvent", { type, touchPoints });
+    const middle = ({ x, y, width, height }) => ({ x: x + width / 2, y: y + height / 2 });
+    const digits = middle(await page.locator("#timer").boundingBox());
+    await touch("touchStart", [{ x: 60, y: digits.y }]);
+    await expect(page.locator("body")).toHaveClass(/ready/);
+    await touch("touchEnd", []);
+    await expect(page.locator("body")).toHaveClass(/timing/);
+    await page.waitForTimeout(160);
+    await touch("touchStart", [middle(await page.locator("#cube-select").boundingBox())]);
+    await touch("touchEnd", []);
+    await expectSaved(page, 1);
+    expect(await page.evaluate(() => document.activeElement.id)).not.toBe("cube-select");
   });
 
   test("inspection can be cancelled by touch, and its scramble cannot be swapped", async ({ page }) => {

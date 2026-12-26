@@ -4,7 +4,7 @@ import {
   rotateCube,
 } from "./cube.js";
 import { clearScramble, generateScramble, showPreviousScramble, stepScramble, turnByHand } from "./scramble.js";
-import { pressTimer, resetTimer, isTimerActive } from "./timer.js";
+import { cancelInspection, pressTimer, resetTimer, isTimerActive } from "./timer.js";
 import { deleteLastSolve, toggleLastPenalty } from "./last-solve.js";
 import { openShortcuts, openStats } from "./panels.js";
 
@@ -22,7 +22,9 @@ export const handleInput = (eventKey, at) => {
   }
 
   if (eventKey === "Escape" || eventKey === "Esc") {
-    resetTimer();
+    if (!cancelInspection()) {
+      resetTimer();
+    }
     return;
   }
 

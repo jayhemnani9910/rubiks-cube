@@ -55,6 +55,7 @@ let following = false;
 let discarded = false;
 
 let onSolveCallback = null;
+let onCancelCallback = null;
 
 // What the solve belongs to, read when the timer starts. The scramble, cube and
 // session controls can still be clicked mid-solve.
@@ -394,11 +395,15 @@ export const resetTimer = () => {
   }
 };
 
+// Answers whether there was one
 export const cancelInspection = () => {
-  if (inspectionActive) {
-    cancelledAt = performance.now();
-    resetTimer();
+  if (!inspectionActive) {
+    return false;
   }
+  cancelledAt = performance.now();
+  resetTimer();
+  onCancelCallback?.();
+  return true;
 };
 
 const cancelHold = () => {
@@ -503,8 +508,9 @@ export const refreshTimer = () => {
   updateTimerDisplayWithPenalty(shownPenalty);
 };
 
-export const initTimer = ({ onSolve } = {}) => {
+export const initTimer = ({ onSolve, onCancel } = {}) => {
   onSolveCallback = onSolve ?? null;
+  onCancelCallback = onCancel ?? null;
   renderHint();
   updateTimerDisplay();
 
@@ -541,6 +547,8 @@ export const initTimer = ({ onSolve } = {}) => {
     (event) => {
       if (timerRunning && event.pointerType !== "mouse") {
         event.stopPropagation();
+        // Or a menu under the finger opens
+        event.preventDefault();
         // The second finger of the touch that started the clock does not stop it
         if (event.isPrimary) {
           stoppedByTouch = true;
