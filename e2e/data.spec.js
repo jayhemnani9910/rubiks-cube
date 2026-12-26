@@ -193,6 +193,35 @@ test("the stats say which session and cube they are about", async ({ page }) => 
   expect((await title.boundingBox()).height).toBeLessThan(30);
 });
 
+test("a page translated by the browser keeps its scrambles, and Ctrl+Z works", async ({ page }) => {
+  await openApp(page, { solves: [solve("a"), solve("b")] });
+  // What a translator does to text it may touch
+  await page.evaluate(() => {
+    const translate = (element) => {
+      if (!element.closest('[translate="no"]')) {
+        element.innerHTML = "<font>Sie</font>";
+      }
+    };
+    document.querySelectorAll("#seq .scramble-move, #timer").forEach(translate);
+    new MutationObserver(() => {
+      ["toast-text", "toast-action"]
+        .map((id) => document.getElementById(id))
+        .filter((element) => element.textContent && !element.querySelector("font"))
+        .forEach(translate);
+    }).observe(document.getElementById("toast"), { childList: true, subtree: true });
+  });
+  await expect(page.locator("#seq")).not.toContainText("Sie");
+  await expect(page.locator("#timer")).not.toContainText("Sie");
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="history"]');
+  await page.locator(".solve-delete").first().click();
+  await expect(page.locator("#toast-action")).toHaveText("Sie");
+  await expectSaved(page, 1);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+z");
+  await expectSaved(page, 2);
+});
+
 test("a double click deletes one solve, not the next one too", async ({ page }) => {
   await openApp(page, { solves: ["a", "b", "c", "d"].map((id) => solve(id)) });
   await page.click("#stats-toggle");

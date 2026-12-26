@@ -83,6 +83,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- In a page translated by the browser, scrambles are no longer saved with changed letters.
 - Solves made while the browser had lost its database are saved as soon as it is back.
 - The keyboard shortcuts can be closed on small phones.
 - After a switch to another cube or session the clock no longer shows the time of the old one.

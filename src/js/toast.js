@@ -4,6 +4,9 @@ const BACK_AFTER = 1000;
 export const UNDO = "Undo";
 
 let hideTimer = null;
+// The message on screen and its first button; not read from the page, which a browser may
+// have translated
+let shown = { text: "", label: "" };
 // The message that waits for an answer
 let staying = null;
 
@@ -13,7 +16,7 @@ export const isToastOpen = () => !toast()?.classList.contains("hide");
 
 // With a text, only a message that starts with it
 export const hideToast = (start = "") => {
-  if (!document.getElementById("toast-text").textContent.startsWith(start)) {
+  if (!shown.text.startsWith(start)) {
     return;
   }
   clearTimeout(hideTimer);
@@ -26,11 +29,10 @@ export const hideToast = (start = "") => {
 
 // Answers whether there was something to take back
 export const pressUndo = () => {
-  const button = document.getElementById("toast-action");
-  if (!isToastOpen() || button.textContent !== UNDO) {
+  if (!isToastOpen() || shown.label !== UNDO) {
     return false;
   }
-  button.click();
+  document.getElementById("toast-action").click();
   return true;
 };
 
@@ -57,6 +59,7 @@ export const showToast = (
   [otherLabel, otherAction] = ["", null],
   { stays = false } = {}
 ) => {
+  shown = { text, label };
   document.getElementById("toast-text").textContent = text;
   setButton("toast-action", label, action, stays);
   setButton("toast-other", otherLabel, otherAction, stays);
