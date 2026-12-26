@@ -8,7 +8,7 @@ import {
   moveSolves,
 } from "./storage.js";
 import { crossScramble, solveCrosses } from "./cross.js";
-import { formatTime, applyPenalty, isShown } from "./utils.js";
+import { formatResult, formatTime, isShown } from "./utils.js";
 import { caseName } from "./trainer/trainer.js";
 import { renderStats } from "./stats.js";
 import { renderCharts } from "./charts.js";
@@ -29,14 +29,6 @@ let shownCount = PAGE_SIZE;
 let shownFor = "";
 
 const moreButton = () => document.getElementById("solve-more");
-
-const getDisplayTime = (solve, precision) => {
-  const adjusted = applyPenalty(solve);
-  if (adjusted === null) {
-    return "DNF";
-  }
-  return formatTime(adjusted, precision);
-};
 
 // Shows or hides the shortest crosses of a solve, to compare with the one you did
 const toggleCrosses = (item, button) => {
@@ -60,7 +52,7 @@ const toggleCrosses = (item, button) => {
   item.append(list);
 };
 
-const renderAll = () => {
+export const renderAll = () => {
   renderSolves();
   renderStats();
   renderCharts();
@@ -235,7 +227,7 @@ export const renderSolves = () => {
 
     const time = document.createElement("span");
     time.className = "solve-time";
-    time.textContent = getDisplayTime(solve, settings.precision);
+    time.textContent = formatResult(solve, settings.precision);
     time.title = formatTime(solve.timeMs, settings.precision);
 
     const penaltySelect = document.createElement("select");

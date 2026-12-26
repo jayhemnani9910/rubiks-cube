@@ -6,7 +6,7 @@ import { initLastSolve, renderLastSolve, setLastSolve } from "./last-solve.js";
 import { initTrainer } from "./trainer/trainer.js";
 import { focusTypedEntry, initTypedEntry } from "./typed-entry.js";
 import { initSettings } from "./settings.js";
-import { bindHistory, renderSolves } from "./history.js";
+import { bindHistory, renderAll, renderSolves } from "./history.js";
 import { renderStats } from "./stats.js";
 import { initCharts, renderCharts } from "./charts.js";
 import { initSessions, refreshSessionOptions } from "./sessions.js";
@@ -106,9 +106,7 @@ document.getElementById("scramble-edit")?.addEventListener("click", unlessTiming
 initTimer({
   onSolve: (solve) => {
     setLastSolve(solve);
-    renderSolves();
-    renderStats();
-    renderCharts();
+    renderAll();
     suggestHomeScreen(getState().solves.length);
     // Every solve gets a fresh scramble, like other timers
     generateScramble();
@@ -133,12 +131,6 @@ initCube().then(showScrambleOnCube);
 generateScramble()
   // After a first visit on a bigger cube, 3x3 and the trainer must work offline too
   .then(() => warmUp("3x3"));
-
-const renderAll = () => {
-  renderSolves();
-  renderStats();
-  renderCharts();
-};
 
 initTrainer({
   onChange: () => {

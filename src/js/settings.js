@@ -1,7 +1,6 @@
 import { getState, updateSettings } from "./storage.js";
 import { cancelInspection, refreshTimer, renderHint, setInspectionEnabled } from "./timer.js";
-import { renderSolves } from "./history.js";
-import { renderStats } from "./stats.js";
+import { renderAll } from "./history.js";
 import { renderCharts } from "./charts.js";
 import { resetCube, rebuildThreeCube } from "./cube.js";
 import { generateScramble } from "./scramble.js";
@@ -29,9 +28,7 @@ export const switchCube = (cubeType) => {
   resetCube();
   showOwnTime();
   generateScramble();
-  renderSolves();
-  renderStats();
-  renderCharts();
+  renderAll();
 };
 
 export const initSettings = () => {
@@ -68,9 +65,7 @@ export const initSettings = () => {
       const value = Number(event.target.value);
       updateSettings({ precision: value });
       refreshTimer();
-      renderSolves();
-      renderStats();
-      renderCharts();
+      renderAll();
     });
   }
 

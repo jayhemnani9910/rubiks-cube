@@ -298,6 +298,26 @@ const animateFace = (face, clockwise = true) => {
   });
 };
 
+// Nearest place a piece can sit; computing with angles leaves tiny errors
+const roundToGrid = (val) => {
+  const half = (currentSize - 1) / 2;
+  return Math.max(-half, Math.min(half, Math.round(val * 2) / 2));
+};
+
+const turnPiece = (piece, axis, angle) => {
+  if (axis === 'x') {
+    reusableMatrix1.makeRotationX(angle);
+  } else if (axis === 'y') {
+    reusableMatrix1.makeRotationY(angle);
+  } else {
+    reusableMatrix1.makeRotationZ(angle);
+  }
+
+  reusableMatrix2.makeRotationFromEuler(piece.rotation);
+  reusableMatrix1.multiply(reusableMatrix2);
+  piece.rotation.setFromRotationMatrix(reusableMatrix1);
+};
+
 /**
  * Finalize rotation - update piece positions and return to main group
  */
@@ -307,14 +327,6 @@ const finishRotation = (rotationGroup, facePieces, config, clockwise) => {
   facePieces.forEach(piece => {
     // Compute new position by applying rotationGroup's rotation
     const newPos = piece.position.clone().applyMatrix4(rotationGroup.matrix);
-
-    // Round to nearest grid position (handles floating point errors)
-    const half = (currentSize - 1) / 2;
-    const roundToGrid = (val) => {
-      // Round to nearest valid grid position
-      const gridVal = Math.round(val * 2) / 2;
-      return Math.max(-half, Math.min(half, gridVal));
-    };
 
     const newX = roundToGrid(newPos.x);
     const newY = roundToGrid(newPos.y);
@@ -327,20 +339,7 @@ const finishRotation = (rotationGroup, facePieces, config, clockwise) => {
     rotationGroup.remove(piece);
     piece.position.set(newX, newY, newZ);
 
-    // Apply rotation to piece orientation using reusable matrices
-    const targetAngle = (clockwise ? 1 : -1) * config.direction * Math.PI / 2;
-
-    if (config.axis === 'x') {
-      reusableMatrix1.makeRotationX(targetAngle);
-    } else if (config.axis === 'y') {
-      reusableMatrix1.makeRotationY(targetAngle);
-    } else {
-      reusableMatrix1.makeRotationZ(targetAngle);
-    }
-
-    reusableMatrix2.makeRotationFromEuler(piece.rotation);
-    reusableMatrix1.multiply(reusableMatrix2);
-    piece.rotation.setFromRotationMatrix(reusableMatrix1);
+    turnPiece(piece, config.axis, (clockwise ? 1 : -1) * config.direction * Math.PI / 2);
 
     cubeGroup.add(piece);
   });
@@ -528,13 +527,6 @@ export const initThreeCube = async (container, size = 3) => {
         watchScreen();
       }, { once: true });
   watchScreen();
-
-  return {
-    rotateFace: animateFace,
-    reset: resetCube,
-    rotateCubeView,
-    rebuildCube,
-  };
 };
 
 /**
@@ -550,12 +542,6 @@ const applyMoveInstant = (face, clockwise = true, depth = 1) => {
 
   const targetAngle = (clockwise ? 1 : -1) * config.direction * Math.PI / 2;
   const sign = (clockwise ? 1 : -1) * config.direction;
-  const half = (currentSize - 1) / 2;
-
-  const roundToGrid = (val) => {
-    const gridVal = Math.round(val * 2) / 2;
-    return Math.max(-half, Math.min(half, gridVal));
-  };
 
   facePieces.forEach(piece => {
     const pos = piece.userData.cubePos;
@@ -580,18 +566,7 @@ const applyMoveInstant = (face, clockwise = true, depth = 1) => {
     };
     piece.position.set(roundToGrid(newX), roundToGrid(newY), roundToGrid(newZ));
 
-    // Apply rotation to piece orientation using reusable matrices
-    if (config.axis === 'x') {
-      reusableMatrix1.makeRotationX(targetAngle);
-    } else if (config.axis === 'y') {
-      reusableMatrix1.makeRotationY(targetAngle);
-    } else {
-      reusableMatrix1.makeRotationZ(targetAngle);
-    }
-
-    reusableMatrix2.makeRotationFromEuler(piece.rotation);
-    reusableMatrix1.multiply(reusableMatrix2);
-    piece.rotation.setFromRotationMatrix(reusableMatrix1);
+    turnPiece(piece, config.axis, targetAngle);
   });
 };
 
@@ -603,7 +578,7 @@ export const applyScramble = (sequence) => {
   requestRender();
 
   sequence.forEach(token => {
-    // Same token grammar as applyMoveToState: R, R', R2, Rw, 3Rw'
+    // R, R', R2, Rw, 3Rw'
     const match = token.match(/^(\d)?([RLUDFB])(w)?([2'])?$/i);
     if (!match) return;
     const [, depthStr, face, wide, modifier] = match;

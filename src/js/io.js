@@ -2,7 +2,7 @@ import { solvesToBackUp } from "./practice.js";
 import { getState, getActiveSolves, updateSettings, replaceState, addFromExport, addImportedSessions, newInExport } from "./storage.js";
 import { isCsTimerExport, readCsTimer, writeCsTimer } from "./cstimer.js";
 import { isTwistyTimerBackup, readTwistyTimer } from "./twisty-timer.js";
-import { formatTime, applyPenalty, plural } from "./utils.js";
+import { formatResult, plural } from "./utils.js";
 
 const exportJsonButton = () => document.getElementById("export-json");
 const exportCsvButton = () => document.getElementById("export-csv");
@@ -64,14 +64,6 @@ const escapeCsv = (value) => {
   return `"${text}"`;
 };
 
-const formatSolveTime = (solve, precision) => {
-  const adjusted = applyPenalty(solve);
-  if (adjusted === null) {
-    return "DNF";
-  }
-  return formatTime(adjusted, precision);
-};
-
 const exportCsv = () => {
   const { settings, sessions } = getState();
   const activeSessionName =
@@ -97,7 +89,7 @@ const exportCsv = () => {
     activeSessionName,
     solve.cubeType ?? "3x3",
     solve.timeMs ?? "",
-    formatSolveTime(solve, precision),
+    formatResult(solve, precision),
     solve.penalty ?? "ok",
     solve.scramble ?? "",
     solve.createdAt ?? "",

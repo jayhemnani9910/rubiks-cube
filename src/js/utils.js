@@ -286,6 +286,12 @@ export const standardDeviation = (values) => {
   return Math.sqrt(squares / (values.length - 1));
 };
 
+// The time that counts: 14.34 for a 12.34 with +2, or DNF
+export const formatResult = (solve, precision) => {
+  const adjusted = applyPenalty(solve);
+  return adjusted === null ? "DNF" : formatTime(adjusted, precision);
+};
+
 // The time as cubers write it: 12.34, 14.34+ or DNF(12.34)
 export const formatSolve = (solve, precision) => {
   const time = formatTime(solve.timeMs, precision);

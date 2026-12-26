@@ -8,9 +8,7 @@ import {
   deleteSession,
   setActiveSession,
 } from "./storage.js";
-import { renderSolves } from "./history.js";
-import { renderStats } from "./stats.js";
-import { renderCharts } from "./charts.js";
+import { renderAll } from "./history.js";
 import { hideToast } from "./toast.js";
 import { CUBE_CONFIG } from "./cubes.js";
 import { switchCube } from "./settings.js";
@@ -50,12 +48,6 @@ const cubeCounts = (sessionId) => {
   return [...counts]
     .map(([cube, count]) => `${CUBE_CONFIG[cube]?.label ?? cube}: ${plural(count, "solve")}`)
     .join(", ");
-};
-
-const renderAll = () => {
-  renderSolves();
-  renderStats();
-  renderCharts();
 };
 
 const showSession = () => {
