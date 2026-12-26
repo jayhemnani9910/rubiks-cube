@@ -325,6 +325,25 @@ test("the export reminder goes with an export in Settings", async ({ page }) => 
   await expect(toast).toBeHidden();
 });
 
+test("a message that waits for an answer covers nothing", async ({ page }) => {
+  const solves = Array.from({ length: 120 }, (_, i) => solve(`s${i}`, { createdAt: new Date(Date.now() - i * 6e4).toISOString() }));
+  await openApp(page, { solves });
+  const toast = page.locator("#toast");
+  await expect(toast).toBeVisible();
+  for (const [width, height] of [[1280, 720], [820, 1180], [390, 844], [375, 667], [320, 568], [667, 375]]) {
+    await page.setViewportSize({ width, height });
+    const stats = page.locator("#stats-bar");
+    await stats.scrollIntoViewIfNeeded();
+    const [bar, message] = [await stats.boundingBox(), await toast.boundingBox()];
+    // Above it, or beside it on a phone on its side
+    const isClear = bar.y + bar.height <= message.y || message.x + message.width <= bar.x;
+    expect(isClear, `${width}x${height}`).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+  }
+  await page.click("#stats-bar");
+  await expect(page.locator("#stats-panel")).toBeVisible();
+});
+
 test("a new user hears of the export without a reload", async ({ page }) => {
   const solves = Array.from({ length: 99 }, (_, i) => solve(`s${i}`, { createdAt: new Date(Date.now() - (i + 1) * 6e4).toISOString() }));
   await openApp(page, { settings: { entryMode: "typing" }, solves });

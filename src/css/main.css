@@ -296,6 +296,9 @@ a {
   color: var(--color-text-tertiary);
 }
 
+/* A demo only borrows the cube */
+body:has(.tutorial-watching) .scramble-loading::after { content: none; }
+
 /* ===== Cube Area — Ember Halo ===== */
 .cube-area {
   display: flex;
@@ -1425,6 +1428,27 @@ input:focus-visible {
   max-width: calc(100vw - 2rem);
   width: max-content;
   z-index: 250;
+}
+
+/* One that waits for an answer must not cover the statistics until then */
+body:has(.toast-stays:not(.hide)) .hero { padding-bottom: 5.5rem; }
+
+@media (max-height: 700px) {
+  body:has(.toast-stays:not(.hide)) .last-times { display: none; }
+  body:has(.toast-stays:not(.hide)) .cube-area { min-height: 40px; }
+}
+
+/* Under the cube, on a phone on its side */
+@media (max-height: 500px) and (orientation: landscape) {
+  body:has(.toast-stays:not(.hide)) .hero { padding-bottom: var(--space-1); }
+
+  .toast-stays {
+    left: 1rem;
+    max-width: 38vw;
+    transform: none;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
 }
 
 .timing .toast,

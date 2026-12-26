@@ -77,6 +77,7 @@ export const showToast = (
   setButton("toast-action", label, action, stays);
   setButton("toast-other", otherLabel, otherAction, stays);
   toast().classList.remove("hide");
+  toast().classList.toggle("toast-stays", stays);
   clearTimeout(hideTimer);
   if (stays) {
     staying = [text, [label, action], [otherLabel, otherAction], { stays }];
