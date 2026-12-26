@@ -441,6 +441,16 @@ body:not(.inspecting, .ran-out) .case-note:not(.hide) ~ .timer-hint { display: n
   color: var(--color-text-tertiary);
 }
 
+button.case-alg {
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.case-alg:hover { color: var(--color-text); }
+
 .case-table td { vertical-align: top; }
 
 .case-picture {
@@ -1149,6 +1159,7 @@ body.timing .timer-display {
   .solve-move > *,
   .average-button,
   .case-tools button,
+  .case-alg,
   .toast button { min-height: 44px; }
 
   .solve-delete { min-width: 44px; }
@@ -1194,6 +1205,7 @@ body.timing .timer-display {
   color: var(--color-text-secondary);
 }
 
+.case-own,
 .solve-note {
   width: 100%;
   margin-top: var(--space-2);

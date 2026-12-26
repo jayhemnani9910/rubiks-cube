@@ -32,6 +32,8 @@ const DEFAULT_STATE = {
     precision: 3,
     entryMode: "timer",
     skippedCases: [],
+    // The user's own, by cube type and case: "PLL T"
+    algorithms: {},
     crossColor: "White",
     lastExportAt: null,
   },
@@ -93,6 +95,12 @@ export const mergeState = (state) => {
   if (!Array.isArray(settings.skippedCases)) {
     settings.skippedCases = [];
   }
+  const { algorithms } = settings;
+  settings.algorithms = Object.fromEntries(
+    Object.entries(typeof algorithms === "object" && algorithms ? algorithms : {}).filter(
+      ([, alg]) => alg && typeof alg === "string"
+    )
+  );
   const tutorial = {
     ...DEFAULT_STATE.tutorial,
     ...(state?.tutorial ?? {}),

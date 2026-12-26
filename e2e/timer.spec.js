@@ -194,6 +194,47 @@ test("training skips inspection and lists the algorithms", async ({ page }) => {
   await expect(page.locator(".case-alg").first()).toBeVisible();
 });
 
+test("your own algorithm for a case takes the place of ours, and empty brings ours back", async ({ page }) => {
+  await openApp(page, {
+    settings: { cubeType: "PLL", entryMode: "typing", skippedCases: ["PLL H"], algorithms: { "PLL H": "<img src=x onerror=alert(1)>" } },
+  });
+  await page.fill("#typed-time", "3.21");
+  await page.press("#typed-time", "Enter");
+  const note = page.locator("#case-note");
+  await expect(note).toContainText(" perm: ");
+  const [name, ours] = (await note.textContent()).split(": ");
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="cases"]');
+  const row = page.locator("#case-rows tr", { hasText: name });
+  const field = row.locator("input.case-own");
+  // Whatever an imported file holds stays text
+  await expect(page.locator("#case-rows")).toContainText("<img src=x onerror=alert(1)>");
+  await expect(page.locator("#case-rows img")).toHaveCount(0);
+  await row.locator(".case-alg").click();
+  await expect(field).toBeFocused();
+  await field.fill("  R U2 R' U'  ");
+  await field.press("Enter");
+  await expect(row.locator(".case-alg")).toHaveText("R U2 R' U'");
+  await expect(row.locator(".case-alg")).toBeFocused();
+  await expect(note).toHaveText(`${name}: R U2 R' U'`);
+  await page.reload();
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="cases"]');
+  await expect(row.locator(".case-alg")).toHaveText("R U2 R' U'");
+  await row.locator(".case-alg").click();
+  await field.fill("");
+  await field.press("Enter");
+  await expect(row.locator(".case-alg")).toHaveText(ours);
+});
+
+test("S opens the statistics", async ({ page }) => {
+  await openApp(page);
+  await page.keyboard.press("s");
+  await expect(page.locator("#stats-panel")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#stats-panel")).toBeHidden();
+});
+
 test("the hint says what the next press does", async ({ page }) => {
   await openApp(page, { settings: { inspectionEnabled: true } });
   await expect(page.locator("#timer-hint")).toHaveText("Press Space or the timer to inspect");

@@ -189,3 +189,11 @@ test("mergeState keeps a cross colour it knows, and only that", () => {
   assert.equal(mergeState({ settings: { crossColor: "Green" } }).settings.crossColor, "Green");
   assert.equal(mergeState({ settings: { crossColor: "Pink" } }).settings.crossColor, "White");
 });
+
+test("mergeState keeps own algorithms only when they are text", () => {
+  const own = (algorithms) => mergeState({ settings: { algorithms } }).settings.algorithms;
+  assert.deepEqual(own({ "PLL T": "R U R'", "PLL H": 5, "OLL 1": null }), { "PLL T": "R U R'" });
+  assert.deepEqual(own("R U"), {});
+  assert.deepEqual(own(null), {});
+  assert.deepEqual(mergeState({}).settings.algorithms, {});
+});

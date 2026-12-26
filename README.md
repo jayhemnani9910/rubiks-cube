@@ -28,14 +28,15 @@ Press `g` for a scramble, `Space` to start inspection, then hold `Space` until t
 | `,` `.` | Step back and forward through the scramble |
 | `p` | Previous scramble |
 | `z` | Reset the cube and clear the scramble |
-| `Space` | Inspection, then hold and let go to start (any letter or number also stops) |
+| `Space` | Inspection, then hold and let go to start (any key stops) |
 | `Escape` | Reset the timer, or close an open panel |
 | `2`, `X` | Mark the last solve +2 or DNF; again to take it back |
 | `Delete` or `Backspace` | Delete the last solve |
 | `Ctrl` + `Z` | Take back a delete, or moving solves to another session, while its message shows |
+| `s` | Open the statistics |
 | `?` | Show the shortcuts |
 
-Pick the cube size at the top of the page. Pick **3x3 PLL** or **3x3 OLL** from the cube menu to train last-layer cases. You get scrambles that end in one case, see its name and an algorithm after each try, and slow cases come up more often. The case comes up on the white side; if you solve with yellow on top, scramble with yellow on top and green in front. Training has no inspection. The Cases tab in the stats panel shows your times and an algorithm per case and lets you switch cases off. **3x3 Cross** does the same for the cross: pick your colour and how many moves it takes, plan it in the inspection, stop when the cross is done and see a shortest way. These times stay out of your 3x3 stats.
+Pick the cube size at the top of the page. Pick **3x3 PLL** or **3x3 OLL** from the cube menu to train last-layer cases. You get scrambles that end in one case, see its name and an algorithm after each try, and slow cases come up more often. The case comes up on the white side; if you solve with yellow on top, scramble with yellow on top and green in front. Training has no inspection. The Cases tab in the stats panel shows your times and an algorithm per case and lets you switch cases off. Click an algorithm there to put your own in its place. **3x3 Cross** does the same for the cross: pick your colour and how many moves it takes, plan it in the inspection, stop when the cross is done and see a shortest way. These times stay out of your 3x3 stats.
 
 Not sure you scrambled it right? Click a move in the scramble and the cube shows how it should look at that point.
 

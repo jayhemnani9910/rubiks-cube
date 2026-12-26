@@ -6,7 +6,7 @@ import {
 import { clearScramble, generateScramble, showPreviousScramble, stepScramble, turnByHand } from "./scramble.js";
 import { pressTimer, resetTimer, isTimerActive } from "./timer.js";
 import { deleteLastSolve, toggleLastPenalty } from "./last-solve.js";
-import { openShortcuts } from "./panels.js";
+import { openShortcuts, openStats } from "./panels.js";
 
 const CUBE_ROTATION_KEYS = {
   ArrowLeft: 0,
@@ -36,7 +36,7 @@ export const handleInput = (eventKey, at) => {
   }
 
   // Caps Lock only matters for the turns, where a capital is the other way round
-  switch (/^[GPXZ]$/.test(eventKey) ? eventKey.toLowerCase() : eventKey) {
+  switch (/^[GPSXZ]$/.test(eventKey) ? eventKey.toLowerCase() : eventKey) {
     case "r":
     case "l":
     case "u":
@@ -77,6 +77,9 @@ export const handleInput = (eventKey, at) => {
     case "Delete":
     case "Backspace":
       deleteLastSolve();
+      break;
+    case "s":
+      openStats();
       break;
     case "?":
       openShortcuts();

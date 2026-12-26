@@ -90,6 +90,8 @@ const openPanel = (panel) => {
   viewChanged();
 };
 
+export const openStats = () => openPanel(statsPanel());
+
 const togglePanel = (panel) => {
   if (!panel) {
     return;

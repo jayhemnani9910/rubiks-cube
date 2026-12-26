@@ -33,6 +33,8 @@ const pickedFrom = (type) => {
   return chosen.length ? chosen : CASES[type].map(({ id }) => id);
 };
 
+const algorithmFor = (type, { id, alg }) => getState().settings.algorithms[`${type} ${id}`] ?? alg;
+
 let lastId = null;
 
 // -> { sequence, caseId } for a case that needs the practice
@@ -60,8 +62,11 @@ export const shortestCross = (scramble, length) => {
   return cross ? [cross.rotation, ...cross.moves].join(" ").trim() : "";
 };
 
+let notedSolve = null;
+
 // Tells what the case just solved was, and an algorithm for it
 export const showCaseNote = (solve) => {
+  notedSolve = solve;
   const note = document.getElementById("case-note");
   if (!note) {
     return;
@@ -70,10 +75,50 @@ export const showCaseNote = (solve) => {
   note.classList.toggle("hide", !item);
   note.classList.remove("record-note");
   note.textContent = item
-    ? [caseName(solve.cubeType, item.id), item.alg ?? shortestCross(solve.scramble, item.id)]
+    ? [caseName(solve.cubeType, item.id), algorithmFor(solve.cubeType, item) ?? shortestCross(solve.scramble, item.id)]
         .filter(Boolean)
         .join(": ")
     : "";
+};
+
+const algorithmButton = (type, item) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "case-alg";
+  button.title = "Use your own algorithm";
+  // As text: it can come from an imported file
+  button.textContent = algorithmFor(type, item);
+  button.addEventListener("click", () => editAlgorithm(button, type, item));
+  return button;
+};
+
+const editAlgorithm = (button, type, item) => {
+  const field = document.createElement("input");
+  field.className = "case-own";
+  field.maxLength = 120;
+  field.placeholder = item.alg;
+  field.setAttribute("aria-label", `Your algorithm for ${caseName(type, item.id)}`);
+  field.value = button.textContent;
+  button.replaceWith(field);
+  field.focus();
+  field.addEventListener("blur", () => {
+    const { [`${type} ${item.id}`]: _old, ...others } = getState().settings.algorithms;
+    const own = field.value.trim();
+    // Empty brings ours back
+    const isOwn = own && own !== item.alg;
+    updateSettings({ algorithms: isOwn ? { ...others, [`${type} ${item.id}`]: own } : others });
+    field.replaceWith(algorithmButton(type, item));
+    showCaseNote(notedSolve);
+  });
+  field.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      // Or it would press the button that comes back
+      event.preventDefault();
+      const cell = field.parentElement;
+      field.blur();
+      cell.querySelector("button").focus();
+    }
+  });
 };
 
 const caseRow = (type, item, stats, first, precision) => {
@@ -84,10 +129,13 @@ const caseRow = (type, item, stats, first, precision) => {
     <th scope="row"><label>
       <input type="checkbox" value="${item.id}" ${isOn(type, item.id) ? "checked" : ""}>
       ${item.alg ? casePicture(type, item) : ""}<span>${name}</span>
-    </label>${item.alg ? `<div class="case-alg">${item.alg}</div>` : ""}</th>
+    </label></th>
     <td>${stats?.count ?? 0}</td><td>${time(stats?.average, formatAverage)}${
       first ? `<div class="case-first">was ${formatAverage(first, precision)}</div>` : ""
     }</td><td>${time(stats?.best, formatTime)}</td>`;
+  if (item.alg) {
+    row.querySelector("th").append(algorithmButton(type, item));
+  }
   return row;
 };
 
@@ -118,6 +166,7 @@ export const renderTrainer = () => {
   document.getElementById("cross-color").value = crossColor;
   document.getElementById("case-order").classList.toggle("hide", type === "CROSS");
   document.getElementById("yellow-top").classList.toggle("hide", type === "CROSS");
+  document.getElementById("own-algorithm").classList.toggle("hide", type === "CROSS");
   const solves = cutTimes(getActiveSolves(), precision);
   const stats = caseStats(solves);
   const firsts = firstAverages(solves);
