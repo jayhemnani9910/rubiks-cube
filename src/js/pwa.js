@@ -5,6 +5,12 @@ const HOUR = 60 * 60 * 1000;
 // An open app keeps running the version it started with, and the server no longer has the
 // files of that one
 let offering = false;
+const lookAgainSoon = () =>
+  setTimeout(() => {
+    offering = false;
+    offerNewVersion();
+  }, 10_000);
+
 const offerNewVersion = async () => {
   if (offering) {
     return;
@@ -12,10 +18,7 @@ const offerNewVersion = async () => {
   offering = true;
   if (isToastOpen()) {
     // Not over an undo
-    setTimeout(() => {
-      offering = false;
-      offerNewVersion();
-    }, 10_000);
+    lookAgainSoon();
     return;
   }
   const running = document.querySelector("script[type=module][src]")?.getAttribute("src");
@@ -25,6 +28,11 @@ const offerNewVersion = async () => {
       headers: { accept: "text/html" },
     });
     if (response.ok && !(await response.text()).includes(running)) {
+      // One may have come up meanwhile
+      if (isToastOpen()) {
+        lookAgainSoon();
+        return;
+      }
       showToast(
         "A new version is ready",
         ["Reload", () => location.reload()],

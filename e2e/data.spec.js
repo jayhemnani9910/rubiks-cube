@@ -453,6 +453,39 @@ test("an app left open offers the new version, and only when there is one", asyn
   await expectScramble(page);
 });
 
+test("the new version message waits for an undo that came up while it looked", async ({ page, context }) => {
+  await page.clock.install();
+  await openApp(page, { solves: [solve("a")] });
+  // The hour starts once the app is saved for offline use
+  await expect
+    .poll(() => page.evaluate(async () => Boolean(await caches.match("./index.html"))))
+    .toBe(true);
+  let isAsked = false;
+  let letGo;
+  const held = new Promise((resolve) => {
+    letGo = resolve;
+  });
+  await context.route(/index\.html/, async (route) => {
+    isAsked = true;
+    await held;
+    await route.fulfill({ contentType: "text/html", body: '<script type="module" src="./new.js"></script>' });
+  });
+  await page.clock.fastForward(61 * 60_000);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect.poll(() => isAsked).toBe(true);
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="history"]');
+  await page.click(".solve-delete");
+  await expect(page.locator("#toast")).toContainText("Undo");
+  letGo();
+  await page.waitForTimeout(700);
+  await expect(page.locator("#toast")).toContainText("Undo");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expectSaved(page, 1);
+  await page.clock.runFor(11_000);
+  await expect(page.locator("#toast")).toContainText("A new version is ready");
+});
+
 test("a note with several lines stays as it is when you only look at it", async ({ page }) => {
   await openApp(page, { solves: [solve("a", { comment: "lucky\nPLL skip" })] });
   await page.click("#stats-toggle");
