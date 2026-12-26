@@ -8,11 +8,11 @@ All notable changes to this project are written down here. The format follows [K
 
 - The Statistics panel says which cube and session its numbers are for, and the timer says when inspection ran out.
 - The trainer shows what your first 12 tries of a case were like, once you have 24, and switching all cases on or off can be taken back.
-- Ctrl+Z takes back a delete or a move.
+- Ctrl+Z takes back a delete, or moving solves to another session.
 - Click a personal best in the Stats tab to see that solve and its scramble.
 - The Cases tab says how to train the last layer with yellow on top.
 - 6x6 and 7x7 show their Mo3 under the timer, in place of the Ao12.
-- Deleting a session, or adding an export of this app, first says which sessions, cubes and how many solves.
+- Deleting a session first says its cubes and how many solves it has, and adding an export of this app which sessions and how many.
 - On an iPhone or iPad, a reminder after ten solves to export your times and move them to a Home Screen app, as Safari can delete the data of sites.
 - An app left open says when a new version is ready.
 - Your last five times and the number of solves on the main screen, with the best and worst in brackets.
@@ -55,7 +55,7 @@ All notable changes to this project are written down here. The format follows [K
 - Demo GIF, changelog, and tests for scrambles and time formatting, which now run in CI.
 - Delete a single solve from the history list.
 - A new scramble appears after every solve.
-- Clear Session asks first and says how many solves it removes.
+- Clearing the solves of a session asks first and says how many solves it removes.
 - Tests for averages (trimming, DNF, +2, Ao100), inspection limits, and saved-data cleanup.
 
 ### Removed
@@ -75,7 +75,7 @@ All notable changes to this project are written down here. The format follows [K
 - The left and right arrow keys turn the cube the way they point.
 - The clock starts when you let go of Space or the timer, after holding for a moment, like a real timer.
 - The Pages deploy runs lint and tests first, on Node 24.
-- three 0.187, chart.js 4.6, vite 8.4, eslint 10.16. `npm audit`: 0 vulnerabilities.
+- three 0.188, chart.js 4.6, vite 8.4, eslint 10.17. `npm audit`: 0 vulnerabilities.
 - CI runs on Node 24 with checkout and setup-node v7.
 - Removed the leftover custom theme colours; a saved custom theme shows as dark.
 - Rewrote the README and contributing guide. Removed features the app no longer has.
@@ -83,6 +83,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- Delete, Insert, Home, End, Page Up, Page Down and Caps Lock stop the clock too, like any other key.
 - A worn key or mouse that bounces no longer saves a solve of a few milliseconds as a new best.
 - Times typed in full-width digits, as on a Japanese keyboard, are read.
 - The cube stays sharp when the page is zoomed.
@@ -94,7 +95,7 @@ All notable changes to this project are written down here. The format follows [K
 - A 3x3 scramble no longer takes seconds now and then: 1 in 1,000 took over 2 seconds on a desktop, now about 0.15, still with at most 21 moves.
 - With sounds on, a browser that cannot play sounds (like Tor Browser) lost every solve.
 - Adding one device's export to another doubled the solves that both had imported from the same csTimer file.
-- The browser is asked to keep your solves after the first solve of each visit, once there are 50 or more. It was asked only at solve 50, so never for those who already had more.
+- The browser is asked to keep your solves at most once a week, once there are 50 or more. It was asked only at solve 50, so never for those who already had more.
 - The letter keys work on keyboards that type other letters, like Russian or Greek ones.
 - The CSV says it is UTF-8, so spreadsheets show accents in notes right.
 - With two decimals an average is the average of the times on screen, as in official results. It could be 0.01 off, and a time that looked the same could count as a record.
@@ -152,12 +153,11 @@ All notable changes to this project are written down here. The format follows [K
 - A solve is saved with the scramble, cube and session it started with, and its PB is judged there.
 - Solves in one tab no longer overwrite solves from another tab.
 - Storage full or blocked: solves are no longer trimmed away, and you get one warning to export.
-- Only the selected cube and session are capped at 1000 solves, not all of them together.
 - A bad import (precision, theme, solves without a time) can no longer break the app; a failed import keeps your data.
 - Space no longer times a solve behind the onboarding, tutorial or a panel, and works right after picking a cube size.
 - Chart gridlines and histogram bars show.
 - The app and install banner work when `localStorage` is blocked.
-- Leaderboard and tutorial data load fresh, and offline requests never get the HTML page back for an image.
+- Tutorial data loads fresh, and offline requests never get the HTML page back for an image.
 
 ## [0.1.0] - 2026-10-06
 

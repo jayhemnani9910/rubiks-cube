@@ -265,6 +265,17 @@ test.describe("on a phone", () => {
   });
 });
 
+for (const key of ["Delete", "End", "CapsLock"]) {
+  test(`${key} stops the clock too, and changes nothing else`, async ({ page }) => {
+    await openApp(page);
+    await startTimer(page);
+    await page.keyboard.press(key);
+    await expect(page.locator("body")).not.toHaveClass(/timing/);
+    await page.waitForTimeout(300);
+    await expectSaved(page, 1);
+  });
+}
+
 test("a key or mouse that bounces does not stop the clock it just started", async ({ page }) => {
   await openApp(page);
   // By hand, as real presses cannot come this close together

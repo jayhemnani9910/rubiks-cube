@@ -119,7 +119,7 @@ const NO_ROOM = "Import failed: there is not enough browser storage for this fil
 // Returns whether anything was imported
 const importSessions = async ({ sessions, skipped }, from) => {
   const skippedText = skipped.length
-    ? `\n\nLeft out, because this app only has 2x2 to 7x7 cubes: ${skipped
+    ? `\n\nLeft out, because this app has no such scrambles: ${skipped
         .map(({ name, count }) => `${name} (${plural(count, "solve")})`)
         .join(", ")}.`
     : "";

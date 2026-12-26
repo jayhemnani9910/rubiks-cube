@@ -32,7 +32,7 @@ Press `g` for a scramble, `Space` to start inspection, then hold `Space` until t
 | `Escape` | Reset the timer, or close an open panel |
 | `2`, `X` | Mark the last solve +2 or DNF; again to take it back |
 | `Delete` or `Backspace` | Delete the last solve |
-| `Ctrl` + `Z` | Take back a delete or a move, while its message shows |
+| `Ctrl` + `Z` | Take back a delete, or moving solves to another session, while its message shows |
 | `?` | Show the shortcuts |
 
 Pick the cube size at the top of the page. Pick **3x3 PLL** or **3x3 OLL** from the cube menu to train last-layer cases. You get scrambles that end in one case, see its name and an algorithm after each try, and slow cases come up more often. The case comes up on the white side; if you solve with yellow on top, scramble with yellow on top and green in front. Training has no inspection. The Cases tab in the stats panel shows your times and an algorithm per case and lets you switch cases off. **3x3 Cross** does the same for the cross: pick your colour and how many moves it takes, plan it in the inspection, stop when the cross is done and see a shortest way. These times stay out of your 3x3 stats.
@@ -46,7 +46,7 @@ The pencil next to the scramble lets you type or paste your own. Everything else
 
 **Using a Stackmat or another timer?** Set "Enter times by" to Typing and type each time: `12.34`, `1234` and `1:02.50` all work, `12.34+` is a time with the +2 already in it, and `DNF` is a DNF.
 
-**Stackmat (beta).** Plug the timer's data jack into a microphone input and pick Stackmat under Enter times by. Allow the microphone; the sound stays on your device. Each solve is saved when the Stackmat stops. The signal reader is tested with made-up signals only, not yet with a real timer or in Safari. **Moving from csTimer?** In csTimer pick Export, then Export to file. Here, open Settings and Import that file. Each csTimer session becomes a session here, with its times, penalties, scrambles, comments and dates. Your own solves stay, and importing the same file again only adds what is new. Puzzles other than 2x2 to 7x7 cubes are left out. **Moving from Twisty Timer?** Import its backup file the same way. Each category becomes a session. **Two devices?** Import this app's own JSON export to add the solves that are missing. Sessions with the same name are joined. In a browser without solves it brings the settings too.
+**Stackmat (beta).** Plug the timer's data jack into a microphone input and pick Stackmat under Enter times by. Allow the microphone; the sound stays on your device. Each solve is saved when the Stackmat stops. The signal reader is tested with made-up signals only, not yet with a real timer or in Safari. **Moving from csTimer?** In csTimer pick Export, then Export to file. Here, open Settings and Import that file. Each csTimer session becomes a session here, with its times, penalties, scrambles, comments and dates. Your own solves stay, and importing the same file again only adds what is new. Sessions with scrambles this app does not have, such as Pyraminx, are left out. **Moving from Twisty Timer?** Import its backup file the same way. Each category becomes a session. **Two devices?** Import this app's own JSON export to add the solves that are missing. Sessions with the same name are joined. In a browser without solves it brings the settings too.
 
 **Going back?** "For csTimer" in Settings makes a file csTimer can import. csTimer replaces everything it has with that file, so import your csTimer solves here first.
 
