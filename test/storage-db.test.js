@@ -277,6 +277,24 @@ test("a trip through csTimer brings no solve twice", async () => {
   assert.equal(storage.getSessions().length, 1);
 });
 
+test("old csTimer solves without a date do not come twice after a move", async () => {
+  const storage = await load();
+  const file = (count) => [
+    {
+      name: "Old",
+      solves: Array.from({ length: count }, (_, i) =>
+        solve(`x${i}`, { timeMs: 9000 + i, scramble: `R U${"'".repeat(i % 2)} F${i}`, createdAt: "" })
+      ),
+    },
+  ];
+  assert.equal((await storage.addImportedSessions(file(5))).added, 5);
+  const ids = storage.getState().solves.slice(0, 2).map(({ id }) => id);
+  storage.moveSolves(ids, storage.getSessions()[0].id);
+  await settled();
+  assert.equal((await storage.addImportedSessions(file(5))).added, 0);
+  assert.equal((await storage.addImportedSessions(file(7))).added, 2);
+});
+
 test("a csTimer import keeps a solve that another tab saved meanwhile", async () => {
   oldSave([solve("a")]);
   const storage = await load();

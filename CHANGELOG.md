@@ -88,6 +88,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Fixed
 
+- Old csTimer solves without a date no longer come twice when you import the file again after a move.
 - Dates in Hebrew and Persian read in the right order, and January's days fit a phone.
 - A clock that was wrong for a while no longer silences the export reminder.
 - On a touch screen a hold also counts beside the digits, and a stop on the cube menu does not open it.

@@ -502,9 +502,7 @@ export const newInExport = (data) => {
   const mine = cachedState;
   const known = new Set(mine.solves.map((solve) => solve.id));
   // Both may have read the same csTimer file, which gave the solves other ids
-  const everywhere = new Set(
-    mine.solves.filter((solve) => solve.createdAt || solve.scramble).map(solveKey)
-  );
+  const everywhere = knownKeys(mine.solves);
   const fresh = theirs.solves.filter(
     (solve) => !known.has(solve.id) && !everywhere.has(solveKey(solve))
   );
@@ -709,6 +707,10 @@ export const addSolve = (solve) => {
 const solveKey = (solve) =>
   [(solve.createdAt ?? "").slice(0, 19), solve.timeMs, solve.scramble].join("|");
 
+// Only a time says too little: two solves can share it
+const knownKeys = (solves) =>
+  new Set(solves.filter((solve) => solve.createdAt || solve.scramble).map(solveKey));
+
 // Adds sessions read from another timer next to the ones already here. A session that
 // shares solves with one here is that same session from an earlier import, so only its
 // new solves are added. Returns null, with nothing changed, when it does not fit in storage.
@@ -717,7 +719,7 @@ export const addImportedSessions = (imported) => {
   const previous = cachedState;
   const sessions = [...previous.sessions];
   let solves = previous.solves;
-  const everywhere = new Set(previous.solves.filter((solve) => solve.createdAt).map(solveKey));
+  const everywhere = knownKeys(previous.solves);
   // Sessions of this file that already have a place. Each gets its own, but a csTimer
   // session has one cube, so several can belong to one session here.
   const taken = new Set();
