@@ -14,10 +14,10 @@ main: main.js\nstarts everything, reads the keys {
 ui: Page {
   style.fill: "#f0fdf4"
   grid-columns: 4
-  panels: panels.js\nsettings.js\nsessions.js
+  panels: panels.js, back-button.js\nsettings.js, sessions.js\ntoast.js
   results: stats.js, charts.js\nhistory.js, average-view.js
-  help: tutorial.js\nonboarding.js
-  input: input.js\nlast-solve.js\ntyped-entry.js
+  help: tutorial.js\nonboarding.js\npwa.js
+  input: input.js\nlast-solve.js\ntyped-entry.js\nstackmat/
 }
 
 timer: Timer {
@@ -31,7 +31,7 @@ scrambles: Scrambles {
   style.fill: "#ede9fe"
   scramble: scramble.js\ncubes.js
   random: random-state/\nworker and solvers
-  trainer: trainer/\nPLL and OLL cases
+  trainer: trainer/\nPLL and OLL cases\nand the cross
   scramble -> random
   scramble -> trainer
   trainer -> random
@@ -48,7 +48,7 @@ data: Data {
   style.fill: "#fce7f3"
   storage: storage.js
   db: solve-db.js
-  io: io.js\ncstimer.js
+  io: io.js\ncstimer.js\ntwisty-timer.js
   storage -> db
   io -> storage
 }
