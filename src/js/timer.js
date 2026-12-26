@@ -400,7 +400,6 @@ export const cancelInspection = () => {
   if (!inspectionActive) {
     return false;
   }
-  cancelledAt = performance.now();
   resetTimer();
   onCancelCallback?.();
   return true;
@@ -537,7 +536,9 @@ export const initTimer = ({ onSolve, onCancel } = {}) => {
   });
 
   document.getElementById("inspection-cancel")?.addEventListener("click", ({ target }) => {
-    cancelInspection();
+    if (cancelInspection()) {
+      cancelledAt = performance.now();
+    }
     target.blur();
   });
 

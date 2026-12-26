@@ -314,6 +314,12 @@ test("a cancelled inspection puts the last time back on the clock", async ({ pag
     await expect(page.locator("body")).not.toHaveClass(/inspecting/);
     await expect(page.locator("#timer")).toHaveText("12.340");
   }
+  // Only a second click on Cancel is ignored there, not one after Escape
+  await page.waitForTimeout(600);
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Escape");
+  await page.click('[data-penalty="dnf"]');
+  await expect(page.locator("#timer")).toHaveText("DNF");
 });
 
 test("S opens the statistics", async ({ page }) => {

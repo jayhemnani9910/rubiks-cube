@@ -362,7 +362,7 @@ a {
 
 /* Room for a thumb that lands beside the digits */
 @media (pointer: coarse) {
-  .timer-area { width: min(100%, 24rem); }
+  .timer-area { min-width: min(100%, 24rem); }
 }
 
 .timer-display {
