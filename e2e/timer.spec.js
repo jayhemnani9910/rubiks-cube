@@ -265,7 +265,8 @@ test.describe("on a phone", () => {
   });
 });
 
-for (const key of ["Delete", "End", "CapsLock"]) {
+// Numpad5 is the Clear key while Num Lock is off
+for (const key of ["Delete", "End", "CapsLock", "Numpad5"]) {
   test(`${key} stops the clock too, and changes nothing else`, async ({ page }) => {
     await openApp(page);
     await startTimer(page);

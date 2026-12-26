@@ -32,7 +32,7 @@ await loadSolves();
 
 // Letters, digits, Space and the big keys around them, but not volume or function keys
 const STOP_KEYS =
-  /^(.|Enter|Shift|Tab|CapsLock|Backspace|Delete|Insert|Home|End|Page.*|Control|Alt|Meta|Arrow.*)$/;
+  /^(.|Enter|Shift|Tab|CapsLock|Backspace|Delete|Insert|Home|End|Page.*|Clear|Control|Alt|AltGraph|Meta|Dead|Process|Arrow.*)$/;
 
 document.addEventListener("keydown", (event) => {
   // Not the target: a list may just have given the keyboard back

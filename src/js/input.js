@@ -6,7 +6,7 @@ import {
 import { clearScramble, generateScramble, showPreviousScramble, stepScramble, turnByHand } from "./scramble.js";
 import { pressTimer, resetTimer, isTimerActive } from "./timer.js";
 import { deleteLastSolve, toggleLastPenalty } from "./last-solve.js";
-import { isAnyPanelOpen, openShortcuts } from "./panels.js";
+import { openShortcuts } from "./panels.js";
 
 const CUBE_ROTATION_KEYS = {
   ArrowLeft: 0,
@@ -22,9 +22,7 @@ export const handleInput = (eventKey, at) => {
   }
 
   if (eventKey === "Escape" || eventKey === "Esc") {
-    if (!isAnyPanelOpen()) {
-      resetTimer();
-    }
+    resetTimer();
     return;
   }
 
