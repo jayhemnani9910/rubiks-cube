@@ -117,13 +117,15 @@ test("case times are averaged per case, and a DNF only counts as a try", () => {
   assert.equal(stats.size, 2);
 });
 
-test("slow and new cases come up more, and never the same one twice in a row", () => {
+test("slow and new cases come up more, and the same one twice in a row only when few are on", () => {
   const stats = new Map([["A", { average: 1000 }], ["B", { average: 3000 }]]);
   const [a, b, fresh] = caseWeights(["A", "B", "C"], stats, null);
   assert.equal(b / a, 9);
   assert.ok(fresh > b);
-  assert.deepEqual(caseWeights(["A", "B"], stats, "B"), [0.25, 0]);
-  assert.equal(pickCase(["A", "B"], stats, "B", 0.999), "A");
+  const four = ["A", "B", "C", "D"];
+  assert.deepEqual(caseWeights(four, stats, "B"), [0.25, 0, 3, 3]);
+  assert.equal(pickCase(four, stats, "D", 0.999), "C");
+  assert.equal(pickCase(["A", "B", "C"], stats, "C", 0.999), "C");
   assert.equal(pickCase(["A"], stats, "A", 0.5), "A");
   assert.equal(pickCase(["A", "B"], stats, null, 0), "A");
   assert.equal(pickCase(["A", "B"], stats, null, 0.999), "B");
