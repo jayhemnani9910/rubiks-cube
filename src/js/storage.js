@@ -387,7 +387,7 @@ export const onExternalChange = (callback) => {
         ...state,
         settings: { ...cachedState.settings, algorithms, skippedCases, lastExportAt },
       });
-      savedSettings = { ...savedSettings, algorithms, skippedCases, lastExportAt };
+      savedSettings = cachedState.settings;
       if (state?.settings && !state.settings.algorithms && Object.keys(algorithms).length) {
         // Or they are gone on the next reload
         saveState({ warn: false });
@@ -500,6 +500,8 @@ export const replaceState = (state) => {
     return false;
   }
   if (db) {
+    // All settings of the file count, not only those that differ from the ones here
+    savedSettings = {};
     // With none here there is nothing to replace, but another tab may just have saved one
     return importIntoDb(next, next.solves, { replace: cachedState.solves.length > 0 });
   }

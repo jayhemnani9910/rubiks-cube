@@ -343,6 +343,15 @@ test("a solve in one tab leaves a setting from another tab alone", async () => {
   );
 });
 
+test("an import brings its settings, also one that another tab changed", async () => {
+  const one = await load();
+  const two = await load();
+  one.updateSettings({ precision: 2 });
+  const { settings } = two.getState();
+  assert.equal(await two.replaceState({ settings, solves: [solve("x")] }), true);
+  assert.equal((await load()).getState().settings.precision, 3);
+});
+
 test("a csTimer import keeps a solve that another tab saved meanwhile", async () => {
   oldSave([solve("a")]);
   const storage = await load();
