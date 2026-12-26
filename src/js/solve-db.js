@@ -56,7 +56,16 @@ const write = (db, change) =>
     change(transaction.objectStore(STORE), transaction.objectStore(META));
   });
 
-export const insertSolve = (db, solve) => write(db, (store) => store.add(solve));
+const addIfNew = (store, solve) => {
+  const request = store.index("id").getKey(solve.id);
+  request.onsuccess = () => {
+    if (request.result === undefined) {
+      store.add(solve);
+    }
+  };
+};
+
+export const insertSolve = (db, solve) => write(db, (store) => addIfNew(store, solve));
 
 // Puts a solve back under the key it had, as the keys are the order
 export const putBackSolve = (db, solve, key) => write(db, (store) => store.put(solve, key));
@@ -99,14 +108,7 @@ export const importSolves = (db, solves, head, { replace }) =>
     if (replace) {
       store.clear();
     }
-    [...solves].reverse().forEach((solve) => {
-      const request = store.index("id").getKey(solve.id);
-      request.onsuccess = () => {
-        if (request.result === undefined) {
-          store.add(solve);
-        }
-      };
-    });
+    [...solves].reverse().forEach((solve) => addIfNew(store, solve));
     meta.put(head, PENDING);
   });
 

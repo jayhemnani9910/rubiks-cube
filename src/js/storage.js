@@ -167,18 +167,24 @@ const isFull = (error) => error?.name === "QuotaExceededError";
 
 // Changes to solves that are not in the database yet, oldest first
 const unsaved = [];
-const saveUnsaved = async () => {
-  while (unsaved.length) {
+
+// Saves them up to and with `last`. One that a full disk or a fresh database refuses is
+// dropped: it would hold up the later ones, also a delete that makes room.
+const saveUnsaved = async (last, isFresh) => {
+  let refused = null;
+  while (unsaved.includes(last)) {
     try {
       await unsaved[0](db);
     } catch (error) {
-      // Would hold up the later ones, also a delete that makes room
-      if (isFull(error)) {
-        unsaved.shift();
+      if (!isFresh && !isFull(error)) {
+        throw error;
       }
-      throw error;
+      refused = error;
     }
     unsaved.shift();
+  }
+  if (refused) {
+    throw refused;
   }
 };
 
@@ -187,8 +193,10 @@ const saveUnsaved = async () => {
 // runs again before the next use.
 let lastWrite = Promise.resolve();
 const useDb = (work) => {
+  // Later changes wait for their turn: an import that replaces everything would wipe them
+  const last = unsaved.at(-1);
   const run = lastWrite
-    .then(saveUnsaved)
+    .then(() => saveUnsaved(last))
     .then(() => work?.(db))
     .catch(async (error) => {
       // A full disk stays full
@@ -200,7 +208,7 @@ const useDb = (work) => {
       });
       db.close();
       db = reopened;
-      await saveUnsaved();
+      await saveUnsaved(last, true);
       return work?.(db);
     });
   lastWrite = run.catch(() => {});
@@ -536,6 +544,15 @@ export const addFromExport = async (data) => {
   return saved ? added.length : null;
 };
 
+const RETRY_AFTER = 5000;
+let retryTimer;
+const retryLater = () => {
+  if (unsaved.length) {
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(() => useDb().then(tellOtherTabs, retryLater), RETRY_AFTER);
+  }
+};
+
 // `writeSolves` makes the same change in the database; leave it out when no solve changes
 export const updateState = (updater, writeSolves) => {
   cachedState = updater(cachedState);
@@ -543,7 +560,10 @@ export const updateState = (updater, writeSolves) => {
   saveState();
   if (db && writeSolves) {
     unsaved.push(writeSolves);
-    useDb().then(tellOtherTabs, saveFailed);
+    useDb().then(tellOtherTabs, (error) => {
+      saveFailed(error);
+      retryLater();
+    });
   }
   return cachedState;
 };

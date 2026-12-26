@@ -15,8 +15,14 @@ let lastTransaction = Promise.resolve();
 const runTransaction = (transaction, steps) => {
   const draft = new Map(records);
   draft.meta = new Map(meta);
-  while (steps.length) {
-    steps.shift()(draft);
+  try {
+    while (steps.length) {
+      steps.shift()(draft);
+    }
+  } catch (error) {
+    transaction.error = error;
+    transaction.onabort?.();
+    return;
   }
   // "when growing" is a full disk, which still takes deletes
   if (writeFails === "when growing" && draft.size > records.size) {
@@ -629,4 +635,63 @@ test("news from another tab keeps the solves that could not be saved yet", async
   await changed({ key: "rubiksCubeSolvesChanged" });
   assert.deepEqual(ids(storage), ["theirs", "mine"]);
   assert.deepEqual([...saved()].sort(), ["mine", "theirs"]);
+});
+
+test("a solve made while an import replaces everything is kept", async () => {
+  const storage = await load();
+  storage.addSolve(solve("old"));
+  await settled();
+  const replaced = storage.replaceState({ solves: [solve("x")] });
+  storage.addSolve(solve("new"));
+  await replaced;
+  await settled();
+  assert.deepEqual(saved(), ["new", "x"]);
+});
+
+test("a change that a fresh database refuses too does not hold up the others", async () => {
+  const storage = await load();
+  storage.addSolve(solve("a"));
+  await settled();
+  storage.addSolve(solve("odd", { comment: () => {} }));
+  await settled();
+  storage.addSolve(solve("b"));
+  storage.deleteSolve("a");
+  await settled();
+  assert.deepEqual(saved(), ["b"]);
+});
+
+test("a solve that is in the database already is not added again", async () => {
+  const storage = await load();
+  writeFails = true;
+  openFails = true;
+  storage.addSolve(solve("a"));
+  await settled();
+  // Another tab imported the export this tab asked for
+  records.set((nextKey += 1), solve("a"));
+  writeFails = false;
+  openFails = false;
+  storage.addSolve(solve("b"));
+  await settled();
+  assert.deepEqual(saved(), ["b", "a"]);
+});
+
+test("the last solve is saved without another one, and other tabs hear of it", async (t) => {
+  const realTimeout = setTimeout;
+  const wait = () => new Promise((resolve) => realTimeout(resolve, 20));
+  const storage = await load();
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  writeFails = true;
+  openFails = true;
+  storage.addSolve(solve("a"));
+  await wait();
+  t.mock.timers.tick(5000);
+  await wait();
+  assert.deepEqual(saved(), []);
+  writeFails = false;
+  openFails = false;
+  local.delete("rubiksCubeSolvesChanged");
+  t.mock.timers.tick(5000);
+  await wait();
+  assert.deepEqual(saved(), ["a"]);
+  assert.ok(local.has("rubiksCubeSolvesChanged"));
 });
