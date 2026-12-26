@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "rubiks-cube-";
-const CACHE_NAME = `${CACHE_PREFIX}v25`;
+const CACHE_NAME = `${CACHE_PREFIX}v26`;
 // How long to wait for the network when there is a saved page
 const NETWORK_WAIT = 3000;
 // Static assets that don't change (images, icons)
@@ -10,8 +10,7 @@ const STATIC_ASSETS = [
   "./assets/cube.png",
   "./assets/flat.png",
   "./assets/icons/icon-192.png",
-  "./assets/icons/icon-512.png",
-  "./data/tutorial.json"
+  "./assets/icons/icon-512.png"
 ];
 
 // The only HTML worth keeping for offline use
@@ -148,24 +147,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first for data files, so tutorial updates show at once
-  if (url.pathname.includes("/data/") && url.pathname.endsWith(".json")) {
-    event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          if (response.ok) {
-            const responseClone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
-            return response;
-          }
-          // Server error: the cached copy is better than an error page
-          return caches.match(event.request).then((cached) => cached || response);
-        })
-        .catch(() => caches.match(event.request))
-    );
-    return;
-  }
-
   // Hashed assets are immutable - cache-first is perfect
   // (the name says it all, so a Vary header from the server does not matter)
   if (isHashedAsset(event.request.url)) {
@@ -186,7 +167,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Stale-while-revalidate for other assets (images, data files)
+  // Stale-while-revalidate for other assets (images)
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const fetchPromise = fetch(event.request)

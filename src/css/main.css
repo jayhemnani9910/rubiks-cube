@@ -154,10 +154,7 @@ a {
   outline-offset: 2px;
 }
 
-.menu-btn { display: none; }
-
 @media (max-width: 700px) {
-  .menu-btn { display: grid; }
   .header-title { display: none; }
 }
 
@@ -295,9 +292,6 @@ a {
   content: "Making a scramble…";
   color: var(--color-text-tertiary);
 }
-
-/* A demo only borrows the cube */
-body:has(.tutorial-watching) .scramble-loading::after { content: none; }
 
 /* ===== Cube Area — Ember Halo ===== */
 .cube-area {
@@ -748,15 +742,6 @@ body.timing .timer-display {
   flex-direction: column;
   transform: translateX(100%);
   transition: transform var(--duration-slow) var(--ease-out);
-}
-
-.slide-panel.slide-left {
-  left: 0;
-  right: auto;
-  border-left: none;
-  border-right: 1px solid var(--glass-border);
-  box-shadow: 8px 0 40px rgba(0, 0, 0, 0.6);
-  transform: translateX(-100%);
 }
 
 .slide-panel:not(.hide) {
@@ -1309,57 +1294,6 @@ body.timing .timer-display {
   position: relative;
 }
 
-/* ===== Menu Panel ===== */
-.menu-nav {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.menu-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  padding: var(--space-3) var(--space-4);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: 0.9375rem;
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-  transition: all var(--duration-normal) var(--ease-out);
-}
-
-.menu-item:hover {
-  background: var(--color-accent-subtle);
-  border-color: var(--glass-border-hover);
-  box-shadow: var(--glow-amber-sm);
-}
-
-.menu-item svg {
-  flex-shrink: 0;
-  color: var(--color-text-tertiary);
-  transition: color var(--duration-fast);
-}
-
-.menu-item:hover svg {
-  color: var(--color-accent-text);
-}
-
-.menu-footer {
-  margin-top: auto;
-  padding: var(--space-4) 0;
-  text-align: center;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  color: var(--color-text-tertiary);
-  letter-spacing: 0.05em;
-}
-
 /* ===== Buttons — Ember Glass ===== */
 button {
   font-family: var(--font-display);
@@ -1584,195 +1518,6 @@ kbd {
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   text-align: center;
-}
-
-/* ===== Tutorial Modal — Glass ===== */
-.tutorial-modal {
-  position: fixed;
-  inset: 0;
-  background: var(--color-overlay);
-  backdrop-filter: blur(8px);
-  display: grid;
-  place-items: center;
-  z-index: 500;
-  padding: var(--space-4);
-}
-
-.tutorial-card {
-  background: var(--glass-bg-strong);
-  backdrop-filter: var(--glass-blur-strong);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-xl);
-  width: min(860px, 95vw);
-  max-height: 85vh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  box-shadow: var(--shadow-lg), var(--glow-amber-sm);
-}
-
-.tutorial-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--glass-border);
-  flex-shrink: 0;
-}
-
-.tutorial-title {
-  font-family: var(--font-display);
-  font-size: 1.125rem;
-  font-weight: 700;
-}
-
-.tutorial-step {
-  font-size: 0.6875rem;
-  font-weight: 500;
-  color: var(--color-text-tertiary);
-  letter-spacing: 0.05em;
-}
-
-.tutorial-close {
-  width: 36px; height: 36px;
-  font-size: 1.375rem; padding: 0;
-}
-
-.tutorial-body {
-  display: grid;
-  grid-template-columns: 200px 1fr;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.tutorial-sidebar {
-  border-right: 1px solid var(--glass-border);
-  padding: var(--space-3);
-  overflow-y: auto;
-}
-
-.tutorial-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.tutorial-item {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--color-text-tertiary);
-  transition: all var(--duration-fast);
-  border: 1px solid transparent;
-}
-
-.tutorial-item:hover {
-  background: var(--color-accent-subtle);
-  color: var(--color-text-secondary);
-  border-color: var(--glass-border);
-}
-
-.tutorial-item.active {
-  background: var(--color-accent-dim);
-  color: var(--color-accent-text);
-  border-color: rgba(245, 158, 11, 0.2);
-}
-
-.tutorial-item.completed {
-  text-decoration: line-through;
-  opacity: 0.5;
-}
-
-.tutorial-content {
-  padding: var(--space-5);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  overflow-y: auto;
-}
-
-.tutorial-step-title {
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.tutorial-step-text {
-  font-size: 0.9375rem;
-  font-weight: 400;
-  line-height: 1.7;
-  color: var(--color-text-secondary);
-}
-
-.tutorial-moves {
-  margin-top: auto;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--glass-border);
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: center;
-}
-
-.tutorial-moves-label {
-  font-family: var(--font-display);
-  font-size: 0.625rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--color-text-tertiary);
-}
-
-.tutorial-moves-text {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  color: var(--color-accent-text);
-}
-
-.tutorial-play { margin-left: auto; }
-
-.tutorial-footer {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--glass-border);
-  flex-shrink: 0;
-}
-
-/* While a demo plays only its moves stay, below the cube */
-.tutorial-watching {
-  background: none;
-  backdrop-filter: none;
-  place-items: end center;
-}
-
-.tutorial-watching .tutorial-card { width: auto; }
-.tutorial-watching .tutorial-body { display: block; }
-
-.tutorial-watching :is(
-  .tutorial-header,
-  .tutorial-sidebar,
-  .tutorial-footer,
-  .tutorial-step-title,
-  .tutorial-step-text
-) { display: none; }
-
-.tutorial-watching .tutorial-moves {
-  padding: 0;
-  border: none;
-}
-
-@media (max-width: 700px) {
-  .tutorial-body { grid-template-columns: 1fr; }
-  .tutorial-sidebar {
-    border-right: none;
-    border-bottom: 1px solid var(--glass-border);
-    max-height: 120px;
-  }
 }
 
 /* ===== Scrollbar Styling ===== */

@@ -43,7 +43,7 @@ All notable changes to this project are written down here. The format follows [K
 - Mean of 3, the average used for 6x6 and 7x7.
 - The shortest cross on each colour for any 3x3 solve in the history.
 - Type times in instead of using the timer.
-- Keyboard shortcuts window, from the menu, Settings or the `?` key.
+- Keyboard shortcuts window, from Settings or the `?` key.
 - A CSV export button in Settings.
 - Drag the cube with a finger or the mouse to look at any side.
 - While timing, a touch anywhere or any letter, number, Enter, Tab, Shift or Backspace key stops the clock, and the phone screen stays on.
@@ -65,6 +65,7 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Removed
 
+- The tutorial and the phone menu. The shortcuts window stays in Settings.
 - The leaderboard. It only had made-up demo times.
 
 ### Changed
@@ -96,7 +97,6 @@ All notable changes to this project are written down here. The format follows [K
 - The saved app opens while the server has trouble, and the clock follows a penalty given in another tab.
 - The export reminder, the new-version message, the install offer and the iPhone tip no longer cover the statistics or the buttons in Settings.
 - Enter that confirms a word in Japanese, Chinese or Korean no longer closes a note.
-- A solve started right after a tutorial demo keeps its scramble.
 - Notes with quotes come whole from Twisty Timer.
 - A training scramble confirmed with the pencil keeps its case.
 - Two tabs no longer get the same scramble.
@@ -163,7 +163,6 @@ All notable changes to this project are written down here. The format follows [K
 - A palm on Ctrl or Alt no longer keeps the clock running, and two thumbs landing together count as one touch.
 - CSV export includes comments, and text in it cannot run as a spreadsheet formula.
 - The cube is no longer cut off after turning a phone or resizing the window.
-- The tutorial demo shows the cube turning, then puts your scramble back.
 - With the keyboard or a screen reader, an open panel keeps the focus and says what it is.
 - Right after a stop, the other hand or thumb no longer turns the cube, clears the scramble or presses +2 or DNF.
 - When the browser closes its database under an open page, the timer opens it again and saves the solve.
@@ -181,10 +180,10 @@ All notable changes to this project are written down here. The format follows [K
 - Solves in one tab no longer overwrite solves from another tab.
 - Storage full or blocked: solves are no longer trimmed away, and you get one warning to export.
 - A bad import (precision, theme, solves without a time) can no longer break the app; a failed import keeps your data.
-- Space no longer times a solve behind the onboarding, tutorial or a panel, and works right after picking a cube size.
+- Space no longer times a solve behind the onboarding or a panel, and works right after picking a cube size.
 - Chart gridlines and histogram bars show.
 - The app and install banner work when `localStorage` is blocked.
-- Tutorial data loads fresh, and offline requests never get the HTML page back for an image.
+- Offline requests never get the HTML page back for an image.
 
 ## [0.1.0] - 2026-10-06
 

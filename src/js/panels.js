@@ -3,24 +3,22 @@
  */
 
 import { initBackButton, updateBackButton } from "./back-button.js";
-import { openTutorial } from "./tutorial.js";
 
 const settingsPanel = () => document.getElementById("settings-panel");
 const statsPanel = () => document.getElementById("stats-panel");
-const menuPanel = () => document.getElementById("menu-panel");
 const overlay = () => document.getElementById("panel-overlay");
 
-const panels = () => [settingsPanel(), statsPanel(), menuPanel()].filter(Boolean);
+const panels = () => [settingsPanel(), statsPanel()].filter(Boolean);
 
 export const isAnyPanelOpen = () =>
   panels().some((p) => !p.classList.contains("hide"));
 
 const dialogs = () =>
-  ["onboarding", "tutorial-modal", "shortcuts-modal", "average-modal"]
+  ["onboarding", "shortcuts-modal", "average-modal"]
     .map((id) => document.getElementById(id))
     .filter(Boolean);
 
-// A panel, the onboarding or the tutorial is covering the timer
+// A panel or a dialog is covering the timer
 export const isDialogOpen = () => dialogs().some((d) => !d.classList.contains("hide"));
 
 export const isOverlayOpen = () => isAnyPanelOpen() || isDialogOpen();
@@ -121,7 +119,6 @@ const closeShortcuts = () => {
 };
 
 const initShortcuts = () => {
-  document.getElementById("menu-keyboard")?.addEventListener("click", openShortcuts);
   document.getElementById("shortcuts-open")?.addEventListener("click", openShortcuts);
   document.getElementById("shortcuts-close")?.addEventListener("click", closeShortcuts);
   shortcutsModal()?.addEventListener("click", (event) => {
@@ -164,8 +161,6 @@ export const initPanels = () => {
     closeTop: () =>
       document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
   });
-  // Also opened by tutorial.js; the panel must not hide the demo
-  document.getElementById("tutorial-open")?.addEventListener("click", closeAllPanels);
   // Settings toggle
   const settingsToggle = document.getElementById("settings-toggle");
   if (settingsToggle) {
@@ -182,12 +177,6 @@ export const initPanels = () => {
     .getElementById("stats-bar")
     ?.addEventListener("click", () => togglePanel(statsPanel()));
 
-  // Menu toggle (mobile)
-  const menuToggle = document.getElementById("menu-toggle");
-  if (menuToggle) {
-    menuToggle.addEventListener("click", () => togglePanel(menuPanel()));
-  }
-
   // Close buttons
   document.querySelectorAll(".panel-close").forEach((btn) => {
     btn.addEventListener("click", () => closeAllPanels());
@@ -197,15 +186,6 @@ export const initPanels = () => {
   const o = overlay();
   if (o) {
     o.addEventListener("click", closeAllPanels);
-  }
-
-  // Menu items that open tutorial modal (tutorial.js owns the #tutorial-open listener)
-  const menuTutorial = document.getElementById("menu-tutorial");
-  if (menuTutorial) {
-    menuTutorial.addEventListener("click", () => {
-      closeAllPanels();
-      openTutorial();
-    });
   }
 
   // Escape key to close panels

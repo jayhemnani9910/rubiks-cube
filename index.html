@@ -18,13 +18,6 @@
     <!-- Header -->
     <header class="header">
         <div class="header-left">
-            <button type="button" id="menu-toggle" class="header-btn menu-btn" aria-label="Menu">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <line x1="3" y1="6" x2="21" y2="6"></line>
-                    <line x1="3" y1="12" x2="21" y2="12"></line>
-                    <line x1="3" y1="18" x2="21" y2="18"></line>
-                </svg>
-            </button>
             <span class="header-title">Cube Timer</span>
         </div>
         <div class="header-center">
@@ -176,7 +169,6 @@
                 </div>
             </div>
             <div class="setting-group">
-                <button type="button" id="tutorial-open" class="btn-full">Open Tutorial</button>
                 <button type="button" id="shortcuts-open" class="btn-full">Keyboard Shortcuts</button>
             </div>
             <div class="setting-group">
@@ -311,29 +303,6 @@
         </div>
     </div>
 
-    <!-- Menu Panel (Slide from left - mobile) -->
-    <div id="menu-panel" class="slide-panel slide-left hide" role="dialog" aria-modal="true" aria-label="Menu" tabindex="-1">
-        <div class="panel-header">
-            <span class="panel-title">Menu</span>
-            <button type="button" class="panel-close" aria-label="Close" data-close="menu-panel">×</button>
-        </div>
-        <div class="panel-content">
-            <nav class="menu-nav">
-                <button type="button" class="menu-item" id="menu-tutorial">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01"></path></svg>
-                    Tutorial
-                </button>
-                <button type="button" class="menu-item" id="menu-keyboard">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2" ry="2"></rect><line x1="6" y1="8" x2="6" y2="8"></line><line x1="10" y1="8" x2="10" y2="8"></line><line x1="14" y1="8" x2="14" y2="8"></line><line x1="18" y1="8" x2="18" y2="8"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
-                    Keyboard Shortcuts
-                </button>
-            </nav>
-            <div class="menu-footer">
-                <p>Cube Timer v0.1.0</p>
-            </div>
-        </div>
-    </div>
-
     <!-- Panel Overlay -->
     <div id="panel-overlay" class="panel-overlay hide"></div>
 
@@ -396,38 +365,6 @@
             <div class="onboarding-actions">
                 <button type="button" id="average-copy">Copy</button>
                 <button type="button" id="average-close">Close</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Tutorial Modal -->
-    <div id="tutorial-modal" class="tutorial-modal hide" role="dialog" aria-modal="true">
-        <div class="tutorial-card">
-            <div class="tutorial-header">
-                <div>
-                    <div id="tutorial-title" class="tutorial-title">Tutorial</div>
-                    <div id="tutorial-step" class="tutorial-step">Step 1</div>
-                </div>
-                <button type="button" id="tutorial-close" class="tutorial-close" aria-label="Close">×</button>
-            </div>
-            <div class="tutorial-body">
-                <div class="tutorial-sidebar">
-                    <div id="tutorial-list" class="tutorial-list"></div>
-                </div>
-                <div class="tutorial-content">
-                    <div id="tutorial-step-title" class="tutorial-step-title"></div>
-                    <div id="tutorial-step-text" class="tutorial-step-text"></div>
-                    <div class="tutorial-moves">
-                        <span class="tutorial-moves-label">Moves</span>
-                        <span id="tutorial-moves" class="tutorial-moves-text"></span>
-                        <button type="button" id="tutorial-play" class="tutorial-play">Play demo</button>
-                    </div>
-                </div>
-            </div>
-            <div class="tutorial-footer">
-                <button type="button" id="tutorial-prev">Prev</button>
-                <button type="button" id="tutorial-next">Next</button>
-                <button type="button" id="tutorial-complete">Mark Complete</button>
             </div>
         </div>
     </div>

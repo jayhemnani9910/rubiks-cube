@@ -16,7 +16,7 @@ import {
 // Everything in one, where older versions saved. Still used when there is no IndexedDB.
 // After the move to IndexedDB it stays behind, untouched, as a backup.
 const STORAGE_KEY = "rubiksCubeState";
-// Settings, sessions and tutorial, once the solves live in IndexedDB
+// Settings, sessions and whether the welcome was seen, once the solves live in IndexedDB
 const HEAD_KEY = "rubiksCubeSettings";
 // Written after each change to the solves, so other tabs hear about it
 const CHANGED_KEY = "rubiksCubeSolvesChanged";
@@ -38,8 +38,6 @@ const DEFAULT_STATE = {
     lastExportAt: null,
   },
   tutorial: {
-    completed: {},
-    lastLessonId: null,
     onboardingSeen: false,
   },
   sessions: [],
