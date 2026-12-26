@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "rubiks-cube-";
-const CACHE_NAME = `${CACHE_PREFIX}v24`;
+const CACHE_NAME = `${CACHE_PREFIX}v25`;
 // How long to wait for the network when there is a saved page
 const NETWORK_WAIT = 3000;
 // Static assets that don't change (images, icons)
@@ -135,7 +135,11 @@ self.addEventListener("fetch", (event) => {
         .then((saved) =>
           saved
             ? Promise.race([
-                fromNetwork.catch(() => saved),
+                // The host can be down, or answer that it has trouble
+                fromNetwork.then(
+                  (response) => (response.status >= 500 ? saved : response),
+                  () => saved
+                ),
                 new Promise((resolve) => setTimeout(resolve, NETWORK_WAIT, saved)),
               ])
             : fromNetwork

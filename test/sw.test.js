@@ -20,6 +20,9 @@ const makePhone = () => {
     if (phone.network === "off") {
       throw new TypeError("offline");
     }
+    if (phone.network === "broken") {
+      return new Response("Service unavailable", { status: 503 });
+    }
     const body = phone.files.get(full(request).slice(BASE.length).split("?")[0] || "index.html");
     return new Response(body ?? "", { status: body === undefined ? 404 : 200 });
   };
@@ -155,6 +158,12 @@ test("offline there is no answer to whether there is a new version", async () =>
   const phone = await installed();
   phone.network = "off";
   assert.equal(await phone.ask("index.html", "cors"), null);
+});
+
+test("the saved app opens while the server has trouble", async () => {
+  const phone = await installed();
+  phone.network = "broken";
+  assert.equal(await phone.start(), "AAAAAAAA");
 });
 
 test("a page that is not the app does not take the place of the saved one", async () => {
