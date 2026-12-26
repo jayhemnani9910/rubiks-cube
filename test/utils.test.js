@@ -80,6 +80,9 @@ test("typed penalties: a + already holds the 2 seconds, DNF may have a time", ()
   // As a Japanese keyboard types them
   assert.equal(parseTypedTime("１２．３４")?.timeMs, 12340);
   assert.deepEqual(parseTypedTime("ＤＮＦ"), { timeMs: 0, penalty: "dnf" });
+  assert.equal(parseTypedTime("１２。３４")?.timeMs, 12340);
+  // A footnote is not a digit
+  assert.equal(parseTypedTime("12¹"), null);
   assert.deepEqual(parseTypedTime("dnf(12.34)"), { timeMs: 12340, penalty: "dnf" });
 });
 

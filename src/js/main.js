@@ -53,7 +53,7 @@ document.addEventListener("keydown", (event) => {
   }
   // Keys belong to whatever is covering the timer (Space presses its buttons),
   // except Space still stops a running solve
-  if (isOverlayOpen() && !(event.code === "Space" && isTimerRunning())) {
+  if (isOverlayOpen() && !(key === " " && isTimerRunning())) {
     return;
   }
   // Any key you would hit stops the clock; Escape throws the solve away
@@ -68,7 +68,7 @@ document.addEventListener("keydown", (event) => {
   if (/^(\d|Backspace)$/.test(event.key) && focusTypedEntry()) {
     return;
   }
-  if (event.key.startsWith("Arrow") || event.code === "Space") {
+  if (event.key.startsWith("Arrow") || key === " ") {
     event.preventDefault();
   }
   // Must not turn or clear the next scramble

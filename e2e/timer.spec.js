@@ -302,6 +302,11 @@ test("a Space key that reports another code starts the clock too", async ({ page
   await expect(page.locator("body")).toHaveClass(/ready/);
   await send("keyup");
   await expect(page.locator("body")).toHaveClass(/timing/);
+  // And stops it, also with a panel open
+  await page.waitForTimeout(160);
+  await page.evaluate(() => document.getElementById("settings-panel").classList.remove("hide"));
+  await send("keydown");
+  await expectSaved(page, 1);
 });
 
 test("the cube stays sharp when the page is zoomed", async ({ page }) => {
@@ -309,15 +314,22 @@ test("the cube stays sharp when the page is zoomed", async ({ page }) => {
   const canvas = page.locator("#three-cube-container canvas");
   await expect(canvas).toBeVisible();
   const cdp = await page.context().newCDPSession(page);
-  const { width, height } = page.viewportSize();
-  // Zoom to 200 %: half the room, twice the dots
-  await cdp.send("Emulation.setDeviceMetricsOverride", {
-    width: width / 2,
-    height: height / 2,
-    deviceScaleFactor: 2,
-    mobile: false,
-  });
-  await expect.poll(() => canvas.evaluate((c) => c.width / c.clientWidth)).toBeCloseTo(2, 1);
+  // The same window: more zoom is less room, with more dots for each pixel
+  const zoom = (factor) =>
+    cdp.send("Emulation.setDeviceMetricsOverride", {
+      width: Math.round(2560 / factor),
+      height: Math.round(1300 / factor),
+      deviceScaleFactor: factor,
+      mobile: false,
+    });
+  const size = () => canvas.evaluate((c) => [c.clientWidth, c.width]);
+  await zoom(1);
+  await expect.poll(size).toEqual([400, 400]);
+  // On a big screen the cube keeps its size
+  await zoom(1.25);
+  await expect.poll(size).toEqual([400, 500]);
+  await zoom(2);
+  await expect.poll(async () => (([shown, dots]) => dots / shown)(await size())).toBe(2);
 });
 
 test("a double click on Cancel does not change the last solve", async ({ page }) => {

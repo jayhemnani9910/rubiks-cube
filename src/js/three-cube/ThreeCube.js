@@ -512,7 +512,6 @@ export const initThreeCube = async (container, size = 3) => {
     if (!width || !height) return;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    // Zooming the page changes it
     matchScreen();
     renderer.setSize(width, height);
     // Resizing clears the canvas; draw now so it does not blink
@@ -520,6 +519,15 @@ export const initThreeCube = async (container, size = 3) => {
   };
   // Also catches layout changes that are not window resizes
   new ResizeObserver(handleResize).observe(container);
+  // Zooming, or another screen, changes the dots per pixel but not always the size
+  const watchScreen = () =>
+    window
+      .matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`)
+      .addEventListener("change", () => {
+        handleResize();
+        watchScreen();
+      }, { once: true });
+  watchScreen();
 
   return {
     rotateFace: animateFace,
