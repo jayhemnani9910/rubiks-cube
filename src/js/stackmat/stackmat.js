@@ -46,47 +46,57 @@ const takeTurns = ({ onTurn, onLost }) => {
     onTurn();
     return () => {};
   }
-  let hasTurn = false;
-  let isOver = false;
-  let leave;
-  const ask = (options) => {
+  let current = null;
+  const ask = ({ steal = false } = {}) => {
+    current?.giveUp();
     const waiting = new AbortController();
+    const request = { steal, hasTurn: false, isOver: false };
     const kept = new Promise((resolve) => {
-      leave = () => {
+      request.giveUp = () => {
+        request.isOver = true;
         waiting.abort();
         resolve();
       };
     });
+    current = request;
     navigator.locks
-      .request(TURN, options ?? { signal: waiting.signal }, () => {
-        hasTurn = true;
+      .request(TURN, steal ? { steal } : { signal: waiting.signal }, () => {
+        if (request.isOver) {
+          return undefined;
+        }
+        request.hasTurn = true;
         onTurn();
         return kept;
       })
-      .catch(() => {
-        // Another tab took it
-        if (hasTurn && !isOver) {
-          hasTurn = false;
-          onLost();
-          ask();
+      .catch((error) => {
+        if (request.isOver) {
+          return;
         }
+        if (error.name !== "AbortError") {
+          // No turns in this browser
+          onTurn();
+          return;
+        }
+        // Another tab took it
+        if (request.hasTurn) {
+          onLost();
+        }
+        ask();
       });
   };
   const comeToFront = () => {
-    if (!hasTurn && document.visibilityState === "visible") {
-      leave?.();
+    // Coming back to a tab sends both events
+    if (!current.hasTurn && !current.steal && document.visibilityState === "visible") {
       ask({ steal: true });
     }
   };
   document.addEventListener("visibilitychange", comeToFront);
   window.addEventListener("focus", comeToFront);
-  ask();
-  comeToFront();
+  ask({ steal: document.visibilityState === "visible" });
   return () => {
-    isOver = true;
     document.removeEventListener("visibilitychange", comeToFront);
     window.removeEventListener("focus", comeToFront);
-    leave();
+    current.giveUp();
   };
 };
 

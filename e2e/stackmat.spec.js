@@ -139,10 +139,48 @@ test("two open tabs save a solve on a Stackmat once, in the one you look at", as
   await page.waitForTimeout(500);
   expect((await savedSolves(page)).map((solve) => solve.scramble)).toEqual([scramble]);
 
+  // Back to the first one, which hears of it twice: visible, and in focus
+  const show = (tab, isShown) =>
+    tab.evaluate((shown) => {
+      Object.defineProperty(document, "visibilityState", { get: () => (shown ? "visible" : "hidden"), configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      if (shown) {
+        window.dispatchEvent(new Event("focus"));
+      }
+    }, isShown);
+  for (const [tab, away, count] of [[page, other, 2], [other, page, 3]]) {
+    await show(away, false);
+    await show(tab, true);
+    await hear(start);
+    await expect(tab.locator("body")).toHaveClass(/timing/);
+    await expect(away.locator("body")).not.toHaveClass(/timing/);
+    const own = await tab.locator("#seq").textContent();
+    await hear([["S", "00800"], ["S", "00800"]]);
+    await expect(tab.locator("#timer")).toHaveText("8.000");
+    await page.waitForTimeout(500);
+    const saved = await savedSolves(page);
+    expect([saved.length, saved[0].scramble]).toEqual([count, own]);
+  }
+
+  // Taken away in the middle of a solve
+  await play(other, start);
+  await expect(other.locator("body")).toHaveClass(/timing/);
+  await show(page, true);
+  await expect(other.locator("body")).not.toHaveClass(/timing/);
+  await show(page, false);
+  await show(other, true);
+  await play(other, [["S", "00900"], ["S", "00900"]]);
+
   // The one that is left takes over
   await other.close();
   await play(page, start);
   await expect(page.locator("body")).toHaveClass(/timing/);
   await play(page, [["S", "00900"], ["S", "00900"]]);
-  await expectSaved(page, 2);
+  await expectSaved(page, 4);
+
+  // Nothing is held once the Stackmat is off
+  await page.click("#settings-toggle");
+  await page.selectOption("#entry-select", "timer");
+  const held = () => page.evaluate(async () => (await navigator.locks.query()).held.length);
+  await expect.poll(held).toBe(0);
 });
