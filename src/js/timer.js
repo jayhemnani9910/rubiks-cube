@@ -31,7 +31,7 @@ let shownStart = 0;
 let inspectionFrame = null;
 let inspectionPenalty = "ok";
 // Seconds; nobody is still about to start after that
-const STACKMAT_INSPECTION_LIMIT = 60;
+const INSPECTION_LIMIT = 60;
 const INSPECTION_CALLS = [8, 12];
 let lastCall = 0;
 
@@ -140,7 +140,6 @@ const updateInspectionDisplay = () => {
   const inspectionSeconds =
     getCubeConfig(getState().settings.cubeType).inspectionSeconds ?? 15;
   const remaining = inspectionSeconds - elapsedSeconds;
-  const isStackmat = getState().settings.entryMode === "stackmat";
 
   // The calls a judge makes in competition
   const call = INSPECTION_CALLS.findLast((seconds) => elapsedSeconds >= seconds) ?? 0;
@@ -155,8 +154,7 @@ const updateInspectionDisplay = () => {
   } else if (elapsedSeconds < inspectionSeconds + 2) {
     display.textContent = `+2 (${Math.abs(remaining).toFixed(1)}s)`;
     display.classList.add("inspection-over");
-  } else if (holdTimeout !== null || (isStackmat && elapsedSeconds < STACKMAT_INSPECTION_LIMIT)) {
-    // About to start; with a Stackmat the hands are on the mat, not here
+  } else if (holdTimeout !== null || elapsedSeconds < INSPECTION_LIMIT) {
     display.textContent = "DNF";
     display.classList.add("inspection-over");
   } else {

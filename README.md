@@ -63,7 +63,7 @@ It's a static Vite app with no backend. Three.js draws the cube and Chart.js dra
 | 4x4, 5x5 | 40, 60 | adds wide moves (Rw) |
 | 6x6, 7x7 | 80, 100 | adds triple-wide moves (3Rw) |
 
-**Inspection** follows WCA timing: 15 seconds, then +2 up to 17 seconds, then DNF if you are already holding to start. If not, inspection ends and nothing is saved. The timer calls out 8 and 12 seconds like a judge does, with one beep and two beeps if sounds are on.
+**Inspection** follows WCA timing: 15 seconds, then +2 up to 17 seconds, then DNF. After a minute without a start, inspection ends and nothing is saved. The timer calls out 8 and 12 seconds like a judge does, with one beep and two beeps if sounds are on.
 
 **Averages** drop the top and bottom 5%, rounded up. That's one solve from each end for Ao5 and Ao12, five for Ao100, fifty for Ao1000. Mo3 is a plain mean of three, used for 6x6 and 7x7, so one DNF is enough. Too many DNFs makes the average a DNF.
 

@@ -263,13 +263,29 @@ test.describe("on a phone", () => {
   });
 });
 
-test("inspection ends by itself after 17 seconds, without a solve", async ({ page }) => {
+test("a start after 17 seconds of inspection is a DNF, not lost", async ({ page }) => {
+  await openApp(page, { settings: { inspectionEnabled: true } });
+  await page.clock.install();
+  await page.keyboard.press("Space");
+  await page.clock.runFor(18000);
+  await expect(page.locator("#inspection")).toHaveText("DNF");
+  await page.keyboard.down("Space");
+  await page.clock.runFor(400);
+  await page.keyboard.up("Space");
+  await expect(page.locator("body")).toHaveClass(/timing/);
+  await page.clock.runFor(1000);
+  await page.keyboard.press("Space");
+  await expectSaved(page, 1);
+  expect((await savedSolves(page))[0].penalty).toBe("dnf");
+});
+
+test("a forgotten inspection ends by itself after a minute, without a solve", async ({ page }) => {
   await openApp(page, { settings: { inspectionEnabled: true } });
   await page.clock.install();
   await page.keyboard.press("Space");
   await page.clock.runFor(16500);
   await expect(page.locator("#inspection")).toContainText("+2");
-  await page.clock.runFor(1000);
+  await page.clock.fastForward(44000);
   await expect(page.locator("body")).not.toHaveClass(/inspecting/);
   await expect(page.locator("#inspection")).toBeHidden();
   await expect(page.locator("#timer-hint")).toHaveText("Inspection ran out, start again");
@@ -291,7 +307,7 @@ test("inspection that ran out says so in place of the note on the last solve", a
   await expect(note).toBeVisible();
   await page.clock.install();
   await page.locator("body").press("Space");
-  await page.clock.runFor(17500);
+  await page.clock.fastForward(60500);
   await expect(page.locator("#timer-hint")).toBeVisible();
   await expect(note).toBeHidden();
 });

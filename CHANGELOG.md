@@ -110,7 +110,7 @@ All notable changes to this project are written down here. The format follows [K
 - Green text is easier to read on the light theme.
 - The timer and the stats stay on the screen on small phones, also with the 100 moves of a 7x7. The cube gets smaller instead.
 - The scramble is bigger on tablets and computers.
-- Inspection ends after 17 seconds instead of running on with the screen kept awake.
+- A forgotten inspection ends after a minute instead of running on with the screen kept awake.
 - A solve starts from the whole scramble, also when you turned the cube by hand before it.
 - The clock uses the moment of the key press or touch, so a busy page no longer adds time.
 - An import with broken values can no longer empty the history.
