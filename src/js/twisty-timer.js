@@ -1,11 +1,15 @@
 // Reads a Twisty Timer backup (Android, "Export" then "Backup"), a text file:
 //   Puzzle,Category,Time(millis),Date(millis),Scramble,Penalty,Comment
 //   "333";"Normal";"12340";"1700000000000";"R U";"0";"note"
-// The rows use semicolons, the first line does not. Quotes inside a note stay as they are,
-// so a value ends at a quote with the next value, the next row or nothing after it.
+// The rows use semicolons, the first line does not.
 
 const HEADER = "Puzzle,Category,Time(millis),Date(millis),Scramble,Penalty,Comment";
-const FIELD = /(?:"([^]*?)"(?=;(?:"|\r?\n|$)|\r?\n(?:"|$)|$)|([^;"\r\n]*))(;|\r?\n|$)/g;
+// The app puts quotes around everything and leaves those inside a note as they are, so a
+// value ends at a quote with the next value, the next row or nothing after it
+const FIELD = /(?:"([^]*?)"(?=;(?:["\r\n]|$)|\s*(?:\n"|$))|([^;"\r\n]*))(;|\r?\n|$)/g;
+const IS_FROM_APP = /^\s*"[^"]*";"[^"]*";"\d/;
+// A spreadsheet that saved the file again doubles the quotes inside
+const SHEET_FIELD = /(?:"((?:[^"]|"")*)"|([^;"\r\n]*))(;|\r?\n|$)/g;
 
 const PUZZLES = { 222: "2x2", 333: "3x3", 444: "4x4", 555: "5x5", 666: "6x6", 777: "7x7" };
 const PENALTIES = { 0: "ok", 1: "plus2", 2: "dnf" };
@@ -14,7 +18,7 @@ export const isTwistyTimerBackup = (text) => text.replace(/^\uFEFF/, "").startsW
 
 const parseRows = (text) => {
   const rows = [[]];
-  for (const [, quoted, plain, end] of text.matchAll(FIELD)) {
+  for (const [, quoted, plain, end] of text.matchAll(IS_FROM_APP.test(text) ? FIELD : SHEET_FIELD)) {
     rows.at(-1).push(quoted?.replaceAll('""', '"') ?? plain);
     if (end !== ";") {
       rows.push([]);

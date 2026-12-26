@@ -387,7 +387,7 @@ export const onExternalChange = (callback) => {
         ...state,
         settings: { ...cachedState.settings, algorithms, skippedCases, lastExportAt },
       });
-      if (db && state?.settings && !state.settings.algorithms && Object.keys(algorithms).length) {
+      if (state?.settings && !state.settings.algorithms && Object.keys(algorithms).length) {
         // Or they are gone on the next reload
         saveState({ warn: false });
       }

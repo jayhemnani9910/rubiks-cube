@@ -56,6 +56,18 @@ test("quotes in a note are read whole, though Twisty Timer does not mark them", 
   );
 });
 
+test("empty lines and a spreadsheet that saved the file again do not cost a solve", () => {
+  const row = (note) => `"333";"Normal";"9000";"${at}";"R U";"0";"${note}"`;
+  const { sessions } = readTwistyTimer(`${HEADER}${row("one")}\n\n${row("two")}\r\n\r\n${row("three")}\n\n`);
+  assert.deepEqual(sessions[0].solves.map(({ comment }) => comment), ["one", "two", "three"]);
+  const read = (rows) =>
+    readTwistyTimer(HEADER + rows).sessions.flatMap(({ solves }) => solves.map(({ timeMs, comment }) => [timeMs, comment]));
+  const wanted = [[9000, 'said "no"; ok'], [8000, undefined], [7000, "last"]];
+  const note = '"said ""no""; ok"';
+  assert.deepEqual(read(`333;OH;9000;${at};R U;0;${note}\n333;OH;8000;${at};R;0;\n333;OH;7000;${at};R;0;"last"`), wanted);
+  assert.deepEqual(read(`"333";"OH";9000;${at};"R U";0;${note}\n"333";"OH";8000;${at};"R";0;\n"333";"OH";7000;${at};"R";0;"last"\n`), wanted);
+});
+
 test("broken rows are left out", () => {
   assert.deepEqual(readTwistyTimer(HEADER), { sessions: [], skipped: [] });
   const broken = `"333";"Normal"\n"333";"Normal";"abc";"1";"R";"0";""\n"333";"Normal";"";"1";"R";"0";""\n"333";"Normal";"9";"1";"R";"toString";""\n`;
