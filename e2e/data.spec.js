@@ -365,6 +365,22 @@ test("a message that waits for an answer covers nothing", async ({ page }) => {
   expect(Math.abs((await clock()) - before)).toBeLessThan(10);
 });
 
+test("the title of a long window is not squeezed away", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await openApp(page, { solves: Array.from({ length: 120 }, (_, i) => solve(`s${i}`)) });
+  const isWhole = (id) => page.locator(id).evaluate((title) => title.scrollHeight <= title.clientHeight + 1);
+  await page.click("#stats-toggle");
+  await page.click("#stat-ao100-best");
+  await expect(page.locator("#average-title")).toContainText("Ao100");
+  expect(await isWhole("#average-title")).toBe(true);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.click("#settings-toggle");
+  await page.click("#shortcuts-open");
+  await expect(page.locator("#shortcuts-title")).toBeVisible();
+  expect(await isWhole("#shortcuts-title")).toBe(true);
+});
+
 test("the offer to install covers nothing", async ({ page }) => {
   await openApp(page, { solves: [solve("a")] });
   await page.evaluate(() => window.dispatchEvent(new Event("beforeinstallprompt")));

@@ -783,6 +783,9 @@ body.timing .timer-display {
   text-overflow: ellipsis;
 }
 
+/* A long list below must not squeeze it */
+.onboarding-card .panel-title { flex-shrink: 0; }
+
 .panel-close {
   flex-shrink: 0;
   width: 36px;
