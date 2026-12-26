@@ -3,7 +3,10 @@ import { getState, getActiveSolves, updateSettings, replaceState, addFromExport,
 import { isCsTimerExport, readCsTimer, writeCsTimer } from "./cstimer.js";
 import { isTwistyTimerBackup, readTwistyTimer } from "./twisty-timer.js";
 import { formatResult, plural } from "./utils.js";
-import { showToast } from "./toast.js";
+import { forgetToast, isToastOpen, showToast } from "./toast.js";
+
+// The text of the monthly reminder, once shown
+let reminder = "";
 
 const exportJsonButton = () => document.getElementById("export-json");
 const exportCsvButton = () => document.getElementById("export-csv");
@@ -29,6 +32,9 @@ export const renderBackupNote = () => {
   const { solves, settings } = getState();
   const count = solvesToBackUp(solves, settings.lastExportAt);
   note?.classList.toggle("hide", !count);
+  if (!count) {
+    forgetToast(reminder);
+  }
   if (note && count) {
     note.textContent = `${count.toLocaleString()} solves are only in this browser. Export them to keep a copy.`;
   }
@@ -45,28 +51,42 @@ const exportJson = () => {
 const REMINDED_KEY = "rubiksCubeRemindedToExport";
 const MONTH = 30 * 24 * 60 * 60 * 1000;
 
+let remindedAt = -Infinity;
+
 const rememberReminder = () => {
+  remindedAt = Date.now();
   try {
-    localStorage.setItem(REMINDED_KEY, Date.now());
+    localStorage.setItem(REMINDED_KEY, remindedAt);
   } catch {
     // Not remembered: once a visit
   }
 };
 
+const isReminded = () => {
+  let at = remindedAt;
+  try {
+    at = Math.max(at, Number(localStorage.getItem(REMINDED_KEY)));
+  } catch {
+    // Storage is blocked, so only this visit counts
+  }
+  return Math.abs(Date.now() - at) < MONTH;
+};
+
 // Once a month on the main screen: the note in Settings is easy to miss
 export const remindToExport = () => {
+  // Not over an undo
+  if (isReminded() || isToastOpen()) {
+    return;
+  }
   const { solves, settings } = getState();
   const count = solvesToBackUp(solves, settings.lastExportAt);
-  try {
-    if (!count || Math.abs(Date.now() - Number(localStorage.getItem(REMINDED_KEY))) < MONTH) {
-      return;
-    }
-  } catch {
-    // Storage is blocked, so nothing is remembered
+  if (!count) {
+    return;
   }
   rememberReminder();
+  reminder = `${count.toLocaleString()} solves are only in this browser`;
   showToast(
-    `${count.toLocaleString()} solves are only in this browser`,
+    reminder,
     ["Export", exportJson],
     ["Later", () => {}],
     { stays: true }

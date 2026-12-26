@@ -204,7 +204,8 @@ const showPractice = (id, practice, formatName, unitMs, precision) =>
         count.toLocaleString(),
         formatStat(mean, precision, formatAverage),
         formatStat(best, precision),
-        (spentMs / unitMs).toFixed(1),
+        // Never none, as there were solves
+        Math.max(0.1, spentMs / unitMs).toFixed(1),
       ].map((text) => {
         const cell = document.createElement("td");
         cell.textContent = text;
@@ -216,12 +217,12 @@ const showPractice = (id, practice, formatName, unitMs, precision) =>
   );
 
 const renderPractice = (solves, precision) => {
-  const days = practiceByDay(solves).slice(0, SHOWN_DAYS);
+  const days = practiceByDay(solves);
   document.getElementById("day-empty")?.classList.toggle("hide", days.length > 0);
   document.getElementById("day-table")?.classList.toggle("hide", !days.length);
-  showPractice("day-rows", days, formatDate, MINUTE, precision);
+  showPractice("day-rows", days.slice(0, SHOWN_DAYS), formatDate, MINUTE, precision);
   // One month says no more than its days
-  const months = practiceByMonth(solves).slice(0, SHOWN_MONTHS);
+  const months = practiceByMonth(days).slice(0, SHOWN_MONTHS);
   document.getElementById("months")?.classList.toggle("hide", months.length < 2);
   showPractice("month-rows", months, formatMonth, 60 * MINUTE, precision);
 };

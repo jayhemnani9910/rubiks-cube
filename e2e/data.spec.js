@@ -300,6 +300,31 @@ test("solves in no export yet bring up a reminder, once a month", async ({ page 
   expect(tooWide).toBeLessThanOrEqual(0);
 });
 
+test("the export reminder goes with an export in Settings", async ({ page }) => {
+  const dated = (count) =>
+    Array.from({ length: count }, (_, i) => solve(`s${i}`, { createdAt: new Date(Date.now() - i * 6e4).toISOString() }));
+  await openApp(page, { solves: dated(120) });
+  const toast = page.locator("#toast");
+  await expect(toast).toContainText("only in this browser");
+  await page.click("#settings-toggle");
+  await Promise.all([page.waitForEvent("download"), page.click("#export-json")]);
+  await expect(toast).toBeHidden();
+  // One that waits for an answer would be back by now
+  await page.waitForTimeout(1300);
+  await expect(toast).toBeHidden();
+});
+
+test("a new user hears of the export without a reload", async ({ page }) => {
+  const solves = Array.from({ length: 99 }, (_, i) => solve(`s${i}`, { createdAt: new Date(Date.now() - (i + 1) * 6e4).toISOString() }));
+  await openApp(page, { settings: { entryMode: "typing" }, solves });
+  await page.fill("#typed-time", "12.34");
+  await page.press("#typed-time", "Enter");
+  await expectSaved(page, 100);
+  await expect(page.locator("#toast")).toBeHidden();
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.locator("#toast")).toContainText("100 solves are only in this browser");
+});
+
 test("an app left open offers the new version, and only when there is one", async ({ page, context }) => {
   await page.clock.install();
   await openApp(page);

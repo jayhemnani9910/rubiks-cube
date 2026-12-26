@@ -151,3 +151,9 @@ onExternalChange(() => {
 onPanelView(renderAll);
 onPanelView(renderBackupNote);
 remindToExport();
+// An installed app can stay open for weeks
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    remindToExport();
+  }
+});

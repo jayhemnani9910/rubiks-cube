@@ -36,8 +36,8 @@ const updateInert = () => {
   document.querySelectorAll(".header, .hero").forEach((element) => {
     element.inert = isOverlayOpen();
   });
-  panels().forEach((panel) => {
-    panel.inert = isDialogOpen();
+  [...panels(), document.getElementById("toast")].forEach((element) => {
+    element.inert = isDialogOpen();
   });
   updateBackButton();
 };

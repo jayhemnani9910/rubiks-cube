@@ -40,7 +40,7 @@ test("the backup reminder counts solves made since the last export", () => {
 test("practice is also grouped by month", () => {
   const february = { timeMs: 8000, penalty: "ok", createdAt: new Date(2026, 1, 1, 0).toISOString() };
   assert.deepEqual(
-    practiceByMonth([february, at(31, 23, 10000), at(1, 0, 12000)]).map(({ key, count, mean }) => [key, count, mean]),
+    practiceByMonth(practiceByDay([february, at(31, 23, 10000), at(1, 0, 12000)])).map(({ key, count, mean }) => [key, count, mean]),
     [
       ["2026-02", 1, 8000],
       ["2026-01", 2, 11000],

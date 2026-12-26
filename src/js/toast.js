@@ -23,7 +23,18 @@ export const hideToast = (start = "") => {
   toast()?.classList.add("hide");
   // Not at once: it has the same buttons, and a late click was meant for the short one
   if (staying) {
-    hideTimer = setTimeout(() => showToast(...staying), BACK_AFTER);
+    hideTimer = setTimeout(() => staying && showToast(...staying), BACK_AFTER);
+  }
+};
+
+// For one that waits for an answer nobody needs any more
+export const forgetToast = (text) => {
+  if (staying?.[0] !== text) {
+    return;
+  }
+  staying = null;
+  if (shown.text === text) {
+    hideToast();
   }
 };
 
