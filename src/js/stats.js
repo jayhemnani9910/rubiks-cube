@@ -219,11 +219,11 @@ export const renderStats = () => {
   const best = times.length ? times.reduce((a, b) => Math.min(a, b)) : null;
 
   // With one session its name says nothing
-  const session = sessions.length > 1 && sessions.find(({ id }) => id === sessionId);
+  const session = sessions.length > 1 ? sessions.find(({ id }) => id === sessionId) : null;
 
   // Compact stats bar
   setTexts({
-    "stats-title": `${getCubeConfig(cubeType).label}, ${session ? session.name : "statistics"}`,
+    "stats-title": `${getCubeConfig(cubeType).label}, ${session?.name || "statistics"}`,
     "stat-best": formatStat(best, precision),
     "stat-mo3": formatStat(computeAverageOf(solves, 3), precision, formatAverage),
     "stat-ao5": formatStat(computeAverageOf(solves, 5), precision, formatAverage),

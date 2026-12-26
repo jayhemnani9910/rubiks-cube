@@ -273,9 +273,27 @@ test("inspection ends by itself after 17 seconds, without a solve", async ({ pag
   await expect(page.locator("body")).not.toHaveClass(/inspecting/);
   await expect(page.locator("#inspection")).toBeHidden();
   await expect(page.locator("#timer-hint")).toHaveText("Inspection ran out, start again");
+  await expect(page.locator("#saved-time")).toHaveText("Inspection ran out, start again");
   await expectSaved(page, 0);
   await page.keyboard.press("Space");
   await expect(page.locator("#timer-hint")).not.toContainText("ran out");
+});
+
+test("inspection that ran out says so in place of the note on the last solve", async ({ page }) => {
+  await openApp(page, { settings: { inspectionEnabled: true, entryMode: "typing" }, solves: [solve("a", { timeMs: 20000 })] });
+  await page.fill("#typed-time", "10.00");
+  await page.press("#typed-time", "Enter");
+  const note = page.locator("#case-note");
+  await expect(note).toContainText("New best single");
+  await page.click("#settings-toggle");
+  await page.selectOption("#entry-select", "timer");
+  await page.keyboard.press("Escape");
+  await expect(note).toBeVisible();
+  await page.clock.install();
+  await page.locator("body").press("Space");
+  await page.clock.runFor(17500);
+  await expect(page.locator("#timer-hint")).toBeVisible();
+  await expect(note).toBeHidden();
 });
 
 test("a solve starts from the scramble, also after turning the cube by hand", async ({ page }) => {

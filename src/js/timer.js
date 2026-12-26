@@ -83,6 +83,7 @@ export const renderHint = () => {
   if (!hint) {
     return;
   }
+  document.body.classList.remove("ran-out");
   if (wantsInspection() && !inspectionActive) {
     hint.textContent = isTouchDevice() ? "Tap the timer to inspect" : "Press Space or the timer to inspect";
   } else if (getState().settings.entryMode === "stackmat") {
@@ -161,7 +162,10 @@ const updateInspectionDisplay = () => {
   } else {
     // Walked away, or a stray tap: without this the screen would stay on for good
     cancelInspection();
-    document.getElementById("timer-hint").textContent = "Inspection ran out, start again";
+    const text = "Inspection ran out, start again";
+    document.getElementById("timer-hint").textContent = text;
+    document.body.classList.add("ran-out");
+    readOut(text);
   }
 };
 

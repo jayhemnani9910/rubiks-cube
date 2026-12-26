@@ -411,11 +411,12 @@ a {
 
 .record-note { color: var(--color-success); }
 
-body:not(.inspecting) .case-note:not(.hide) ~ .timer-hint { display: none; }
+body:not(.inspecting, .ran-out) .case-note:not(.hide) ~ .timer-hint { display: none; }
 
 .timing .case-note { visibility: hidden; }
 /* The hint takes its place back */
-.inspecting .case-note { display: none; }
+.inspecting .case-note,
+.ran-out .case-note { display: none; }
 
 .case-tools {
   display: flex;

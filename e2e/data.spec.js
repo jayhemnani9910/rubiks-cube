@@ -181,6 +181,7 @@ test("the stats say which session and cube they are about", async ({ page }) => 
   await page.click("#stats-toggle");
   await expect(title).toBeVisible();
   await expect(title).toHaveText("3x3, Ann");
+  await expect(page.getByRole("dialog", { name: "3x3, Ann" })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.selectOption("#session-quick", "ben");
   await page.selectOption("#cube-select", "PLL");

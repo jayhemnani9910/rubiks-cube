@@ -179,7 +179,7 @@ const saveUnsaved = async (last, isFresh) => {
       if (!isFresh && !isFull(error)) {
         throw error;
       }
-      refused = error;
+      refused = error ?? new Error("The change was not saved");
     }
     unsaved.shift();
   }
