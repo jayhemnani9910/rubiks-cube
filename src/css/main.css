@@ -1430,7 +1430,10 @@ input:focus-visible {
   z-index: 250;
 }
 
-/* One that waits for an answer must not cover the statistics until then */
+/* One that waits for an answer must not cover the statistics until then, nor the last
+   buttons of an open panel */
+.hero[inert] ~ .toast-stays { display: none; }
+
 body:has(.toast-stays:not(.hide)) .hero { padding-bottom: 5.5rem; }
 
 @media (max-height: 700px) {

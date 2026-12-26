@@ -342,6 +342,10 @@ test("a message that waits for an answer covers nothing", async ({ page }) => {
   }
   await page.click("#stats-bar");
   await expect(page.locator("#stats-panel")).toBeVisible();
+  // Nor the last buttons of a panel
+  await expect(toast).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(toast).toBeVisible();
 });
 
 test("a new user hears of the export without a reload", async ({ page }) => {
