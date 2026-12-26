@@ -453,6 +453,19 @@ test("an app left open offers the new version, and only when there is one", asyn
   await expectScramble(page);
 });
 
+test("a note with several lines stays as it is when you only look at it", async ({ page }) => {
+  await openApp(page, { solves: [solve("a", { comment: "lucky\nPLL skip" })] });
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="history"]');
+  await page.click(".solve-note-button");
+  await expect(page.locator(".solve-note")).toHaveValue("lucky PLL skip");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".solve-note")).toHaveCount(0);
+  await expect(page.locator(".solve-about")).toContainText("lucky");
+  await page.waitForTimeout(300);
+  expect((await savedSolves(page))[0].comment).toBe("lucky\nPLL skip");
+});
+
 test("a case name on a cube without cases does not empty the history", async ({ page }) => {
   await openApp(page, { solves: [solve("b", { caseId: "T" }), solve("a")] });
   await page.click("#stats-toggle");

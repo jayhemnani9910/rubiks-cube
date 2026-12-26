@@ -134,11 +134,13 @@ const editNote = (item) => {
   field.maxLength = 200;
   field.placeholder = "Note, for example: PLL skip";
   field.setAttribute("aria-label", "Note on this solve");
-  field.value = solve.comment ?? "";
+  // One line here, though a note from another timer can have more
+  field.value = (solve.comment ?? "").replace(/\s*\n\s*/g, " ");
+  const untouched = field.value;
   item.append(field);
   field.focus();
   field.addEventListener("blur", () => {
-    const comment = field.value.trim();
+    const comment = field.value === untouched ? (solve.comment ?? "") : field.value.trim();
     if (comment !== (solve.comment ?? "")) {
       changeSolve(solve.id, { comment });
     }
