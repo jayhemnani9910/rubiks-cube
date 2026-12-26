@@ -1,4 +1,4 @@
-import { hideToast, showToast, UNDO } from "./toast.js";
+import { canUndo, hideToast, showToast, UNDO } from "./toast.js";
 import { resetCube, applyScrambleToThreeCube, showOnThreeCube } from "./cube.js";
 import { EMPTY_SCRAMBLE } from "./utils.js";
 import { getState } from "./storage.js";
@@ -60,7 +60,7 @@ let shown = null;
 let previous = null;
 
 const showScramble = (sequence, cubeType, caseId = "") => {
-  hideToast(CLEARED);
+  forgetCleared();
   const config = getCubeConfig(cubeType);
   if (sequence.join(" ") !== shown?.sequence.join(" ")) {
     previous = shown;
@@ -97,22 +97,18 @@ export const isScrambleReady = () =>
 
 const CLEARED = "Scramble cleared";
 
+// Once a solve begins, or a new scramble is on its way
+export const forgetCleared = () => hideToast(CLEARED);
+
 // A solved cube without a scramble; also drops one that is still on its way
 export const clearScramble = () => {
   latestRequest += 1;
   document.getElementById("seq")?.classList.remove("scramble-loading", "scramble-failed");
   const wasShown = moveElements().length > 0;
   resetCube();
-  if (wasShown) {
-    showToast(CLEARED, [
-      UNDO,
-      () => {
-        // Not in the middle of a solve
-        if (!document.body.matches(".timing, .inspecting")) {
-          showPreviousScramble();
-        }
-      },
-    ]);
+  // Not over the Undo of a delete, which nothing else brings back
+  if (wasShown && !canUndo()) {
+    showToast(CLEARED, [UNDO, showPreviousScramble]);
   }
 };
 
@@ -136,6 +132,7 @@ export const showPreviousScramble = () => {
 };
 
 export const generateScramble = async () => {
+  forgetCleared();
   const { cubeType } = getState().settings;
   latestRequest += 1;
   const request = latestRequest;

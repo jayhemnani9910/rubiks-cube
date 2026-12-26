@@ -27,9 +27,11 @@ export const hideToast = (start = "") => {
   }
 };
 
+export const canUndo = () => isToastOpen() && shown.label === UNDO;
+
 // Answers whether there was something to take back
 export const pressUndo = () => {
-  if (!isToastOpen() || shown.label !== UNDO) {
+  if (!canUndo()) {
     return false;
   }
   document.getElementById("toast-action").click();

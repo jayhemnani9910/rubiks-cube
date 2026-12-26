@@ -9,7 +9,7 @@ import {
   EMPTY_SCRAMBLE,
 } from "./utils.js";
 import { getCubeConfig } from "./cubes.js";
-import { isScrambleReady, showWholeScramble } from "./scramble.js";
+import { forgetCleared, isScrambleReady, showWholeScramble } from "./scramble.js";
 import { isOverlayOpen } from "./panels.js";
 import { isTrainingLastLayer } from "./trainer/trainer.js";
 import { keepScreenOn, letScreenSleep } from "./wake-lock.js";
@@ -408,6 +408,7 @@ const cancelHold = () => {
 };
 
 const startHold = (at, by) => {
+  forgetCleared();
   heldSince = at;
   heldBy = by;
   document.body.classList.add("holding");
@@ -419,6 +420,7 @@ const startHold = (at, by) => {
 };
 
 const startInspection = (at) => {
+  forgetCleared();
   elapsed = 0;
   inspectionActive = true;
   renderHint();

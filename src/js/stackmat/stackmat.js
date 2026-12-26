@@ -15,11 +15,17 @@ const TEXTS = {
   connected: "Stackmat connected",
   refused: "The microphone is blocked. Allow it for this site, then pick Stackmat again.",
   missing: "No microphone input found. Plug the Stackmat in.",
+  busy: "Another app is using the microphone. Close it, then pick Stackmat again.",
   failed: "Could not start listening. Check your connection, then pick Stackmat again.",
   unsupported: "This browser cannot listen to a Stackmat.",
 };
 
-const PROBLEMS = { NotFoundError: "missing", NotAllowedError: "refused", AbortError: "failed" };
+const PROBLEMS = {
+  NotFoundError: "missing",
+  NotAllowedError: "refused",
+  NotReadableError: "busy",
+  AbortError: "failed",
+};
 
 const show = (key) => {
   const line = statusLine();

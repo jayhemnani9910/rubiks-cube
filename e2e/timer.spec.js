@@ -275,6 +275,28 @@ test("a cleared scramble can be taken back, until there is a new one", async ({ 
   await expect(page.locator("#toast")).toBeHidden();
 });
 
+test("clearing the scramble leaves the Undo of a delete, and its own goes when a solve begins", async ({ page }) => {
+  await openApp(page);
+  await startTimer(page);
+  await page.keyboard.press("j");
+  await expectSaved(page, 1);
+  await expectScramble(page);
+  // Keys right after a stop are ignored
+  await page.waitForTimeout(600);
+  await page.keyboard.press("Delete");
+  await expectSaved(page, 0);
+  await page.keyboard.press("z");
+  await expect(page.locator("#seq")).toHaveText("");
+  await page.keyboard.press("Control+z");
+  await expectSaved(page, 1);
+  await page.keyboard.press("p");
+  await expectScramble(page);
+  await page.keyboard.press("z");
+  await expect(page.locator("#toast")).toContainText("Scramble cleared");
+  await page.keyboard.down("Space");
+  await expect(page.locator("#toast")).toBeHidden();
+});
+
 test("S opens the statistics", async ({ page }) => {
   await openApp(page);
   await page.keyboard.press("s");
