@@ -29,11 +29,15 @@ test("a message that stays comes back after a short one, until it is answered", 
   showToast("New version", ["Reload", () => (reloads += 1)], ["Later", () => {}], { stays: true });
   showToast("Solve deleted", ["Undo", () => (undone += 1)]);
   assert.equal(text(), "Solve deleted");
+  const has = (name) => page.toast.classList.contains(name);
+  // An open panel hides only the one that stays; the page keeps room for it
+  assert.deepEqual([has("toast-stays"), has("toast-waits")], [false, true]);
   t.mock.timers.tick(8000);
   // A late click on Undo must not hit Reload
   assert.equal(text(), null);
   t.mock.timers.tick(1000);
   assert.equal(text(), "New version");
+  assert.deepEqual([has("toast-stays"), has("toast-waits")], [true, true]);
 
   showToast("Solve deleted", ["Undo", () => (undone += 1)]);
   page["toast-action"].onclick();
@@ -46,6 +50,7 @@ test("a message that stays comes back after a short one, until it is answered", 
   assert.equal(text(), "New version");
   page["toast-other"].onclick();
   assert.equal(text(), null);
+  assert.ok(!has("toast-waits"));
   showToast("Solve deleted", ["Undo", () => {}]);
   t.mock.timers.tick(8000);
   assert.equal(text(), null);

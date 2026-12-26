@@ -319,33 +319,60 @@ test("the export reminder goes with an export in Settings", async ({ page }) => 
   await expect(toast).toContainText("only in this browser");
   await page.click("#settings-toggle");
   await Promise.all([page.waitForEvent("download"), page.click("#export-json")]);
+  // Settings hides it too, so look without
+  await page.keyboard.press("Escape");
   await expect(toast).toBeHidden();
   // One that waits for an answer would be back by now
   await page.waitForTimeout(1300);
   await expect(toast).toBeHidden();
 });
 
-test("a message that waits for an answer covers nothing", async ({ page }) => {
-  const solves = Array.from({ length: 120 }, (_, i) => solve(`s${i}`, { createdAt: new Date(Date.now() - i * 6e4).toISOString() }));
-  await openApp(page, { solves });
-  const toast = page.locator("#toast");
-  await expect(toast).toBeVisible();
+const coversNothing = async (page, element) => {
   for (const [width, height] of [[1280, 720], [820, 1180], [390, 844], [375, 667], [320, 568], [667, 375]]) {
     await page.setViewportSize({ width, height });
     const stats = page.locator("#stats-bar");
     await stats.scrollIntoViewIfNeeded();
-    const [bar, message] = [await stats.boundingBox(), await toast.boundingBox()];
+    const [bar, message] = [await stats.boundingBox(), await element.boundingBox()];
     // Above it, or beside it on a phone on its side
     const isClear = bar.y + bar.height <= message.y || message.x + message.width <= bar.x;
     expect(isClear, `${width}x${height}`).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
   }
+};
+
+test("a message that waits for an answer covers nothing", async ({ page }) => {
+  const solves = Array.from({ length: 120 }, (_, i) => solve(`s${i}`, { createdAt: new Date(Date.now() - i * 6e4).toISOString() }));
+  await openApp(page, { solves });
+  const toast = page.locator("#toast");
+  await expect(toast).toBeVisible();
+  await coversNothing(page, toast);
   await page.click("#stats-bar");
   await expect(page.locator("#stats-panel")).toBeVisible();
   // Nor the last buttons of a panel
   await expect(toast).toBeHidden();
   await page.keyboard.press("Escape");
   await expect(toast).toBeVisible();
+  // The page keeps still when a short message takes its place
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(600);
+  const clock = async () => (await page.locator("#timer").boundingBox()).y;
+  const before = await clock();
+  await page.keyboard.press("Delete");
+  await expect(toast).toContainText("deleted");
+  // The digits still shrink back a little after a stop; the room for the message is 88
+  expect(Math.abs((await clock()) - before)).toBeLessThan(10);
+});
+
+test("the offer to install covers nothing", async ({ page }) => {
+  await openApp(page, { solves: [solve("a")] });
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeinstallprompt")));
+  const banner = page.locator("#install-banner");
+  await expect(banner).toBeVisible();
+  await coversNothing(page, banner);
+  await page.click("#settings-toggle");
+  await expect(banner).toBeHidden();
 });
 
 test("a new user hears of the export without a reload", async ({ page }) => {
@@ -478,6 +505,9 @@ test.describe("on an iPhone", () => {
     await expect(banner).toContainText("Settings says how");
     await expect(page.locator("#install-note")).toContainText("import them there");
     await expect(page.locator("#install-button")).toBeHidden();
+    const size = page.viewportSize();
+    await coversNothing(page, banner);
+    await page.setViewportSize(size);
     await page.locator("#last-solve").getByRole("button", { name: "Delete" }).click();
     await expect(banner).toBeHidden();
     await page.click("#toast-action");

@@ -3,14 +3,19 @@ const BACK_AFTER = 1000;
 
 export const UNDO = "Undo";
 
+const toast = () => document.getElementById("toast");
+
 let hideTimer = null;
 // The message on screen and its first button; not read from the page, which a browser may
 // have translated
 let shown = { text: "", label: "" };
 // The message that waits for an answer
 let staying = null;
-
-const toast = () => document.getElementById("toast");
+const setStaying = (message) => {
+  staying = message;
+  // Keeps room for it on the page
+  toast()?.classList.toggle("toast-waits", Boolean(message));
+};
 
 export const isToastOpen = () => !toast()?.classList.contains("hide");
 
@@ -32,7 +37,7 @@ export const forgetToast = (text) => {
   if (staying?.[0] !== text) {
     return;
   }
-  staying = null;
+  setStaying(null);
   if (shown.text === text) {
     hideToast();
   }
@@ -55,7 +60,7 @@ const setButton = (id, label, action, stays) => {
   button.textContent = label;
   button.onclick = () => {
     if (stays) {
-      staying = null;
+      setStaying(null);
     }
     hideToast();
     // Space belongs to the timer again
@@ -80,7 +85,7 @@ export const showToast = (
   toast().classList.toggle("toast-stays", stays);
   clearTimeout(hideTimer);
   if (stays) {
-    staying = [text, [label, action], [otherLabel, otherAction], { stays }];
+    setStaying([text, [label, action], [otherLabel, otherAction], { stays }]);
   } else {
     hideTimer = setTimeout(() => hideToast(), SHOWN_FOR);
   }

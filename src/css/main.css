@@ -1430,30 +1430,6 @@ input:focus-visible {
   z-index: 250;
 }
 
-/* One that waits for an answer must not cover the statistics until then, nor the last
-   buttons of an open panel */
-.hero[inert] ~ .toast-stays { display: none; }
-
-body:has(.toast-stays:not(.hide)) .hero { padding-bottom: 5.5rem; }
-
-@media (max-height: 700px) {
-  body:has(.toast-stays:not(.hide)) .last-times { display: none; }
-  body:has(.toast-stays:not(.hide)) .cube-area { min-height: 40px; }
-}
-
-/* Under the cube, on a phone on its side */
-@media (max-height: 500px) and (orientation: landscape) {
-  body:has(.toast-stays:not(.hide)) .hero { padding-bottom: var(--space-1); }
-
-  .toast-stays {
-    left: 1rem;
-    max-width: 38vw;
-    transform: none;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-}
-
 .timing .toast,
 .timing .install-banner,
 /* Same place, and an undo cannot wait */
@@ -1485,6 +1461,37 @@ body:has(.toast-stays:not(.hide)) .hero { padding-bottom: 5.5rem; }
 #install-dismiss {
   width: 32px; height: 32px; padding: 0;
   display: grid; place-items: center; font-size: 1.25rem;
+}
+
+/* ===== Room for a message that waits for an answer ===== */
+/* It must not cover the statistics until then. The room stays while a short message is in
+   its place and during a solve, so the page does not jump. */
+body:has(.toast-waits) .hero { padding-bottom: 5.5rem; }
+body:has(.install-banner:not(.hide)) .hero { padding-bottom: 7rem; }
+
+/* Nor the last buttons of an open panel */
+.hero[inert] ~ :is(.toast-stays, .install-banner) { display: none; }
+
+@media (max-height: 700px) {
+  body:has(.toast-waits, .install-banner:not(.hide)) .last-times { display: none; }
+  body:has(.toast-waits, .install-banner:not(.hide)) .cube-area { min-height: 40px; }
+}
+
+/* Under the cube, on a phone on its side */
+@media (max-height: 500px) and (orientation: landscape) {
+  body:has(.toast-waits, .install-banner:not(.hide)) .hero { padding-bottom: var(--space-1); }
+
+  .toast-stays,
+  .install-banner {
+    left: 1rem;
+    max-width: 38vw;
+    transform: none;
+  }
+
+  .toast-stays {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
 }
 
 /* ===== Onboarding — Glass Modal ===== */
