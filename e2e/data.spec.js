@@ -193,6 +193,19 @@ test("the stats say which session and cube they are about", async ({ page }) => 
   expect((await title.boundingBox()).height).toBeLessThan(30);
 });
 
+test("a double click deletes one solve, not the next one too", async ({ page }) => {
+  await openApp(page, { solves: ["a", "b", "c", "d"].map((id) => solve(id)) });
+  await page.click("#stats-toggle");
+  await page.click('[data-tab="history"]');
+  const buttons = page.locator(".solve-delete");
+  await buttons.first().dblclick();
+  await expect(buttons).toHaveCount(3);
+  await expectSaved(page, 3);
+  await page.waitForTimeout(600);
+  await buttons.first().click();
+  await expectSaved(page, 2);
+});
+
 test("deleting a session takes the undo of its solves away", async ({ page }) => {
   await openApp(page, {
     sessions: [

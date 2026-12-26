@@ -263,6 +263,26 @@ test.describe("on a phone", () => {
   });
 });
 
+test("a double click on Cancel does not change the last solve", async ({ page }) => {
+  await openApp(page, { settings: { inspectionEnabled: true } });
+  await page.keyboard.press("Space");
+  await startTimer(page);
+  await page.keyboard.press("Space");
+  await expectSaved(page, 1);
+  await page.waitForTimeout(600);
+  const dnf = page.locator('.last-solve [data-penalty="dnf"]');
+  const spot = await dnf.boundingBox();
+  await page.keyboard.press("Space");
+  await expect(page.locator("#inspection-cancel")).toBeVisible();
+  await page.mouse.dblclick(spot.x + spot.width / 2, spot.y + spot.height / 2);
+  await expect(page.locator("#inspection-cancel")).toBeHidden();
+  await page.waitForTimeout(600);
+  await expectSaved(page, 1);
+  expect((await savedSolves(page))[0].penalty).toBe("ok");
+  await dnf.click();
+  await expect.poll(async () => (await savedSolves(page))[0].penalty).toBe("dnf");
+});
+
 test("a start after 17 seconds of inspection is a DNF, not lost", async ({ page }) => {
   await openApp(page, { settings: { inspectionEnabled: true } });
   await page.clock.install();

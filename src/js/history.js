@@ -16,6 +16,9 @@ import { deleteWithUndo, showOwnTime, syncClock } from "./last-solve.js";
 import { showToast, UNDO } from "./toast.js";
 import { getCubeConfig } from "./cubes.js";
 
+const DOUBLE_CLICK = 500;
+let deletedAt = -Infinity;
+
 const solveList = () => document.getElementById("solve-list");
 const solveEmpty = () => document.getElementById("solve-empty");
 const clearButton = () => document.getElementById("clear-solves");
@@ -348,6 +351,12 @@ export const bindHistory = () => {
       if (!item?.dataset.solveId) {
         return;
       }
+      // The next solve moves up under the second click, and Undo brings back only one.
+      // With Enter `detail` is 0, and each press is meant.
+      if (event.detail && performance.now() - deletedAt < DOUBLE_CLICK) {
+        return;
+      }
+      deletedAt = performance.now();
       deleteWithUndo(item.dataset.solveId);
     });
   }

@@ -38,6 +38,7 @@ let lastCall = 0;
 // Two hands or a bouncing key right after a stop must not start the next solve
 const RESTART_DELAY = 500;
 let stoppedAt = -Infinity;
+let cancelledAt = -Infinity;
 let stoppedByTouch = false;
 
 // How long to hold before letting go starts the clock, so a slip does not
@@ -390,6 +391,7 @@ export const resetTimer = () => {
 
 export const cancelInspection = () => {
   if (inspectionActive) {
+    cancelledAt = performance.now();
     resetTimer();
   }
 };
@@ -463,6 +465,9 @@ export const releaseTimer = (at, by) => {
 // The other hand often lands a moment after the one that stopped the clock. `at` is when
 // it did: a busy page can hear of it much later.
 export const hasJustStopped = (at = performance.now()) => at - stoppedAt < RESTART_DELAY;
+
+// The buttons of the last solve take the place of Cancel, under the same finger
+export const hasJustCancelled = () => performance.now() - cancelledAt < RESTART_DELAY;
 
 export const isTimerActive = () => timerRunning || following || inspectionActive || holdTimeout !== null;
 

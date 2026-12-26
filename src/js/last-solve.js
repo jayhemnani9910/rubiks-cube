@@ -1,6 +1,6 @@
 import { getActiveSolves, getState, updateSolvePenalty, deleteSolve } from "./storage.js";
 import { shortestCross, showCaseNote } from "./trainer/trainer.js";
-import { isTimerActive, showSolve, resetTimer } from "./timer.js";
+import { hasJustCancelled, isTimerActive, showSolve, resetTimer } from "./timer.js";
 import { showAgain } from "./scramble.js";
 import { showToast, UNDO } from "./toast.js";
 import { isBigCube, newRecords } from "./utils.js";
@@ -115,7 +115,7 @@ export const initLastSolve = (options) => {
   onChange = options.onChange;
   bar()?.addEventListener("click", (event) => {
     const button = event.target.closest("button");
-    if (!button) {
+    if (!button || hasJustCancelled()) {
       return;
     }
     if (button.dataset.penalty) {
