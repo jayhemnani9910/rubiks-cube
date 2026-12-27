@@ -26,16 +26,22 @@ export const isCsTimerExport = (data) =>
   !Array.isArray(data.solves) &&
   sessionKeys(data).length > 0;
 
-// csTimer's 3x3 training scrambles do not have the cube in their name
+// The csTimer sessions this app trains too
+const TRAINERS = { pll: "PLL", oll: "OLL", easyc: "CROSS" };
+
+// csTimer's other 3x3 training scrambles do not have the cube in their name
 const TRAINING_3X3 = new Set(
   (
-    "edges corners pll pllx2 oll ollx2 lsll2 ll zbll zbllx2 coll cll ell 2gll zzll zbls eols wvls vls " +
-    "f2l eoline eocross easyc easyxc sbrx cmll lse lsemu mt3qb mteole mttdr mt6cp mtcdrll mtl5ep ttll r3ni"
+    "edges corners pllx2 ollx2 lsll2 ll zbll zbllx2 coll cll ell 2gll zzll zbls eols wvls vls " +
+    "f2l eoline eocross easyxc sbrx cmll lse lsemu mt3qb mteole mttdr mt6cp mtcdrll mtl5ep ttll r3ni"
   ).split(" ")
 );
 
 // The others are named "333", "222so", "2223", "444wca", "333oh"; no name means 3x3
 const cubeTypeFor = (scrambleType) => {
+  if (Object.hasOwn(TRAINERS, scrambleType ?? "")) {
+    return TRAINERS[scrambleType];
+  }
   if (!scrambleType || TRAINING_3X3.has(scrambleType)) {
     return "3x3";
   }
@@ -105,6 +111,7 @@ const SCRAMBLE_TYPES = {
   "7x7": "777wca",
   PLL: "pll",
   OLL: "oll",
+  CROSS: "easyc",
 };
 
 const PENALTIES = { ok: 0, plus2: 2000, dnf: -1 };

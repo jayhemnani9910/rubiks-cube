@@ -19,7 +19,7 @@ Open the URL Vite prints. Edits hot-reload. Opening `index.html` directly won't 
 
 - `src/js/`: ES modules for the cube, input, timer, scrambles, stats, storage and PWA
 - `src/css/`: theme variables and styles
-- `public/`: files shipped as they are (manifest, service worker, icons, data)
+- `public/`: files shipped as they are (manifest, service worker, icons)
 - `test/`: tests, run with `node --test`
 - `e2e/`: browser tests with Playwright
 - `docs/`: diagrams (D2 sources and SVGs) and the demo GIF

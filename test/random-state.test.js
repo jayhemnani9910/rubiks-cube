@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { crossScramble, solveCrosses } from "../src/js/cross.js";
 import {
+  MOVES,
   isOddPermutation,
+  multiply,
   permutationFromIndex,
   permutationIndex,
+  solvedCube,
 } from "../src/js/random-state/cubie.js";
-import { randomCube3x3, scramble3x3 } from "../src/js/random-state/scramble3x3.js";
+import { randomCube3x3, scramble3x3, solve3x3 } from "../src/js/random-state/scramble3x3.js";
 import {
   randomCube2x2,
   scramble2x2,
@@ -192,4 +195,18 @@ test("a cross needs a scramble of plain face turns", () => {
   for (const text of ["R Rw", "2Rw U", "x R", "", undefined]) {
     assert.equal(crossScramble(text), null);
   }
+});
+
+// It searches six views of the cube, so take enough cubes to end in each of them
+test("the 3x3 solver solves every cube, whichever view finds it", () => {
+  for (let i = 0; i < 200; i += 1) {
+    const cube = randomCube3x3();
+    const moves = solve3x3(cube);
+    assert.ok(moves.length <= 21);
+    assert.deepEqual(
+      moves.reduce((state, move) => multiply(state, MOVES[move]), cube),
+      solvedCube()
+    );
+  }
+  assert.deepEqual(solve3x3(solvedCube()), []);
 });

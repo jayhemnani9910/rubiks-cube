@@ -5,6 +5,9 @@ import {
   buildHistogram,
   computeAverageOf,
   describeAverage,
+  lastTimes,
+  newRecords,
+  nextAo5,
   rollingAverages,
   standardDeviation,
 } from "../src/js/utils.js";
@@ -122,4 +125,47 @@ test("a mean of 3 counts all three solves", () => {
   list[1].penalty = "dnf";
   assert.equal(computeAverageOf(list, 3), "DNF");
   assert.equal(rollingAverages(list, 3)[0], "DNF");
+});
+
+test("a record is a value that beats an older one, not the first and not a tie", () => {
+  const list = (...times) => times.map((timeMs) => ({ timeMs, penalty: timeMs ? "ok" : "dnf" }));
+  assert.deepEqual(newRecords([], [5]), []);
+  assert.deepEqual(newRecords(list(9000), [5]), []);
+  assert.deepEqual(newRecords(list(9000, 9000), [5]), []);
+  assert.deepEqual(newRecords(list(8000, 9000), [5]), ["single"]);
+  assert.deepEqual(newRecords(list(0, 9000), [5]), []);
+  // The first Ao5 has nothing to beat; the next one does, with no record single in it
+  assert.deepEqual(newRecords(list(10, 9, 12, 12, 12), [5]), []);
+  assert.deepEqual(newRecords(list(10, 9, 12, 12, 12, 12), [5]), ["Ao5"]);
+  assert.deepEqual(newRecords(list(5, 9, 12, 12), [3]), ["single", "Mo3"]);
+  // The record can be far back
+  const slow = list(5, 9, 9, 9, ...Array(80).fill(20));
+  assert.deepEqual(newRecords(slow, [5]), ["single", "Ao5"]);
+  assert.deepEqual(newRecords([...slow, ...list(8, 8, 8, 8, 8)], [5]), ["single"]);
+  // Only DNF averages lately
+  const failed = [...list(5, 9, 9, 9), ...Array(80).fill({ timeMs: 9, penalty: "dnf" })];
+  assert.deepEqual(newRecords([...failed, ...list(12, 12, 12, 12, 12)], [5]), ["single", "Ao5"]);
+  assert.deepEqual(newRecords([...failed, ...list(8, 8, 8, 8, 8)], [5]), ["single"]);
+});
+
+test("the next Ao5 runs from a perfect solve to a DNF", () => {
+  assert.equal(nextAo5(solves([1, 2, 3])), null);
+  // 9 10 11 12: without the best and worst it is 9 10 11 or 10 11 12
+  assert.deepEqual(nextAo5(solves([12000, 9000, 11000, 10000, 1])), [10000, 11000]);
+  assert.deepEqual(nextAo5(solves(["dnf", 9000, 11000, 10000])), [10000, "DNF"]);
+});
+
+test("the last times come oldest first, with the best and worst of five in brackets", () => {
+  const list = [9000, 12000, 10000, 15000, 11000, 8000].map((timeMs) => ({ timeMs, penalty: "ok" }));
+  assert.deepEqual(lastTimes(list.slice(0, 2), 2), ["12.00", "9.00"]);
+  assert.deepEqual(lastTimes(list, 2), ["11.00", "(15.00)", "10.00", "12.00", "(9.00)"]);
+  list[0].penalty = "dnf";
+  assert.deepEqual(lastTimes(list, 2), ["11.00", "15.00", "(10.00)", "12.00", "(DNF(9.00))"]);
+  assert.deepEqual(lastTimes([], 2), []);
+});
+
+test("a single is written out as a single", () => {
+  const { title, lines } = describeAverage([{ timeMs: 9870, penalty: "plus2", scramble: "R U" }], 2);
+  assert.equal(title, "Single: 11.87+");
+  assert.deepEqual(lines, [{ time: "11.87+", scramble: "R U" }]);
 });

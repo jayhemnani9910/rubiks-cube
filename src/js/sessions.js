@@ -1,56 +1,77 @@
 import {
   getState,
+  getActiveSolves,
   getSessions,
+  newestCubeOf,
   addSession,
   renameSession,
   deleteSession,
   setActiveSession,
 } from "./storage.js";
-import { renderSolves } from "./history.js";
-import { renderStats } from "./stats.js";
-import { renderCharts } from "./charts.js";
+import { renderAll } from "./history.js";
+import { hideToast } from "./toast.js";
+import { CUBE_CONFIG } from "./cubes.js";
+import { switchCube } from "./settings.js";
+import { showOwnTime } from "./last-solve.js";
+import { blurAfterPointer, plural } from "./utils.js";
 
-const sessionSelect = () => document.getElementById("session-select");
+// The one in Settings, and the one above the stats
+const quickSelect = () => document.getElementById("session-quick");
+const sessionSelects = () =>
+  [document.getElementById("session-select"), quickSelect()].filter(Boolean);
 const newButton = () => document.getElementById("session-new");
 const renameButton = () => document.getElementById("session-rename");
 const deleteButton = () => document.getElementById("session-delete");
 
 export const refreshSessionOptions = () => {
-  const select = sessionSelect();
-  if (!select) {
-    return;
-  }
-
   const sessions = getSessions();
-  select.replaceChildren(
-    ...sessions.map((session) => {
-      const option = document.createElement("option");
-      option.value = session.id;
-      option.textContent = session.name;
-      return option;
-    })
-  );
-
-  select.value = getState().settings.sessionId ?? sessions[0]?.id ?? "";
+  sessionSelects().forEach((select) => {
+    select.replaceChildren(
+      ...sessions.map((session) => {
+        const option = document.createElement("option");
+        option.value = session.id;
+        option.textContent = session.name;
+        return option;
+      })
+    );
+    select.value = getState().settings.sessionId ?? sessions[0]?.id ?? "";
+  });
+  quickSelect()?.classList.toggle("hide", sessions.length < 2);
 };
 
-const renderAll = () => {
-  renderSolves();
-  renderStats();
-  renderCharts();
+// "3x3: 30 solves, 3x3 Cross: 1 solve"
+const cubeCounts = (sessionId) => {
+  const counts = new Map();
+  getState()
+    .solves.filter((solve) => solve.sessionId === sessionId)
+    .forEach(({ cubeType = "3x3" }) => counts.set(cubeType, (counts.get(cubeType) ?? 0) + 1));
+  return [...counts]
+    .map(([cube, count]) => `${CUBE_CONFIG[cube]?.label ?? cube}: ${plural(count, "solve")}`)
+    .join(", ");
+};
+
+const showSession = () => {
+  refreshSessionOptions();
+  // A session of another cube would look empty
+  const cube = getActiveSolves().length ? null : newestCubeOf(getState().settings.sessionId);
+  if (cube) {
+    switchCube(cube);
+  } else {
+    showOwnTime();
+    renderAll();
+  }
 };
 
 export const initSessions = () => {
   refreshSessionOptions();
 
-  const select = sessionSelect();
-  if (select) {
+  sessionSelects().forEach((select) =>
     select.addEventListener("change", (event) => {
       setActiveSession(event.target.value);
-      refreshSessionOptions();
-      renderAll();
-    });
-  }
+      showSession();
+    })
+  );
+  blurAfterPointer(quickSelect());
 
   const create = newButton();
   if (create) {
@@ -60,8 +81,7 @@ export const initSessions = () => {
         return;
       }
       addSession(name);
-      refreshSessionOptions();
-      renderAll();
+      showSession();
     });
   }
 
@@ -91,15 +111,19 @@ export const initSessions = () => {
         return;
       }
       const current = getSessions().find((session) => session.id === sessionId);
+      const counts = cubeCounts(sessionId);
       const confirmed = window.confirm(
-        `Delete session "${current?.name ?? "Session"}"? This removes its solves.`
+        `Delete session "${current?.name ?? "Session"}"? ${
+          counts ? `This removes its solves for good:\n\n${counts}` : "It has no solves."
+        }`
       );
       if (!confirmed) {
         return;
       }
       deleteSession(sessionId);
-      refreshSessionOptions();
-      renderAll();
+      // Nothing to put a solve back into
+      hideToast();
+      showSession();
     });
   }
 };

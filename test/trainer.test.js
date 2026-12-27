@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { multiply, solvedCube, MOVES, moveName } from "../src/js/random-state/cubie.js";
+import { CROSS_COLORS, solveCrosses } from "../src/js/cross.js";
 import { CASES } from "../src/js/trainer/cases.js";
 import { caseCube, caseScramble } from "../src/js/trainer/case-scramble.js";
 import { topStickers } from "../src/js/trainer/case-picture.js";
-import { caseStats, caseWeights, pickCase } from "../src/js/trainer/pick.js";
+import { caseStats, caseWeights, firstAverages, pickCase } from "../src/js/trainer/pick.js";
 
 // Stickers as points, so wide, slice and whole-cube turns in the algorithms work too
 const FACES = { U: [0, 1, 0], R: [1, 0, 0], F: [0, 0, 1], D: [0, -1, 0], L: [-1, 0, 0], B: [0, 0, -1] };
@@ -116,14 +117,36 @@ test("case times are averaged per case, and a DNF only counts as a try", () => {
   assert.equal(stats.size, 2);
 });
 
-test("slow and new cases come up more, and never the same one twice in a row", () => {
+test("slow and new cases come up more, and the same one twice in a row only when few are on", () => {
   const stats = new Map([["A", { average: 1000 }], ["B", { average: 3000 }]]);
   const [a, b, fresh] = caseWeights(["A", "B", "C"], stats, null);
   assert.equal(b / a, 9);
   assert.ok(fresh > b);
-  assert.deepEqual(caseWeights(["A", "B"], stats, "B"), [0.25, 0]);
-  assert.equal(pickCase(["A", "B"], stats, "B", 0.999), "A");
+  const four = ["A", "B", "C", "D"];
+  assert.deepEqual(caseWeights(four, stats, "B"), [0.25, 0, 3, 3]);
+  assert.equal(pickCase(four, stats, "D", 0.999), "C");
+  assert.equal(pickCase(["A", "B", "C"], stats, "C", 0.999), "C");
   assert.equal(pickCase(["A"], stats, "A", 0.5), "A");
   assert.equal(pickCase(["A", "B"], stats, null, 0), "A");
   assert.equal(pickCase(["A", "B"], stats, null, 0.999), "B");
+});
+
+test("a cross scramble needs just that many moves on that colour", () => {
+  CASES.CROSS.forEach(({ id }) => {
+    CROSS_COLORS.forEach((color) => {
+      const cross = solveCrosses(caseScramble("CROSS", id, color)).find((c) => c.color === color);
+      assert.equal(cross.moves.length, Number(id), `${id} ${color}`);
+    });
+  });
+});
+
+test("a case tried 24 times also knows the average of its first 12", () => {
+  const tries = (count, timeMs) =>
+    Array.from({ length: count }, () => ({ caseId: "T", timeMs, penalty: "ok" }));
+  // Newest first
+  assert.equal(caseStats([...tries(12, 2000), ...tries(12, 5000)]).get("T").average, 2000);
+  assert.equal(firstAverages([...tries(12, 2000), ...tries(12, 5000)]).get("T"), 5000);
+  assert.equal(firstAverages([...tries(11, 2000), ...tries(12, 5000)]).get("T"), undefined);
+  const dnf = { caseId: "T", timeMs: 1, penalty: "dnf" };
+  assert.equal(firstAverages([...tries(11, 2000), dnf, ...tries(12, 5000)]).get("T"), undefined);
 });

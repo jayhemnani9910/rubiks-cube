@@ -1,23 +1,24 @@
 import { handleInput } from "./input.js";
 import { initCube } from "./cube.js";
-import { editScramble, generateScramble, initScrambleSteps } from "./scramble.js";
-import { initTimer, hasJustStopped, isTimerRunning, releaseTimer, stopTimer } from "./timer.js";
-import { initLastSolve, setLastSolve } from "./last-solve.js";
+import { editScramble, generateScramble, initScrambleSteps, showScrambleOnCube } from "./scramble.js";
+import { initTimer, hasJustStopped, isTimerActive, isTimerRunning, releaseTimer, stopTimer } from "./timer.js";
+import { initLastSolve, renderLastSolve, setLastSolve, showOwnTime } from "./last-solve.js";
 import { initTrainer } from "./trainer/trainer.js";
-import { initTypedEntry } from "./typed-entry.js";
+import { focusTypedEntry, initTypedEntry } from "./typed-entry.js";
 import { initSettings } from "./settings.js";
-import { bindHistory, renderSolves } from "./history.js";
+import { bindHistory, renderAll, renderSolves } from "./history.js";
 import { renderStats } from "./stats.js";
 import { initCharts, renderCharts } from "./charts.js";
 import { initSessions, refreshSessionOptions } from "./sessions.js";
-import { initIO, renderBackupNote } from "./io.js";
-import { initPwa } from "./pwa.js";
-import { initTutorial } from "./tutorial.js";
+import { initIO, remindToExport, renderBackupNote } from "./io.js";
+import { initPwa, suggestHomeScreen } from "./pwa.js";
+import { hideToast, pressUndo } from "./toast.js";
 import { initOnboarding } from "./onboarding.js";
 import { initAverageView } from "./average-view.js";
-import { initPanels, isOverlayOpen, onPanelView } from "./panels.js";
+import { isDialogOpen, initPanels, isOverlayOpen, onPanelView } from "./panels.js";
 import { getState, loadSolves, onExternalChange } from "./storage.js";
 import { warmUp } from "./random-state/scrambler.js";
+import { keyOf } from "./utils.js";
 
 // The solver needs a moment to set up; let it work while the page loads
 warmUp(getState().settings.cubeType);
@@ -29,11 +30,20 @@ initPwa();
 await loadSolves();
 
 // Letters, digits, Space and the big keys around them, but not volume or function keys
-const STOP_KEYS = /^(.|Enter|Shift|Tab|Backspace|Control|Alt|Meta|Arrow.*)$/;
+const STOP_KEYS =
+  /^(.|Enter|Shift|Tab|CapsLock|Backspace|Delete|Insert|Home|End|Page.*|Clear|Control|Alt|AltGraph|Meta|Dead|Process|Arrow.*)$/;
 
 document.addEventListener("keydown", (event) => {
-  const tagName = event.target.tagName;
+  // Not the target: a list may just have given the keyboard back
+  const { tagName } = document.activeElement;
   if (tagName === "INPUT" || tagName === "SELECT" || tagName === "TEXTAREA") {
+    return;
+  }
+  const key = keyOf(event);
+  const isUndoKey =
+    (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && key.toLowerCase() === "z";
+  if (isUndoKey && !isTimerActive() && !isDialogOpen() && pressUndo()) {
+    event.preventDefault();
     return;
   }
   // Leave browser shortcuts (Ctrl/Cmd/Alt + key) alone, but a palm on Ctrl
@@ -43,18 +53,22 @@ document.addEventListener("keydown", (event) => {
   }
   // Keys belong to whatever is covering the timer (Space presses its buttons),
   // except Space still stops a running solve
-  if (isOverlayOpen() && !(event.code === "Space" && isTimerRunning())) {
+  if (isOverlayOpen() && !(key === " " && isTimerRunning())) {
     return;
   }
   // Any key you would hit stops the clock; Escape throws the solve away
-  if (isTimerRunning() && STOP_KEYS.test(event.key)) {
+  if (isTimerRunning() && STOP_KEYS.test(key)) {
     event.preventDefault();
     if (!event.repeat) {
-      stopTimer();
+      stopTimer(event.timeStamp);
     }
     return;
   }
-  if (event.key.startsWith("Arrow") || event.code === "Space") {
+  // A time typed after a click elsewhere: the key goes on into the field
+  if (/^(\d|Backspace)$/.test(event.key) && focusTypedEntry()) {
+    return;
+  }
+  if (event.key.startsWith("Arrow") || key === " ") {
     event.preventDefault();
   }
   // Must not turn or clear the next scramble
@@ -65,31 +79,39 @@ document.addEventListener("keydown", (event) => {
   if (event.repeat && !event.key.startsWith("Arrow")) {
     return;
   }
-  handleInput(event.key, event.timeStamp);
+  handleInput(key, event.timeStamp);
 });
 
 // Firefox presses a focused button when Space comes up, even if the timer took the key
 document.addEventListener("keyup", (event) => {
-  if (event.code === "Space") {
+  const isSpace = keyOf(event) === " ";
+  if (isSpace) {
     releaseTimer(event.timeStamp, "key");
   }
-  if (event.code === "Space" && event.target.tagName === "BUTTON" && !isOverlayOpen()) {
+  if (isSpace && event.target.tagName === "BUTTON" && !isOverlayOpen()) {
     event.preventDefault();
   }
 });
 
-document.querySelector(".generate")?.addEventListener("click", generateScramble);
-document.getElementById("scramble-edit")?.addEventListener("click", editScramble);
+// A slip on these must not swap the scramble you are looking at or solving
+const unlessTiming = (action) => () => {
+  if (!isTimerActive()) {
+    action();
+  }
+};
+document.querySelector(".generate")?.addEventListener("click", unlessTiming(generateScramble));
+document.getElementById("scramble-edit")?.addEventListener("click", unlessTiming(editScramble));
 
 initTimer({
   onSolve: (solve) => {
     setLastSolve(solve);
-    renderSolves();
-    renderStats();
-    renderCharts();
+    renderAll();
+    suggestHomeScreen(getState().solves.length);
     // Every solve gets a fresh scramble, like other timers
     generateScramble();
   },
+  // The buttons under the clock still belong to the last solve
+  onCancel: showOwnTime,
 });
 bindHistory();
 initScrambleSteps();
@@ -97,7 +119,6 @@ initTypedEntry();
 initSettings();
 initSessions();
 initIO();
-initTutorial();
 initOnboarding();
 initPanels();
 initAverageView();
@@ -106,20 +127,32 @@ renderStats();
 initCharts();
 renderCharts();
 
-// Scramble once the 3D cube exists, so it gets the moves too
-initCube().then(generateScramble);
+initCube().then(showScrambleOnCube);
+generateScramble()
+  // After a first visit on a bigger cube, 3x3 and the trainer must work offline too
+  .then(() => warmUp("3x3"));
 
-const renderAll = () => {
-  renderSolves();
-  renderStats();
-  renderCharts();
-};
-
-initTrainer({ onChange: generateScramble });
+initTrainer({
+  onChange: () => {
+    generateScramble();
+    renderLastSolve();
+  },
+});
 initLastSolve({ onChange: renderAll });
 onExternalChange(() => {
+  // What it would take back may be gone
+  hideToast();
   refreshSessionOptions();
+  showOwnTime();
   renderAll();
+  renderBackupNote();
 });
 onPanelView(renderAll);
 onPanelView(renderBackupNote);
+remindToExport();
+// An installed app can stay open for weeks
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    remindToExport();
+  }
+});

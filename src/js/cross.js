@@ -1,5 +1,5 @@
 // The shortest cross on each colour for a 3x3 scramble
-import { MOVES, isRedundant, moveName } from "./random-state/cubie.js";
+import { MOVES, isRedundant, moveName, randomInt } from "./random-state/cubie.js";
 
 // How to hold the cube, from white on top and green in front, so that the colour is at
 // the bottom, and what each face is called then: `faces` lists U R F D L B in that order
@@ -11,6 +11,8 @@ const HOLDS = [
   { color: "Red", rotation: "z", faces: "RDFLUB" },
   { color: "Orange", rotation: "z'", faces: "LUFRDB" },
 ];
+
+export const CROSS_COLORS = HOLDS.map(({ color }) => color);
 
 const FACE_ORDER = "URFDLB";
 const PLACES = 12;
@@ -66,6 +68,34 @@ const getDistances = () => {
   }
   distances = table;
   return table;
+};
+
+const statesByLength = new Map();
+
+// The place and flip of the four yellow cross edges, for a random cross of `length` moves
+export const randomCross = (length) => {
+  if (!statesByLength.has(length)) {
+    const states = [];
+    getDistances().forEach((distance, state) => {
+      if (distance === length) {
+        states.push(state);
+      }
+    });
+    statesByLength.set(length, states);
+  }
+  const states = statesByLength.get(length);
+  const state = states[randomInt(states.length)];
+  return [0, 1, 2, 3].map((edge) => ({
+    edge: FIRST_EDGE + edge,
+    place: Math.floor(state / FLIPS / PLACES ** edge) % PLACES,
+    flip: (state >> edge) & 1,
+  }));
+};
+
+// The same scramble with another colour where yellow was
+export const recolorScramble = (sequence, color) => {
+  const { faces } = HOLDS.find((hold) => hold.color === color);
+  return sequence.map((token) => FACE_ORDER[faces.indexOf(token[0])] + token.slice(1));
 };
 
 const toMove = (token, faces) =>

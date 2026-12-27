@@ -21,7 +21,7 @@ browser: Your browser (no server) {
     style.fill: "#ede9fe"
     timer: Timer and inspection
     scramble: Scrambles
-    trainer: PLL and OLL trainer
+    trainer: PLL, OLL and cross trainer
     stats: Averages, days, charts
     io: Import and export
   }
@@ -45,7 +45,7 @@ pages: GitHub Pages {
   shape: cloud
 }
 
-you -> browser.page.main: Space, touch or typed time
+you -> browser.page.main: Space, touch, typed time or a Stackmat
 you -> browser.page.panels: look at stats, change settings
 browser.page.main -> browser.logic.timer
 browser.page.main -> browser.logic.scramble

@@ -1,11 +1,12 @@
 import { getState, updateSettings } from "./storage.js";
-import { refreshTimer, setInspectionEnabled } from "./timer.js";
-import { renderSolves } from "./history.js";
-import { renderStats } from "./stats.js";
+import { cancelInspection, refreshTimer, renderHint, setInspectionEnabled } from "./timer.js";
+import { renderAll } from "./history.js";
 import { renderCharts } from "./charts.js";
 import { resetCube, rebuildThreeCube } from "./cube.js";
 import { generateScramble } from "./scramble.js";
+import { showOwnTime } from "./last-solve.js";
 import { CUBE_TYPES } from "./cubes.js";
+import { blurAfterPointer } from "./utils.js";
 
 const themeSelect = () => document.getElementById("theme-select");
 const inspectionToggle = () => document.getElementById("inspection-toggle");
@@ -15,6 +16,19 @@ const cubeSelect = () => document.getElementById("cube-select");
 
 const applyTheme = (theme) => {
   document.documentElement.dataset.theme = theme;
+};
+
+export const switchCube = (cubeType) => {
+  // It was for the other cube
+  cancelInspection();
+  updateSettings({ cubeType });
+  cubeSelect().value = cubeType;
+  renderHint();
+  rebuildThreeCube(); // Rebuild 3D cube for new size
+  resetCube();
+  showOwnTime();
+  generateScramble();
+  renderAll();
 };
 
 export const initSettings = () => {
@@ -36,6 +50,14 @@ export const initSettings = () => {
     });
   }
 
+  const hideTime = document.getElementById("hide-time-toggle");
+  if (hideTime) {
+    hideTime.checked = settings.hideTime;
+    hideTime.addEventListener("change", (event) => {
+      updateSettings({ hideTime: event.target.checked });
+    });
+  }
+
   const precision = precisionSelect();
   if (precision) {
     precision.value = String(settings.precision);
@@ -43,9 +65,7 @@ export const initSettings = () => {
       const value = Number(event.target.value);
       updateSettings({ precision: value });
       refreshTimer();
-      renderSolves();
-      renderStats();
-      renderCharts();
+      renderAll();
     });
   }
 
@@ -66,28 +86,8 @@ export const initSettings = () => {
       (type) => `<option value="${type.id}">${type.label}</option>`
     ).join("");
     cube.value = settings.cubeType ?? "3x3";
-    // Picked with the mouse or a tap: give the keyboard back to the timer, or
-    // Space just reopens the list. Arrow keys on the list keep their focus.
-    let pickedByPointer = false;
-    cube.addEventListener("pointerdown", () => {
-      pickedByPointer = true;
-    });
-    cube.addEventListener("keydown", () => {
-      pickedByPointer = false;
-    });
-    cube.addEventListener("change", (event) => {
-      const value = event.target.value;
-      if (pickedByPointer) {
-        event.target.blur();
-      }
-      updateSettings({ cubeType: value });
-      rebuildThreeCube(); // Rebuild 3D cube for new size
-      resetCube();
-      generateScramble();
-      renderSolves();
-      renderStats();
-      renderCharts();
-    });
+    blurAfterPointer(cube);
+    cube.addEventListener("change", (event) => switchCube(event.target.value));
   }
 
   applyTheme(settings.theme);

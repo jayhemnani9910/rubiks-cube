@@ -1,7 +1,12 @@
 import { solvesToBackUp } from "./practice.js";
-import { getState, getActiveSolves, updateSettings, replaceState, addFromExport, addImportedSessions } from "./storage.js";
+import { getState, getActiveSolves, updateSettings, replaceState, addFromExport, addImportedSessions, newInExport } from "./storage.js";
 import { isCsTimerExport, readCsTimer, writeCsTimer } from "./cstimer.js";
-import { formatTime, applyPenalty } from "./utils.js";
+import { isTwistyTimerBackup, readTwistyTimer } from "./twisty-timer.js";
+import { formatResult, plural } from "./utils.js";
+import { forgetToast, isToastOpen, showToast } from "./toast.js";
+
+// The text of the monthly reminder, once shown
+let reminder = "";
 
 const exportJsonButton = () => document.getElementById("export-json");
 const exportCsvButton = () => document.getElementById("export-csv");
@@ -17,7 +22,8 @@ const downloadFile = (content, filename, type) => {
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(url);
+  // Safari can still be reading it
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 };
 
 // These solves are only in this browser, and browsers do clear old data
@@ -26,6 +32,9 @@ export const renderBackupNote = () => {
   const { solves, settings } = getState();
   const count = solvesToBackUp(solves, settings.lastExportAt);
   note?.classList.toggle("hide", !count);
+  if (!count) {
+    forgetToast(reminder);
+  }
   if (note && count) {
     note.textContent = `${count.toLocaleString()} solves are only in this browser. Export them to keep a copy.`;
   }
@@ -37,6 +46,51 @@ const exportJson = () => {
   const data = JSON.stringify(getState(), null, 2);
   downloadFile(data, "rubiks-cube-data.json", "application/json");
   renderBackupNote();
+};
+
+const REMINDED_KEY = "rubiksCubeRemindedToExport";
+const MONTH = 30 * 24 * 60 * 60 * 1000;
+
+let remindedAt = -Infinity;
+
+const rememberReminder = () => {
+  remindedAt = Date.now();
+  try {
+    localStorage.setItem(REMINDED_KEY, remindedAt);
+  } catch {
+    // Not remembered: once a visit
+  }
+};
+
+const isReminded = () => {
+  let at = remindedAt;
+  try {
+    at = Math.max(at, Number(localStorage.getItem(REMINDED_KEY)));
+  } catch {
+    // Storage is blocked, so only this visit counts
+  }
+  return Math.abs(Date.now() - at) < MONTH;
+};
+
+// Once a month on the main screen: the note in Settings is easy to miss
+export const remindToExport = () => {
+  // Not over an undo
+  if (isReminded() || isToastOpen()) {
+    return;
+  }
+  const { solves, settings } = getState();
+  const count = solvesToBackUp(solves, settings.lastExportAt);
+  if (!count) {
+    return;
+  }
+  rememberReminder();
+  reminder = `${count.toLocaleString()} solves are only in this browser`;
+  showToast(
+    reminder,
+    ["Export", exportJson],
+    ["Later", () => {}],
+    { stays: true }
+  );
 };
 
 const exportCsTimer = () => {
@@ -60,14 +114,6 @@ const escapeCsv = (value) => {
     .replace(/\r/g, "\n")
     .replace(/"/g, '""');
   return `"${text}"`;
-};
-
-const formatSolveTime = (solve, precision) => {
-  const adjusted = applyPenalty(solve);
-  if (adjusted === null) {
-    return "DNF";
-  }
-  return formatTime(adjusted, precision);
 };
 
 const exportCsv = () => {
@@ -95,7 +141,7 @@ const exportCsv = () => {
     activeSessionName,
     solve.cubeType ?? "3x3",
     solve.timeMs ?? "",
-    formatSolveTime(solve, precision),
+    formatResult(solve, precision),
     solve.penalty ?? "ok",
     solve.scramble ?? "",
     solve.createdAt ?? "",
@@ -107,30 +153,29 @@ const exportCsv = () => {
     .map((row) => row.map(escapeCsv).join(","))
     .join("\n");
 
-  downloadFile(csv, "rubiks-cube-solves.csv", "text/csv");
+  // Without this mark Excel shows an é in a note as Ã©
+  downloadFile(`\uFEFF${csv}`, "rubiks-cube-solves.csv", "text/csv");
 };
 
-const plural = (count, word) => `${count.toLocaleString()} ${word}${count === 1 ? "" : "s"}`;
-
+const NOTHING_NEW = "Nothing new: these solves are already here.";
 const NO_ROOM = "Import failed: there is not enough browser storage for this file.";
 
 // Returns whether anything was imported
-const importCsTimer = async (data) => {
-  const { sessions, skipped } = readCsTimer(data);
+const importSessions = async ({ sessions, skipped }, from) => {
   const skippedText = skipped.length
-    ? `\n\nLeft out, because this app only has 2x2 to 7x7 cubes: ${skipped
+    ? `\n\nLeft out, because this app has no such scrambles: ${skipped
         .map(({ name, count }) => `${name} (${plural(count, "solve")})`)
         .join(", ")}.`
     : "";
   if (!sessions.length) {
-    window.alert(`No solves to import from this csTimer file.${skippedText}`);
+    window.alert(`No solves to import from this ${from} file.${skippedText}`);
     return false;
   }
 
   const total = sessions.reduce((sum, session) => sum + session.solves.length, 0);
   const names = sessions.map(({ name, solves }) => `${name}: ${plural(solves.length, "solve")}`);
   const confirmed = window.confirm(
-    `Add ${plural(total, "solve")} from csTimer? Your own solves stay.\n\n${names.join("\n")}${skippedText}`
+    `Add ${plural(total, "solve")} from ${from}? Your own solves stay.\n\n${names.join("\n")}${skippedText}`
   );
   if (!confirmed) {
     return false;
@@ -142,7 +187,7 @@ const importCsTimer = async (data) => {
     return false;
   }
   if (!result.added) {
-    window.alert("Nothing new: these solves are already here.");
+    window.alert(NOTHING_NEW);
     return false;
   }
   const overLimit = result.overLimit
@@ -164,7 +209,16 @@ const importOwn = async (data) => {
     }
     return true;
   }
-  if (!window.confirm("Add the solves from this file that are not here yet? Your own solves and settings stay.")) {
+  const { fresh, joins } = newInExport(data);
+  if (!fresh.length) {
+    window.alert(NOTHING_NEW);
+    return false;
+  }
+  const names = joins.map(
+    ({ name, count, into }) =>
+      `${name}: ${plural(count, "solve")}, ${into ? `joins your "${into}"` : "a new session"}`
+  );
+  if (!window.confirm(`Add ${plural(fresh.length, "solve")}? Your own solves and settings stay.\n\n${names.join("\n")}`)) {
     return false;
   }
   const added = await addFromExport(data);
@@ -172,23 +226,34 @@ const importOwn = async (data) => {
     window.alert(NO_ROOM);
     return false;
   }
-  window.alert(added ? `Added ${plural(added, "solve")}.` : "Nothing new: these solves are already here.");
+  window.alert(added ? `Added ${plural(added, "solve")}.` : NOTHING_NEW);
   return added > 0;
+};
+
+const importText = (text) => {
+  if (isTwistyTimerBackup(text)) {
+    return importSessions(readTwistyTimer(text), "Twisty Timer");
+  }
+  const parsed = JSON.parse(text);
+  if (isCsTimerExport(parsed)) {
+    return importSessions(readCsTimer(parsed), "csTimer");
+  }
+  if (!Array.isArray(parsed?.solves)) {
+    throw new Error("Not a solves export");
+  }
+  return importOwn(parsed);
 };
 
 const importFrom = async (file) => {
   try {
-    const parsed = JSON.parse(await file.text());
-    const isCsTimer = isCsTimerExport(parsed);
-    if (!isCsTimer && !Array.isArray(parsed?.solves)) {
-      throw new Error("Not a solves export");
-    }
-    if (await (isCsTimer ? importCsTimer(parsed) : importOwn(parsed))) {
+    if (await importText(await file.text())) {
+      // Those are still in that file, so not at once
+      rememberReminder();
       window.location.reload();
     }
   } catch (error) {
     console.error("Import failed.", error);
-    window.alert("Import failed. Please pick an export from this app or from csTimer.");
+    window.alert("Import failed. Please pick an export from this app, csTimer or Twisty Timer.");
   }
 };
 

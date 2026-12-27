@@ -184,3 +184,18 @@ test("one new solve for a full session counts as added, and says one was left ou
   addImportedSessions([{ ...session, solves: session.solves.slice(1) }]);
   assert.deepEqual(addImportedSessions([session]), { added: 1, overLimit: 1 });
 });
+
+test("mergeState keeps a cross colour it knows, and only that", () => {
+  assert.equal(mergeState({ settings: { crossColor: "Green" } }).settings.crossColor, "Green");
+  assert.equal(mergeState({ settings: { crossColor: "Pink" } }).settings.crossColor, "White");
+});
+
+test("mergeState keeps own algorithms only when they are text", () => {
+  const own = (algorithms) => mergeState({ settings: { algorithms } }).settings.algorithms;
+  assert.deepEqual(own({ "PLL T": "R U R'", "PLL H": 5, "OLL 1": null }), { "PLL T": "R U R'" });
+  assert.deepEqual(own("R U"), {});
+  assert.deepEqual(own({ "PLL T": "   ", "PLL H": " M2 U " }), { "PLL H": "M2 U" });
+  assert.equal(own({ "PLL T": "R".repeat(3000) })["PLL T"].length, 120);
+  assert.deepEqual(own(null), {});
+  assert.deepEqual(mergeState({}).settings.algorithms, {});
+});

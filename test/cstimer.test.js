@@ -66,7 +66,8 @@ test("one-handed and big-cube csTimer sessions land on the right cube", () => {
     }).sessions[0]?.solves[0].cubeType;
   assert.equal(cubeFor("333oh"), "3x3");
   assert.equal(cubeFor("777wca"), "7x7");
-  assert.equal(cubeFor("pll"), "3x3");
+  assert.equal(cubeFor("pll"), "PLL");
+  assert.equal(cubeFor("easyxc"), "3x3");
   assert.equal(cubeFor("2223"), "2x2");
   assert.equal(cubeFor("mgmp"), undefined);
   assert.equal(cubeFor("888"), undefined);
@@ -112,4 +113,19 @@ test("a solve without a cube goes to csTimer as a 3x3", () => {
   const data = writeCsTimer({ sessions: [{ id: "a", name: "Home" }], solves });
   assert.equal(data.session1.length, 2);
   assert.equal(data.properties.sessionN, 1);
+});
+
+test("training sessions stay apart from full solves, also after a trip through csTimer", () => {
+  const types = ["PLL", "OLL", "CROSS", "3x3"];
+  const solve = (cubeType, i) => ({
+    timeMs: 1500 + i,
+    penalty: "ok",
+    cubeType,
+    sessionId: "s",
+    scramble: "R",
+    createdAt: "2026-01-01T00:00:00.000Z",
+  });
+  const state = { sessions: [{ id: "s", name: "Mix" }], solves: types.map(solve) };
+  const { sessions } = readCsTimer(JSON.parse(JSON.stringify(writeCsTimer(state))));
+  assert.deepEqual(sessions.map(({ solves }) => solves[0].cubeType), types);
 });

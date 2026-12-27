@@ -11,7 +11,7 @@ let isAnimating = false;
 let animationQueue = [];
 let currentSize = 3;
 let currentFaceConfig = null;
-let needsRender = true;
+let renderFrameId = null;
 let viewAnimationFrameId = null;
 // Reusable Matrix4 instances to avoid per-frame allocations
 let reusableMatrix1 = null;
@@ -41,6 +41,16 @@ const COLORS = {
   front: 0x16a34a,   // Green (rich)
   back: 0x2563eb,    // Blue (vivid)
   inner: 0x0a0a0a,   // Near-black (like real cube plastic)
+};
+
+/**
+ * Draw the next frame. Nothing runs while the cube stands still.
+ */
+const requestRender = () => {
+  renderFrameId ??= requestAnimationFrame(() => {
+    renderFrameId = null;
+    renderer?.render(scene, camera);
+  });
 };
 
 /**
@@ -94,10 +104,6 @@ const getSharedGeometry = () => {
     CONFIG.cornerRadius
   );
   return sharedGeometry;
-};
-
-const disposeSharedGeometry = () => {
-  if (sharedGeometry) { sharedGeometry.dispose(); sharedGeometry = null; }
 };
 
 /**
@@ -217,7 +223,7 @@ const animateFace = (face, clockwise = true) => {
     }
 
     isAnimating = true;
-    needsRender = true;
+    requestRender();
     if (!currentFaceConfig) {
       isAnimating = false;
       resolve();
@@ -269,6 +275,7 @@ const animateFace = (face, clockwise = true) => {
 
       // Apply rotation based on axis
       rotationGroup.rotation[config.axis] = currentAngle;
+      requestRender();
 
       if (progress < 1) {
         requestAnimationFrame(animate);
@@ -276,7 +283,7 @@ const animateFace = (face, clockwise = true) => {
         // Animation complete - finalize positions
         finishRotation(rotationGroup, facePieces, config, clockwise);
         isAnimating = false;
-        needsRender = true;
+        requestRender();
         resolve();
 
         // Process queue
@@ -291,6 +298,26 @@ const animateFace = (face, clockwise = true) => {
   });
 };
 
+// Nearest place a piece can sit; computing with angles leaves tiny errors
+const roundToGrid = (val) => {
+  const half = (currentSize - 1) / 2;
+  return Math.max(-half, Math.min(half, Math.round(val * 2) / 2));
+};
+
+const turnPiece = (piece, axis, angle) => {
+  if (axis === 'x') {
+    reusableMatrix1.makeRotationX(angle);
+  } else if (axis === 'y') {
+    reusableMatrix1.makeRotationY(angle);
+  } else {
+    reusableMatrix1.makeRotationZ(angle);
+  }
+
+  reusableMatrix2.makeRotationFromEuler(piece.rotation);
+  reusableMatrix1.multiply(reusableMatrix2);
+  piece.rotation.setFromRotationMatrix(reusableMatrix1);
+};
+
 /**
  * Finalize rotation - update piece positions and return to main group
  */
@@ -300,14 +327,6 @@ const finishRotation = (rotationGroup, facePieces, config, clockwise) => {
   facePieces.forEach(piece => {
     // Compute new position by applying rotationGroup's rotation
     const newPos = piece.position.clone().applyMatrix4(rotationGroup.matrix);
-
-    // Round to nearest grid position (handles floating point errors)
-    const half = (currentSize - 1) / 2;
-    const roundToGrid = (val) => {
-      // Round to nearest valid grid position
-      const gridVal = Math.round(val * 2) / 2;
-      return Math.max(-half, Math.min(half, gridVal));
-    };
 
     const newX = roundToGrid(newPos.x);
     const newY = roundToGrid(newPos.y);
@@ -320,20 +339,7 @@ const finishRotation = (rotationGroup, facePieces, config, clockwise) => {
     rotationGroup.remove(piece);
     piece.position.set(newX, newY, newZ);
 
-    // Apply rotation to piece orientation using reusable matrices
-    const targetAngle = (clockwise ? 1 : -1) * config.direction * Math.PI / 2;
-
-    if (config.axis === 'x') {
-      reusableMatrix1.makeRotationX(targetAngle);
-    } else if (config.axis === 'y') {
-      reusableMatrix1.makeRotationY(targetAngle);
-    } else {
-      reusableMatrix1.makeRotationZ(targetAngle);
-    }
-
-    reusableMatrix2.makeRotationFromEuler(piece.rotation);
-    reusableMatrix1.multiply(reusableMatrix2);
-    piece.rotation.setFromRotationMatrix(reusableMatrix1);
+    turnPiece(piece, config.axis, (clockwise ? 1 : -1) * config.direction * Math.PI / 2);
 
     cubeGroup.add(piece);
   });
@@ -349,11 +355,10 @@ const resetCube = () => {
   if (cubeGroup) {
     scene.remove(cubeGroup);
   }
-  disposeSharedGeometry();
   pieces = [];
   animationQueue = [];
   isAnimating = false;
-  needsRender = true;
+  requestRender();
   createCube(currentSize);
 
   setView(DEFAULT_VIEW.x, DEFAULT_VIEW.y);
@@ -386,7 +391,7 @@ const MAX_TILT = Math.PI / 2;
 const setView = (x, y) => {
   cubeGroup.rotation.x = THREE.MathUtils.clamp(x, -MAX_TILT, MAX_TILT);
   cubeGroup.rotation.y = y;
-  needsRender = true;
+  requestRender();
 };
 
 const cancelViewAnimation = () => {
@@ -421,10 +426,10 @@ const rotateCubeView = (axis, angle) => {
       ? THREE.MathUtils.clamp(startRotation + angle, -MAX_TILT, MAX_TILT)
       : startRotation + angle;
 
-  needsRender = true;
+  requestRender();
 
   const animate = (currentTime) => {
-    needsRender = true;
+    requestRender();
     const elapsed = currentTime - startTime;
     const progress = Math.min(elapsed / duration, 1);
     const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
@@ -463,12 +468,15 @@ export const initThreeCube = async (container, size = 3) => {
   renderer = new THREE.WebGLRenderer({
     antialias: true,
     alpha: true,
-    powerPreference: "high-performance"
   });
   renderer.setSize(container.clientWidth, container.clientHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const matchScreen = () => renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  matchScreen();
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   container.appendChild(renderer.domElement);
+  // Phones take the drawing memory of a page in the background; three.js sets itself up
+  // again when it comes back, but the picture is gone
+  renderer.domElement.addEventListener("webglcontextrestored", requestRender);
 
   // Enhanced lighting for better visuals
   const ambientLight = new THREE.AmbientLight(0xffffff, 1.7);
@@ -494,15 +502,7 @@ export const initThreeCube = async (container, size = 3) => {
 
   setView(DEFAULT_VIEW.x, DEFAULT_VIEW.y);
 
-  // Animation loop — only renders when dirty
-  const renderLoop = () => {
-    requestAnimationFrame(renderLoop);
-    if (needsRender || isAnimating) {
-      renderer.render(scene, camera);
-      needsRender = false;
-    }
-  };
-  renderLoop();
+  requestRender();
 
   // Handle resize
   const handleResize = () => {
@@ -511,19 +511,22 @@ export const initThreeCube = async (container, size = 3) => {
     if (!width || !height) return;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    matchScreen();
     renderer.setSize(width, height);
     // Resizing clears the canvas; draw now so it does not blink
     renderer.render(scene, camera);
   };
   // Also catches layout changes that are not window resizes
   new ResizeObserver(handleResize).observe(container);
-
-  return {
-    rotateFace: animateFace,
-    reset: resetCube,
-    rotateCubeView,
-    rebuildCube,
-  };
+  // Zooming, or another screen, changes the dots per pixel but not always the size
+  const watchScreen = () =>
+    window
+      .matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`)
+      .addEventListener("change", () => {
+        handleResize();
+        watchScreen();
+      }, { once: true });
+  watchScreen();
 };
 
 /**
@@ -539,12 +542,6 @@ const applyMoveInstant = (face, clockwise = true, depth = 1) => {
 
   const targetAngle = (clockwise ? 1 : -1) * config.direction * Math.PI / 2;
   const sign = (clockwise ? 1 : -1) * config.direction;
-  const half = (currentSize - 1) / 2;
-
-  const roundToGrid = (val) => {
-    const gridVal = Math.round(val * 2) / 2;
-    return Math.max(-half, Math.min(half, gridVal));
-  };
 
   facePieces.forEach(piece => {
     const pos = piece.userData.cubePos;
@@ -569,18 +566,7 @@ const applyMoveInstant = (face, clockwise = true, depth = 1) => {
     };
     piece.position.set(roundToGrid(newX), roundToGrid(newY), roundToGrid(newZ));
 
-    // Apply rotation to piece orientation using reusable matrices
-    if (config.axis === 'x') {
-      reusableMatrix1.makeRotationX(targetAngle);
-    } else if (config.axis === 'y') {
-      reusableMatrix1.makeRotationY(targetAngle);
-    } else {
-      reusableMatrix1.makeRotationZ(targetAngle);
-    }
-
-    reusableMatrix2.makeRotationFromEuler(piece.rotation);
-    reusableMatrix1.multiply(reusableMatrix2);
-    piece.rotation.setFromRotationMatrix(reusableMatrix1);
+    turnPiece(piece, config.axis, targetAngle);
   });
 };
 
@@ -589,10 +575,10 @@ const applyMoveInstant = (face, clockwise = true, depth = 1) => {
  */
 export const applyScramble = (sequence) => {
   if (!cubeGroup) return;
-  needsRender = true;
+  requestRender();
 
   sequence.forEach(token => {
-    // Same token grammar as applyMoveToState: R, R', R2, Rw, 3Rw'
+    // R, R', R2, Rw, 3Rw'
     const match = token.match(/^(\d)?([RLUDFB])(w)?([2'])?$/i);
     if (!match) return;
     const [, depthStr, face, wide, modifier] = match;

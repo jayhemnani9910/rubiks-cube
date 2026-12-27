@@ -154,20 +154,31 @@ a {
   outline-offset: 2px;
 }
 
-.menu-btn { display: none; }
-
 @media (max-width: 700px) {
-  .menu-btn { display: grid; }
   .header-title { display: none; }
+}
+
+@media (max-width: 340px) {
+  .header { padding: 0 var(--space-3); }
+  .header-right { gap: 0; }
+}
+
+/* For screen readers only */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* ===== Hero Area ===== */
 .hero {
-  flex: 1 0 auto;
+  flex: 1 1 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   padding: var(--space-5);
   gap: var(--space-5);
   position: relative;
@@ -181,27 +192,39 @@ a {
   }
 }
 
+/* In the middle, but from the top when there is too little room. Not `safe center`, which
+   Safari before 17.6 does not know. */
+.scramble-bar { margin-top: auto; }
+.stats-bar { margin-bottom: auto; }
+
+/* Only the cube gives up height */
+.hero > * { flex-shrink: 0; }
+
 /* A phone on its side: cube on the left, the rest next to it */
 @media (max-height: 500px) and (orientation: landscape) {
   .hero {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    align-content: center;
+    /* Safari before 17.6 starts at the top instead; plain `center` would cut the top off */
+    align-content: safe center;
     justify-items: center;
     column-gap: var(--space-6);
   }
 
   .cube-area {
     grid-column: 1;
-    grid-row: 1 / span 4;
+    grid-row: 1 / span 5;
     align-self: center;
   }
 
   .scramble-bar,
   .timer-area,
   .last-solve,
+  .inspection-cancel,
+  .session-quick,
   .stats-bar { grid-column: 2; }
-
+  .scramble-bar,
+  .stats-bar { margin-block: 0; }
 }
 
 /* ===== Scramble Bar ===== */
@@ -247,11 +270,10 @@ a {
 
 .scramble-text {
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 1.125rem;
   font-weight: 400;
-  line-height: 1.6;
-  letter-spacing: 0.03em;
-  color: var(--color-text-secondary);
+  line-height: 1.4;
+  color: var(--color-text);
   word-break: break-word;
   text-align: center;
   flex: 1;
@@ -259,10 +281,10 @@ a {
 
 .scramble-move { cursor: pointer; }
 .scramble-move:hover { color: var(--color-accent-text); }
-.scramble-ahead { opacity: 0.35; }
+.scramble-ahead { opacity: 0.6; }
 
 .scramble-failed::after {
-  content: "No scramble. Press G or the button to try again.";
+  content: "No scramble. Use the button to try again.";
   color: var(--color-text-secondary);
 }
 
@@ -276,14 +298,17 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: clamp(200px, min(80vw, 40vh), 400px);
+  /* Gives up height first, so the timer and the stats stay on the screen */
+  height: clamp(200px, min(80vw, 39vh), 400px);
+  min-height: 100px;
+  flex-shrink: 1;
   aspect-ratio: 1;
   position: relative;
   transition: opacity var(--duration-slow) var(--ease-out);
 }
 
 @media (max-height: 500px) and (orientation: landscape) {
-  .cube-area { width: min(40vw, 75vh); }
+  .cube-area { height: min(36vw, 68vh); }
 }
 
 /* Warm ambient ring behind the cube */
@@ -294,12 +319,8 @@ a {
   border-radius: 50%;
   background: radial-gradient(circle, rgba(245, 158, 11, 0.06) 0%, transparent 70%);
   pointer-events: none;
-  animation: cubeHaloPulse 4s ease-in-out infinite;
-}
-
-@keyframes cubeHaloPulse {
-  0%, 100% { opacity: 0.6; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.05); }
+  /* Not animated: that keeps the whole page redrawing, which drains a phone */
+  opacity: 0.8;
 }
 
 .three-cube-container {
@@ -336,9 +357,14 @@ a {
   touch-action: none;
 }
 
+/* Room for a thumb that lands beside the digits */
+@media (pointer: coarse) {
+  .timer-area { min-width: min(100%, 24rem); }
+}
+
 .timer-display {
   font-family: var(--font-display);
-  font-size: clamp(4rem, 18vw, 7rem);
+  font-size: clamp(3rem, 18vw, 7rem);
   font-weight: 800;
   letter-spacing: 0.03em;
   line-height: 1;
@@ -359,7 +385,10 @@ a {
   color: var(--color-text-tertiary);
   text-transform: uppercase;
   letter-spacing: 0.12em;
+  text-align: center;
 }
+
+.timing .timer-hint { visibility: hidden; }
 
 .inspection-display {
   font-family: var(--font-display);
@@ -376,16 +405,21 @@ a {
 
 /* ===== Trainer ===== */
 .case-note {
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   color: var(--color-text-secondary);
   text-align: center;
 }
 
-.case-note:not(.hide) ~ .timer-hint { display: none; }
+.record-note { color: var(--color-success); }
 
-.timing .case-note,
-.inspecting .case-note { visibility: hidden; }
+body:not(.inspecting, .ran-out) .case-note:not(.hide) ~ .timer-hint { display: none; }
+
+.timing .case-note { visibility: hidden; }
+/* The hint takes its place back */
+.inspecting .case-note,
+.ran-out .case-note { display: none; }
 
 .case-tools {
   display: flex;
@@ -394,6 +428,7 @@ a {
 }
 
 .case-tools span { margin-right: auto; }
+.case-tools button { white-space: nowrap; }
 
 .case-table label {
   display: flex;
@@ -401,6 +436,26 @@ a {
   gap: var(--space-2);
   cursor: pointer;
 }
+
+.case-first,
+.case-alg {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--color-text-tertiary);
+}
+
+button.case-alg {
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.case-alg:hover { color: var(--color-text); }
+
+.case-table td { vertical-align: top; }
 
 .case-picture {
   width: 44px;
@@ -417,12 +472,16 @@ a {
 
 /* Keeps its place, so nothing jumps when it shows up */
 .last-solve-empty,
-.timing .last-solve,
-.inspecting .last-solve {
+.timing .last-solve {
   visibility: hidden;
 }
 
-.last-solve button { min-height: 40px; }
+.last-solve button,
+.inspection-cancel { min-height: 40px; }
+
+.inspection-cancel,
+.inspecting .last-solve { display: none; }
+.inspecting .inspection-cancel { display: block; }
 
 .last-solve button[aria-pressed="true"] {
   color: var(--color-accent-text);
@@ -433,6 +492,26 @@ button:disabled {
   opacity: 0.5;
   cursor: default;
 }
+
+/* ===== Session switch ===== */
+.session-quick {
+  max-width: 14rem;
+  min-height: 32px;
+  margin: calc(-1 * var(--space-3)) 0;
+  background: transparent;
+  border: none;
+  color: var(--color-text-secondary);
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.session-quick option { background: var(--color-surface-solid); }
+
+.timing .session-quick,
+.inspecting .session-quick { visibility: hidden; }
 
 /* ===== Typed Times ===== */
 .typing-times .timer-hint { display: none; }
@@ -468,6 +547,69 @@ button:disabled {
   color: var(--color-text-secondary);
 }
 
+/* ===== Room for everything ===== */
+/* Read from the table, not from the hand */
+@media (min-width: 700px) and (min-height: 700px) {
+  .scramble-bar { max-width: 760px; }
+  .scramble-text { font-size: 1.25rem; }
+}
+
+/* About 40 moves */
+.scramble-text[data-cube="4x4"] { font-size: 1rem; }
+
+/* 60 to 100 moves */
+.scramble-text:is([data-cube="5x5"], [data-cube="6x6"], [data-cube="7x7"]) {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  /* The three lines of most scrambles, so the cube does not jump while one is made */
+  .scramble-text { min-height: 4.2em; }
+
+  .scramble-bar:has([data-cube="4x4"], [data-cube="5x5"], [data-cube="6x6"], [data-cube="7x7"]) {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .scramble-text:is([data-cube="4x4"], [data-cube="5x5"], [data-cube="6x6"], [data-cube="7x7"]) {
+    flex: 1 0 100%;
+    order: -1;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .hero { padding-block: var(--space-1); row-gap: var(--space-1); }
+  .timer-display { font-size: 3.25rem; }
+  .hero .stats-bar { padding-block: var(--space-1); }
+
+  /* A long scramble goes above both columns */
+  .scramble-bar:has([data-cube="4x4"], [data-cube="5x5"], [data-cube="6x6"], [data-cube="7x7"]) {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+
+  .scramble-bar:has([data-cube="4x4"], [data-cube="5x5"], [data-cube="6x6"], [data-cube="7x7"]) ~ .cube-area {
+    grid-row: 2 / span 5;
+    height: 38vh;
+  }
+}
+
+@media (max-height: 340px) {
+  .last-times { display: none; }
+}
+
+@media (max-width: 340px), (max-height: 380px) {
+  .scramble-text { font-size: 1rem; }
+  .scramble-text[data-cube="4x4"] { font-size: 0.8125rem; }
+}
+
+@media (min-height: 800px) {
+  .scramble-text:is([data-cube="5x5"], [data-cube="6x6"], [data-cube="7x7"]) { font-size: 0.875rem; }
+}
+
 /* ===== Timer Feedback States ===== */
 body.timing .scramble-bar,
 body.timing .cube-area {
@@ -482,7 +624,8 @@ body:not(.timing) .cube-area {
 }
 
 body.holding .timer-display { color: var(--color-danger-text); }
-body.ready .timer-display { color: var(--color-success); }
+/* Bigger too, for who cannot tell red from green */
+body.ready .timer-display { color: var(--color-success); transform: scale(1.05); }
 
 body.timing .timer-display {
   text-shadow: var(--glow-amber-lg);
@@ -507,7 +650,8 @@ body.timing .timer-display {
 
 /* ===== Stats Bar — Frosted Glass ===== */
 .stats-bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
   align-items: center;
   padding: var(--space-3) var(--space-4);
   background: var(--glass-bg);
@@ -516,6 +660,16 @@ body.timing .timer-display {
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-inset), var(--shadow-md);
   gap: 0;
+  max-width: 100%;
+}
+
+.last-times {
+  grid-column: 1 / -1;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+  white-space: pre-wrap;
+  text-wrap: balance;
 }
 
 .stat-pill {
@@ -562,6 +716,16 @@ body.timing .timer-display {
   color: var(--color-text);
 }
 
+/* Three times of over ten minutes still fit */
+@media (max-width: 400px), (max-height: 500px) and (orientation: landscape) {
+  .stats-bar {
+    padding-inline: var(--space-2);
+    min-width: min(100%, 13rem);
+  }
+
+  .stat-pill { padding-inline: min(1.5vw, var(--space-2)); }
+}
+
 /* ===== Slide Panels — Deep Glass ===== */
 .slide-panel {
   position: fixed;
@@ -578,15 +742,6 @@ body.timing .timer-display {
   flex-direction: column;
   transform: translateX(100%);
   transition: transform var(--duration-slow) var(--ease-out);
-}
-
-.slide-panel.slide-left {
-  left: 0;
-  right: auto;
-  border-left: none;
-  border-right: 1px solid var(--glass-border);
-  box-shadow: 8px 0 40px rgba(0, 0, 0, 0.6);
-  transform: translateX(-100%);
 }
 
 .slide-panel:not(.hide) {
@@ -608,9 +763,16 @@ body.timing .timer-display {
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
+/* A long list below must not squeeze it */
+.onboarding-card .panel-title { flex-shrink: 0; }
+
 .panel-close {
+  flex-shrink: 0;
   width: 36px;
   height: 36px;
   padding: 0;
@@ -778,8 +940,7 @@ body.timing .timer-display {
 
 .session-actions { display: flex; gap: var(--space-2); }
 .session-actions button { flex: 1; }
-.io-actions { display: flex; gap: var(--space-2); }
-.io-actions button { flex: 1; }
+.io-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 .btn-full { width: 100%; }
 .btn-full + .btn-full { margin-top: var(--space-2); }
 
@@ -857,6 +1018,11 @@ body.timing .timer-display {
 
 .average-table th:first-child { text-align: left; }
 
+@media (max-width: 340px) {
+  .average-table th,
+  .average-table td { padding-inline: 3px; }
+}
+
 .average-button {
   padding: 0.25rem 0.625rem;
   font-variant-numeric: tabular-nums;
@@ -931,8 +1097,6 @@ body.timing .timer-display {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  max-height: 400px;
-  overflow-y: auto;
 }
 
 .solve-item {
@@ -950,6 +1114,7 @@ body.timing .timer-display {
 
 .solve-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
@@ -968,7 +1133,7 @@ body.timing .timer-display {
   font-size: 1rem;
 }
 
-.solve-actions { display: flex; gap: var(--space-1); }
+.solve-actions { display: flex; gap: var(--space-1); margin-left: auto; }
 
 .solve-penalty {
   background: var(--glass-bg);
@@ -990,11 +1155,30 @@ body.timing .timer-display {
 
 .solve-delete,
 .solve-cross,
+.solve-note-button,
+.solve-move-button,
 .solve-penalty { min-height: 28px; }
+
+@media (pointer: coarse) {
+  .solve-delete,
+  .solve-cross,
+  .solve-note-button,
+  .solve-move-button,
+  .solve-penalty,
+  .solve-move > *,
+  .average-button,
+  .case-tools button,
+  .case-alg,
+  .toast button { min-height: 44px; }
+
+  .solve-delete { min-width: 44px; }
+}
 
 .slide-panel:focus { outline: none; }
 
 .solve-cross,
+.solve-note-button,
+.solve-move-button,
 .solve-delete {
   background: transparent;
   border: 1px solid var(--glass-border);
@@ -1020,7 +1204,28 @@ body.timing .timer-display {
   word-break: break-word;
 }
 
-.solve-cross { font-size: 0.6875rem; }
+.solve-cross,
+.solve-note-button,
+.solve-move-button { font-size: 0.6875rem; }
+
+.solve-about {
+  margin-top: var(--space-1);
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.case-own,
+.solve-note {
+  width: 100%;
+  margin-top: var(--space-2);
+  padding: 0.375rem 0.625rem;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border-hover);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  /* 16px or more, or iOS zooms the page on focus */
+  font: 1rem var(--font-base);
+}
 
 .solve-crosses {
   margin-top: var(--space-2);
@@ -1089,57 +1294,6 @@ body.timing .timer-display {
   position: relative;
 }
 
-/* ===== Menu Panel ===== */
-.menu-nav {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.menu-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  padding: var(--space-3) var(--space-4);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: 0.9375rem;
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-  transition: all var(--duration-normal) var(--ease-out);
-}
-
-.menu-item:hover {
-  background: var(--color-accent-subtle);
-  border-color: var(--glass-border-hover);
-  box-shadow: var(--glow-amber-sm);
-}
-
-.menu-item svg {
-  flex-shrink: 0;
-  color: var(--color-text-tertiary);
-  transition: color var(--duration-fast);
-}
-
-.menu-item:hover svg {
-  color: var(--color-accent-text);
-}
-
-.menu-footer {
-  margin-top: auto;
-  padding: var(--space-4) 0;
-  text-align: center;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  color: var(--color-text-tertiary);
-  letter-spacing: 0.05em;
-}
-
 /* ===== Buttons — Ember Glass ===== */
 button {
   font-family: var(--font-display);
@@ -1178,14 +1332,53 @@ input:focus-visible {
   outline-offset: 2px;
 }
 
+#next-average { margin-bottom: var(--space-6); }
+
+/* ===== Move to another session ===== */
+.solve-move {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.solve-move select {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+/* ===== Message with an undo ===== */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  background: var(--color-surface-solid);
+  border: 1px solid var(--glass-border-hover);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.875rem;
+  max-width: calc(100vw - 2rem);
+  width: max-content;
+  z-index: 250;
+}
+
+.timing .toast,
+.timing .install-banner,
+/* Same place, and an undo cannot wait */
+.toast:not(.hide) ~ .install-banner { display: none; }
+
 /* ===== Install Banner ===== */
 .install-banner {
   position: fixed;
   left: 50%;
-  bottom: 1.5rem;
+  bottom: 1rem;
   transform: translateX(-50%);
-  background: var(--glass-bg-strong);
-  backdrop-filter: var(--glass-blur-strong);
+  background: var(--color-surface-solid);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-xl);
   padding: var(--space-3) var(--space-5);
@@ -1193,7 +1386,8 @@ input:focus-visible {
   align-items: center;
   gap: var(--space-4);
   z-index: 300;
-  max-width: min(90vw, 400px);
+  width: max-content;
+  max-width: min(100vw - 2rem, 400px);
   box-shadow: var(--shadow-lg), var(--glow-amber-sm);
   font-size: 0.8125rem;
   font-weight: 500;
@@ -1204,6 +1398,37 @@ input:focus-visible {
 #install-dismiss {
   width: 32px; height: 32px; padding: 0;
   display: grid; place-items: center; font-size: 1.25rem;
+}
+
+/* ===== Room for a message that waits for an answer ===== */
+/* It must not cover the statistics until then. The room stays while a short message is in
+   its place and during a solve, so the page does not jump. */
+body:has(.toast-waits) .hero { padding-bottom: 5.5rem; }
+body:has(.install-banner:not(.hide)) .hero { padding-bottom: 7rem; }
+
+/* Nor the last buttons of an open panel */
+.hero[inert] ~ :is(.toast-stays, .install-banner) { display: none; }
+
+@media (max-height: 700px) {
+  body:has(.toast-waits, .install-banner:not(.hide)) .last-times { display: none; }
+  body:has(.toast-waits, .install-banner:not(.hide)) .cube-area { min-height: 40px; }
+}
+
+/* Under the cube, on a phone on its side */
+@media (max-height: 500px) and (orientation: landscape) {
+  body:has(.toast-waits, .install-banner:not(.hide)) .hero { padding-bottom: var(--space-1); }
+
+  .toast-stays,
+  .install-banner {
+    left: 1rem;
+    max-width: 38vw;
+    transform: none;
+  }
+
+  .toast-stays {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
 }
 
 /* ===== Onboarding — Glass Modal ===== */
@@ -1224,7 +1449,7 @@ input:focus-visible {
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-xl);
   padding: var(--space-8);
-  width: min(380px, 90vw);
+  width: min(380px, 100%);
   text-align: center;
   box-shadow: var(--shadow-lg), var(--glow-amber-md);
 }
@@ -1255,9 +1480,17 @@ input:focus-visible {
 }
 
 /* ===== Keyboard Shortcuts ===== */
-.shortcuts-card { width: min(440px, 90vw); }
+.shortcuts-card {
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 3rem);
+  display: flex;
+  flex-direction: column;
+}
+
+.shortcuts-card button { align-self: center; }
 
 .shortcuts-list {
+  overflow-y: auto;
   margin: var(--space-5) 0;
   text-align: left;
   font-size: 0.875rem;
@@ -1287,195 +1520,6 @@ kbd {
   text-align: center;
 }
 
-/* ===== Tutorial Modal — Glass ===== */
-.tutorial-modal {
-  position: fixed;
-  inset: 0;
-  background: var(--color-overlay);
-  backdrop-filter: blur(8px);
-  display: grid;
-  place-items: center;
-  z-index: 500;
-  padding: var(--space-4);
-}
-
-.tutorial-card {
-  background: var(--glass-bg-strong);
-  backdrop-filter: var(--glass-blur-strong);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-xl);
-  width: min(860px, 95vw);
-  max-height: 85vh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  box-shadow: var(--shadow-lg), var(--glow-amber-sm);
-}
-
-.tutorial-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--glass-border);
-  flex-shrink: 0;
-}
-
-.tutorial-title {
-  font-family: var(--font-display);
-  font-size: 1.125rem;
-  font-weight: 700;
-}
-
-.tutorial-step {
-  font-size: 0.6875rem;
-  font-weight: 500;
-  color: var(--color-text-tertiary);
-  letter-spacing: 0.05em;
-}
-
-.tutorial-close {
-  width: 36px; height: 36px;
-  font-size: 1.375rem; padding: 0;
-}
-
-.tutorial-body {
-  display: grid;
-  grid-template-columns: 200px 1fr;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.tutorial-sidebar {
-  border-right: 1px solid var(--glass-border);
-  padding: var(--space-3);
-  overflow-y: auto;
-}
-
-.tutorial-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.tutorial-item {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--color-text-tertiary);
-  transition: all var(--duration-fast);
-  border: 1px solid transparent;
-}
-
-.tutorial-item:hover {
-  background: var(--color-accent-subtle);
-  color: var(--color-text-secondary);
-  border-color: var(--glass-border);
-}
-
-.tutorial-item.active {
-  background: var(--color-accent-dim);
-  color: var(--color-accent-text);
-  border-color: rgba(245, 158, 11, 0.2);
-}
-
-.tutorial-item.completed {
-  text-decoration: line-through;
-  opacity: 0.5;
-}
-
-.tutorial-content {
-  padding: var(--space-5);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  overflow-y: auto;
-}
-
-.tutorial-step-title {
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.tutorial-step-text {
-  font-size: 0.9375rem;
-  font-weight: 400;
-  line-height: 1.7;
-  color: var(--color-text-secondary);
-}
-
-.tutorial-moves {
-  margin-top: auto;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--glass-border);
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: center;
-}
-
-.tutorial-moves-label {
-  font-family: var(--font-display);
-  font-size: 0.625rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--color-text-tertiary);
-}
-
-.tutorial-moves-text {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  color: var(--color-accent-text);
-}
-
-.tutorial-play { margin-left: auto; }
-
-.tutorial-footer {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--glass-border);
-  flex-shrink: 0;
-}
-
-/* While a demo plays only its moves stay, below the cube */
-.tutorial-watching {
-  background: none;
-  backdrop-filter: none;
-  place-items: end center;
-}
-
-.tutorial-watching .tutorial-card { width: auto; }
-.tutorial-watching .tutorial-body { display: block; }
-
-.tutorial-watching :is(
-  .tutorial-header,
-  .tutorial-sidebar,
-  .tutorial-footer,
-  .tutorial-step-title,
-  .tutorial-step-text
-) { display: none; }
-
-.tutorial-watching .tutorial-moves {
-  padding: 0;
-  border: none;
-}
-
-@media (max-width: 700px) {
-  .tutorial-body { grid-template-columns: 1fr; }
-  .tutorial-sidebar {
-    border-right: none;
-    border-bottom: 1px solid var(--glass-border);
-    max-height: 120px;
-  }
-}
-
 /* ===== Scrollbar Styling ===== */
 ::-webkit-scrollbar {
   width: 6px;
@@ -1486,22 +1530,13 @@ kbd {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--glass-border-hover);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--color-text-tertiary);
 }
 
 /* ===== Utility Classes ===== */
 .hide { display: none !important; }
-
-/* ===== Legacy Compat (keep for JS) ===== */
-.cube, .plane-cube { display: none; }
-
-
-.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 0.5rem; }
-.stat-item { border: 1px solid var(--glass-border); border-radius: var(--radius-md); padding: 0.5rem; background: var(--glass-bg); display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem; text-align: center; }
-.copyright { display: none; }
-.hud, .hud-panel, .panel, .history-panel, .stats-panel, .charts-panel, .io-panel, .buttons, .layout, .cube-stage { display: none; }

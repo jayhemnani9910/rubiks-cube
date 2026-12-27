@@ -13,28 +13,34 @@ export const solve = (id, extra) => ({
 });
 
 // Opens the app with data saved by an older version, which kept everything in one key
-export const openApp = async (page, { settings, solves = [] } = {}) => {
+export const openApp = async (
+  page,
+  { settings, sessions = [{ id: "s", name: "Main" }], solves = [] } = {}
+) => {
   const saved = {
     tutorial: { onboardingSeen: true },
     settings: { inspectionEnabled: false, sessionId: "s", ...settings },
-    sessions: [{ id: "s", name: "Main" }],
+    sessions,
     solves,
   };
   await page.addInitScript((state) => {
     localStorage.rubiksCubeState ??= state;
   }, JSON.stringify(saved));
   await page.goto("./");
-  await expectScramble(page);
+  await expectScramble(page, ["PLL", "OLL"].includes(settings?.cubeType) ? 6 : 10);
 };
 
-export const expectScramble = (page) =>
-  expect(page.locator("#seq")).toHaveText(/^([URFDLB]\S* ?){10,}$/);
+// The shortest last-layer cases take fewer moves than a whole scramble
+export const expectScramble = (page, least = 10) =>
+  expect(page.locator("#seq")).toHaveText(new RegExp(`^([URFDLB]\\S* ?){${least},}$`));
 
 export const startTimer = async (page) => {
   await page.keyboard.down("Space");
   await expect(page.locator("body")).toHaveClass(/ready/);
   await page.keyboard.up("Space");
   await expect(page.locator("body")).toHaveClass(/timing/);
+  // A stop within 150 ms counts as a bounce
+  await page.waitForTimeout(160);
 };
 
 // Asks the solve store for "getAll" or "count"
@@ -67,7 +73,7 @@ export const importFile = async (page, data) => {
   await page.setInputFiles("#import-file", {
     name: "export.json",
     mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(data)),
+    buffer: Buffer.from(typeof data === "string" ? data : JSON.stringify(data)),
   });
   await reloaded;
   await expectScramble(page);

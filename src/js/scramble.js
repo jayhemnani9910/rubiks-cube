@@ -1,3 +1,4 @@
+import { canUndo, hideToast, showToast, UNDO } from "./toast.js";
 import { resetCube, applyScrambleToThreeCube, showOnThreeCube } from "./cube.js";
 import { EMPTY_SCRAMBLE } from "./utils.js";
 import { getState } from "./storage.js";
@@ -9,6 +10,8 @@ const moveElements = () => [...document.querySelectorAll("#seq .scramble-move")]
 
 // How many moves of the scramble the cube shows; null when it is not being stepped through
 let step = null;
+// Turned by hand since, so the cube no longer shows the scramble
+let turned = false;
 
 // Shows the cube after the first `count` moves, to find where a scramble went wrong
 const goToStep = (count) => {
@@ -19,6 +22,7 @@ const goToStep = (count) => {
   showOnThreeCube(elements.slice(0, count).map((element) => element.textContent));
   elements.forEach((element, i) => element.classList.toggle("scramble-ahead", i >= count));
   step = count === elements.length ? null : count;
+  turned = false;
 };
 
 export const stepScramble = (by) => {
@@ -28,9 +32,17 @@ export const stepScramble = (by) => {
 
 // A solve starts from the whole scramble
 export const showWholeScramble = () => {
-  if (step !== null) {
+  if (step !== null || turned) {
     goToStep(moveElements().length);
   }
+};
+
+// For a cube that was not there yet when the scramble came
+export const showScrambleOnCube = () => goToStep(step ?? moveElements().length);
+
+export const turnByHand = (face, turn) => {
+  turned = true;
+  turn(face);
 };
 
 export const initScrambleSteps = () => {
@@ -43,8 +55,17 @@ export const initScrambleSteps = () => {
   });
 };
 
+// The scramble on screen and the one before it
+let shown = null;
+let previous = null;
+
 const showScramble = (sequence, cubeType, caseId = "") => {
+  forgetCleared();
   const config = getCubeConfig(cubeType);
+  if (sequence.join(" ") !== shown?.sequence.join(" ")) {
+    previous = shown;
+  }
+  shown = { sequence, cubeType, caseId, crossColor: getState().settings.crossColor };
 
   resetCube();
 
@@ -62,6 +83,7 @@ const showScramble = (sequence, cubeType, caseId = "") => {
       })
     );
     step = null;
+    turned = false;
     sequenceElement.dataset.cube = config.label;
     sequenceElement.dataset.caseId = caseId;
   }
@@ -73,14 +95,44 @@ let latestRequest = 0;
 export const isScrambleReady = () =>
   !document.querySelector("#seq:is(.scramble-loading, .scramble-failed)");
 
+const CLEARED = "Scramble cleared";
+
+// Once a solve begins, or a new scramble is on its way
+export const forgetCleared = () => hideToast(CLEARED);
+
 // A solved cube without a scramble; also drops one that is still on its way
 export const clearScramble = () => {
   latestRequest += 1;
   document.getElementById("seq")?.classList.remove("scramble-loading", "scramble-failed");
+  const wasShown = moveElements().length > 0;
   resetCube();
+  // Not over the Undo of a delete, which nothing else brings back
+  if (wasShown && !canUndo()) {
+    showToast(CLEARED, [UNDO, showPreviousScramble]);
+  }
+};
+
+// Puts an earlier scramble back, for example after a false start
+export const showAgain = (scramble) => {
+  if (scramble?.cubeType !== getState().settings.cubeType) {
+    return;
+  }
+  // Drops a new one that is still on its way
+  latestRequest += 1;
+  showScramble(scramble.sequence, scramble.cubeType, scramble.caseId);
+};
+
+// Without one on screen, the last one that was
+export const showPreviousScramble = () => {
+  const scramble = moveElements().length ? previous : shown;
+  // Made for a cross of another colour
+  if (!isTraining() || scramble?.crossColor === getState().settings.crossColor) {
+    showAgain(scramble);
+  }
 };
 
 export const generateScramble = async () => {
+  forgetCleared();
   const { cubeType } = getState().settings;
   latestRequest += 1;
   const request = latestRequest;
@@ -119,20 +171,6 @@ export const generateScramble = async () => {
   showScramble(sequence, cubeType, caseId);
 };
 
-// Runs something that turns the cube, then puts the scramble on screen back
-export const keepingScramble = async (action) => {
-  const { cubeType } = getState().settings;
-  const before = document.getElementById("seq")?.textContent.trim();
-  const caseId = document.getElementById("seq")?.dataset.caseId;
-  const request = latestRequest;
-  resetCube();
-  await action();
-  // A newer scramble is already on the cube
-  if (before && request === latestRequest) {
-    showScramble(before.split(/\s+/), cubeType, caseId);
-  }
-};
-
 // Lets you type or paste a scramble, for example from a competition
 export const editScramble = () => {
   const { cubeType } = getState().settings;
@@ -151,5 +189,6 @@ export const editScramble = () => {
   }
   // Drops a random one that is still on its way
   latestRequest += 1;
-  showScramble(sequence, cubeType);
+  const isSame = sequence.join(" ") === current.trim();
+  showScramble(sequence, cubeType, isSame ? document.getElementById("seq").dataset.caseId : undefined);
 };

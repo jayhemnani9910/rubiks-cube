@@ -1,4 +1,5 @@
 import { getState } from "./storage.js";
+import { hideDialog, showDialog } from "./panels.js";
 import { describeAverage } from "./utils.js";
 
 const modal = () => document.getElementById("average-modal");
@@ -7,8 +8,9 @@ const copyButton = () => document.getElementById("average-copy");
 let shareText = "";
 let focusBefore = null;
 
-// Shows the solves behind an average; `solves` are exactly those, newest first
-export const openAverage = (solves) => {
+// Shows the solves behind an average; `solves` are exactly those, newest first. The focus
+// goes back to `opener`, as Safari does not focus a button you click.
+export const openAverage = (solves, opener) => {
   const { title, lines } = describeAverage(solves, getState().settings.precision);
   document.getElementById("average-title").textContent = title;
   document.getElementById("average-list").replaceChildren(
@@ -26,13 +28,13 @@ export const openAverage = (solves) => {
   );
   shareText = [title, ...lines.map((l, i) => `${i + 1}. ${l.time}   ${l.scramble}`.trimEnd())].join("\n");
   copyButton().textContent = "Copy";
-  focusBefore = document.activeElement;
-  modal().classList.remove("hide");
+  focusBefore = opener;
+  showDialog(modal());
   copyButton().focus();
 };
 
 const close = () => {
-  modal().classList.add("hide");
+  hideDialog(modal());
   focusBefore?.focus();
 };
 

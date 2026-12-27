@@ -7,27 +7,21 @@
     <title>Cube Timer</title>
     <meta name="theme-color" content="#0c0a09">
     <link rel="manifest" href="manifest.json">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="src/css/main.css">
     <link rel="icon" href="favicon.ico">
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-title" content="Cube Timer">
+    <meta name="description" content="Speedcubing timer that shows each scramble on a 3D cube, 2x2 to 7x7. Works offline, no account.">
 </head>
 
 <body>
     <!-- Header -->
     <header class="header">
         <div class="header-left">
-            <button type="button" id="menu-toggle" class="header-btn menu-btn" aria-label="Menu">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <line x1="3" y1="6" x2="21" y2="6"></line>
-                    <line x1="3" y1="12" x2="21" y2="12"></line>
-                    <line x1="3" y1="18" x2="21" y2="18"></line>
-                </svg>
-            </button>
             <span class="header-title">Cube Timer</span>
         </div>
         <div class="header-center">
-            <select id="cube-select" class="cube-selector"></select>
+            <select id="cube-select" aria-label="Cube" class="cube-selector"></select>
         </div>
         <div class="header-right">
             <button type="button" id="stats-toggle" class="header-btn" aria-label="Stats">
@@ -46,6 +40,7 @@
 
     <!-- Main Hero Area -->
     <main class="hero">
+        <h1 class="sr-only">Cube Timer</h1>
         <!-- Scramble Display -->
         <div class="scramble-bar">
             <button type="button" class="generate scramble-btn" title="New scramble (G)" aria-label="New scramble">
@@ -53,7 +48,7 @@
                     <path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"></path>
                 </svg>
             </button>
-            <div id="seq" class="scramble-text">&nbsp;</div>
+            <div id="seq" translate="no" class="scramble-text">&nbsp;</div>
             <button type="button" id="scramble-edit" class="scramble-btn scramble-edit" title="Use your own scramble" aria-label="Use your own scramble">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"></path>
@@ -69,10 +64,11 @@
         <!-- Timer Display -->
         <div class="timer-area">
             <div id="inspection" class="inspection-display hide">15</div>
-            <div id="timer" class="timer-display" role="timer">0.000</div>
-            <!-- Training: what the last case was. Takes the place of the hint. -->
-            <div id="case-note" class="case-note hide"></div>
-            <div class="timer-hint">Hold Space or the timer, let go to start</div>
+            <div id="timer" translate="no" class="timer-display" role="timer">0.000</div>
+            <!-- What the last training case was, or a new record. Takes the place of the hint. -->
+            <div id="case-note" class="case-note hide" role="status"></div>
+            <div id="timer-hint" class="timer-hint"></div>
+            <div id="stackmat-status" class="typed-preview hide" role="status"></div>
             <form id="typed-entry" class="typed-entry hide" autocomplete="off">
                 <input id="typed-time" class="typed-time" type="text" inputmode="text" placeholder="Type a time" aria-label="Solve time" aria-describedby="typed-preview" enterkeyhint="done">
                 <button type="submit">Save</button>
@@ -86,6 +82,11 @@
             <button type="button" data-penalty="dnf">DNF</button>
             <button type="button">Delete</button>
         </div>
+        <!-- Phones have no Escape key. Takes the place of the buttons above. -->
+        <button type="button" id="inspection-cancel" class="inspection-cancel">Cancel</button>
+
+        <!-- Which session the numbers below belong to; only with more than one -->
+        <select id="session-quick" class="session-quick hide" aria-label="Session"></select>
 
         <!-- Compact Stats Bar -->
         <button type="button" id="stats-bar" class="stats-bar" title="Open statistics">
@@ -93,19 +94,28 @@
                 <span class="stat-label">Best</span>
                 <span id="stat-best" class="stat-value">--</span>
             </div>
+            <div id="pill-mo3" class="stat-pill hide">
+                <span class="stat-label">Mo3</span>
+                <span id="stat-mo3" class="stat-value">--</span>
+            </div>
             <div class="stat-pill">
                 <span class="stat-label">Ao5</span>
                 <span id="stat-ao5" class="stat-value">--</span>
             </div>
-            <div class="stat-pill">
+            <div id="pill-ao12" class="stat-pill">
                 <span class="stat-label">Ao12</span>
                 <span id="stat-ao12" class="stat-value">--</span>
             </div>
+            <div id="last-times" class="last-times hide"></div>
         </button>
     </main>
 
+    <!-- A screen reader does not read the clock by itself. Out here, as an open panel
+         switches off everything in main. -->
+    <div id="saved-time" class="sr-only" role="status"></div>
+
     <!-- Settings Panel (Slide from right) -->
-    <aside id="settings-panel" class="slide-panel hide" role="dialog" aria-modal="true" aria-label="Settings" tabindex="-1">
+    <div id="settings-panel" class="slide-panel hide" role="dialog" aria-modal="true" aria-label="Settings" tabindex="-1">
         <div class="panel-header">
             <span class="panel-title">Settings</span>
             <button type="button" class="panel-close" aria-label="Close" data-close="settings-panel">×</button>
@@ -117,6 +127,7 @@
                     <select id="entry-select">
                         <option value="timer">Timer</option>
                         <option value="typing">Typing</option>
+                        <option value="stackmat">Stackmat (beta)</option>
                     </select>
                 </label>
                 <label class="setting-row">
@@ -126,6 +137,10 @@
                 <label class="setting-row">
                     <span>Sounds</span>
                     <input type="checkbox" id="sound-toggle">
+                </label>
+                <label class="setting-row">
+                    <span>Hide time while solving</span>
+                    <input type="checkbox" id="hide-time-toggle">
                 </label>
             </div>
             <div class="setting-group">
@@ -146,15 +161,14 @@
             </div>
             <div class="setting-group">
                 <div class="setting-label">Session</div>
-                <select id="session-select" class="session-select"></select>
+                <select id="session-select" aria-label="Session" class="session-select"></select>
                 <div class="session-actions">
-                    <button type="button" id="session-new">New</button>
-                    <button type="button" id="session-rename">Rename</button>
-                    <button type="button" id="session-delete">Delete</button>
+                    <button type="button" id="session-new" aria-label="New session">New</button>
+                    <button type="button" id="session-rename" aria-label="Rename session">Rename</button>
+                    <button type="button" id="session-delete" aria-label="Delete session">Delete</button>
                 </div>
             </div>
             <div class="setting-group">
-                <button type="button" id="tutorial-open" class="btn-full">Open Tutorial</button>
                 <button type="button" id="shortcuts-open" class="btn-full">Keyboard Shortcuts</button>
             </div>
             <div class="setting-group">
@@ -167,16 +181,16 @@
                     <input type="file" id="import-file" class="hide" accept=".json,.txt,application/json,text/plain">
                 </div>
                 <p id="backup-note" class="setting-note setting-warning hide"></p>
-                <p id="install-note" class="setting-note hide">On an iPhone or iPad, add this page to the Home Screen (Share, then Add to Home Screen). Safari can delete the data of sites you have not opened for a week.</p>
-                <p class="setting-note">Import reads exports from this app and from csTimer.</p>
+                <p id="install-note" class="setting-note hide">Safari can delete the data of sites you have not opened for a week. On an iPhone or iPad, export your times, add this page to the Home Screen (Share, then Add to Home Screen) and import them there: it starts empty.</p>
+                <p class="setting-note">Export saves everything, to import again later. The CSV is for spreadsheets, with only the solves of this cube and session. Import reads exports from this app, csTimer and Twisty Timer.</p>
             </div>
         </div>
-    </aside>
+    </div>
 
     <!-- Stats Panel (Slide from right) -->
-    <aside id="stats-panel" class="slide-panel hide" role="dialog" aria-modal="true" aria-label="Statistics" tabindex="-1">
+    <div id="stats-panel" class="slide-panel hide" role="dialog" aria-modal="true" aria-labelledby="stats-title" tabindex="-1">
         <div class="panel-header">
-            <span class="panel-title">Statistics</span>
+            <span id="stats-title" class="panel-title">Statistics</span>
             <button type="button" class="panel-close" aria-label="Close" data-close="stats-panel">×</button>
         </div>
         <div class="panel-tabs" role="tablist">
@@ -212,6 +226,7 @@
                     </thead>
                     <tbody id="average-rows"></tbody>
                 </table>
+                <p id="next-average" class="setting-note hide"></p>
                 <div class="pb-section">
                     <div class="section-title">Practice by Day</div>
                     <div id="day-empty" class="empty-state">No dated solves yet</div>
@@ -220,6 +235,15 @@
                             <tr><th scope="col">Day</th><th scope="col">Solves</th><th scope="col">Mean</th><th scope="col">Best</th><th scope="col">Minutes</th></tr>
                         </thead>
                         <tbody id="day-rows"></tbody>
+                    </table>
+                </div>
+                <div id="months" class="pb-section hide">
+                    <div class="section-title">Practice by Month</div>
+                    <table class="average-table">
+                        <thead>
+                            <tr><th scope="col">Month</th><th scope="col">Solves</th><th scope="col">Mean</th><th scope="col">Best</th><th scope="col">Hours</th></tr>
+                        </thead>
+                        <tbody id="month-rows"></tbody>
                     </table>
                 </div>
                 <div class="pb-section">
@@ -233,16 +257,22 @@
                 <div id="solve-empty" class="empty-state">No solves yet</div>
                 <ol id="solve-list" class="solve-list"></ol>
                 <button type="button" id="solve-more" class="btn-full hide">Show more</button>
-                <button type="button" id="clear-solves" class="btn-danger">Clear Session</button>
+                <button type="button" id="clear-solves" class="btn-danger">Clear these solves</button>
             </div>
-            <!-- Cases Tab: last-layer training only -->
+            <!-- Cases Tab: training only -->
             <div id="tab-cases" class="tab-content hide">
+                <label id="cross-color-row" class="setting-row hide">
+                    <span>Cross colour</span>
+                    <select id="cross-color"></select>
+                </label>
                 <div class="case-tools">
                     <span id="case-count"></span>
                     <button type="button" data-cases="all">All on</button>
                     <button type="button" data-cases="none">All off</button>
                 </div>
-                <p class="setting-note">Slow and new cases come up more often. Average is over your last 12 of a case.</p>
+                <p id="yellow-top" class="setting-note">Yellow on top in your solves? Scramble with yellow on top and green in front. The case is the same.</p>
+                <p class="setting-note"><span id="case-order">Slow and new cases come up more often.</span> Average is over your last 12 of a case, and "was" over your first 12.</p>
+                <p id="own-algorithm" class="setting-note">Click an algorithm to put your own in its place. Leave the field empty to get the old one back.</p>
                 <table class="average-table case-table">
                     <thead>
                         <tr><th scope="col">Case</th><th scope="col">Tries</th><th scope="col">Average</th><th scope="col">Best</th></tr>
@@ -271,37 +301,21 @@
                 </div>
             </div>
         </div>
-    </aside>
-
-    <!-- Menu Panel (Slide from left - mobile) -->
-    <aside id="menu-panel" class="slide-panel slide-left hide" role="dialog" aria-modal="true" aria-label="Menu" tabindex="-1">
-        <div class="panel-header">
-            <span class="panel-title">Menu</span>
-            <button type="button" class="panel-close" aria-label="Close" data-close="menu-panel">×</button>
-        </div>
-        <div class="panel-content">
-            <nav class="menu-nav">
-                <button type="button" class="menu-item" id="menu-tutorial">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01"></path></svg>
-                    Tutorial
-                </button>
-                <button type="button" class="menu-item" id="menu-keyboard">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2" ry="2"></rect><line x1="6" y1="8" x2="6" y2="8"></line><line x1="10" y1="8" x2="10" y2="8"></line><line x1="14" y1="8" x2="14" y2="8"></line><line x1="18" y1="8" x2="18" y2="8"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
-                    Keyboard Shortcuts
-                </button>
-            </nav>
-            <div class="menu-footer">
-                <p>Cube Timer v0.1.0</p>
-            </div>
-        </div>
-    </aside>
+    </div>
 
     <!-- Panel Overlay -->
     <div id="panel-overlay" class="panel-overlay hide"></div>
 
+    <!-- Take back a delete -->
+    <div id="toast" class="toast hide" role="status">
+        <span id="toast-text"></span>
+        <button type="button" id="toast-action"></button>
+        <button type="button" id="toast-other" class="hide"></button>
+    </div>
+
     <!-- Install Banner -->
     <div id="install-banner" class="install-banner hide">
-        <span>Install app for offline use</span>
+        <span id="install-text">Install app for offline use</span>
         <div class="install-actions">
             <button type="button" id="install-button">Install</button>
             <button type="button" id="install-dismiss" aria-label="Dismiss">×</button>
@@ -309,13 +323,12 @@
     </div>
 
     <!-- Onboarding -->
-    <div id="onboarding" class="onboarding hide" role="dialog" aria-modal="true">
+    <div id="onboarding" class="onboarding hide" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
         <div class="onboarding-card">
             <div id="onboarding-title" class="onboarding-title">Welcome</div>
             <div id="onboarding-text" class="onboarding-text"></div>
             <div class="onboarding-actions">
-                <button type="button" id="onboarding-skip">Skip</button>
-                <button type="button" id="onboarding-next">Next</button>
+                <button type="button" id="onboarding-close">Got it</button>
             </div>
         </div>
     </div>
@@ -328,11 +341,15 @@
                 <div><dt><kbd>Space</kbd></dt><dd>Inspection. Hold and let go to start. Any key stops.</dd></div>
                 <div><dt><kbd>Esc</kbd></dt><dd>Reset the timer, or close a panel</dd></div>
                 <div><dt><kbd>G</kbd></dt><dd>New scramble</dd></div>
+                <div><dt><kbd>P</kbd></dt><dd>Previous scramble</dd></div>
                 <div><dt><kbd>,</kbd> <kbd>.</kbd></dt><dd>Step back and forward through the scramble</dd></div>
-                <div><dt><kbd>Z</kbd></dt><dd>Reset the cube</dd></div>
+                <div><dt><kbd>Z</kbd></dt><dd>Reset the cube and clear the scramble</dd></div>
                 <div><dt><kbd>R</kbd> <kbd>L</kbd> <kbd>U</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>B</kbd></dt><dd>Turn a face clockwise</dd></div>
                 <div><dt><kbd>Shift</kbd> + face key</dt><dd>Turn it counter-clockwise</dd></div>
                 <div><dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></dt><dd>Rotate the view</dd></div>
+                <div><dt><kbd>2</kbd> <kbd>X</kbd> <kbd>Delete</kbd></dt><dd>+2, DNF or delete the last solve</dd></div>
+                <div><dt><kbd>Ctrl</kbd> + <kbd>Z</kbd></dt><dd>Take back a delete, a cleared scramble or moved solves</dd></div>
+                <div><dt><kbd>S</kbd></dt><dd>Open the statistics</dd></div>
                 <div><dt><kbd>?</kbd></dt><dd>Show this list</dd></div>
             </dl>
             <button type="button" id="shortcuts-close">Close</button>
@@ -347,38 +364,6 @@
             <div class="onboarding-actions">
                 <button type="button" id="average-copy">Copy</button>
                 <button type="button" id="average-close">Close</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Tutorial Modal -->
-    <div id="tutorial-modal" class="tutorial-modal hide" role="dialog" aria-modal="true">
-        <div class="tutorial-card">
-            <div class="tutorial-header">
-                <div>
-                    <div id="tutorial-title" class="tutorial-title">Tutorial</div>
-                    <div id="tutorial-step" class="tutorial-step">Step 1</div>
-                </div>
-                <button type="button" id="tutorial-close" class="tutorial-close" aria-label="Close">×</button>
-            </div>
-            <div class="tutorial-body">
-                <div class="tutorial-sidebar">
-                    <div id="tutorial-list" class="tutorial-list"></div>
-                </div>
-                <div class="tutorial-content">
-                    <div id="tutorial-step-title" class="tutorial-step-title"></div>
-                    <div id="tutorial-step-text" class="tutorial-step-text"></div>
-                    <div class="tutorial-moves">
-                        <span class="tutorial-moves-label">Moves</span>
-                        <span id="tutorial-moves" class="tutorial-moves-text"></span>
-                        <button type="button" id="tutorial-play" class="tutorial-play">Play demo</button>
-                    </div>
-                </div>
-            </div>
-            <div class="tutorial-footer">
-                <button type="button" id="tutorial-prev">Prev</button>
-                <button type="button" id="tutorial-next">Next</button>
-                <button type="button" id="tutorial-complete">Mark Complete</button>
             </div>
         </div>
     </div>

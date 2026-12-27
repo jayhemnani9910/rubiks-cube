@@ -2,26 +2,26 @@
  * Panel interactions - slide panels, tabs, overlay
  */
 
-import { openTutorial } from "./tutorial.js";
+import { initBackButton, updateBackButton } from "./back-button.js";
 
 const settingsPanel = () => document.getElementById("settings-panel");
 const statsPanel = () => document.getElementById("stats-panel");
-const menuPanel = () => document.getElementById("menu-panel");
 const overlay = () => document.getElementById("panel-overlay");
 
-const panels = () => [settingsPanel(), statsPanel(), menuPanel()].filter(Boolean);
+const panels = () => [settingsPanel(), statsPanel()].filter(Boolean);
 
 export const isAnyPanelOpen = () =>
   panels().some((p) => !p.classList.contains("hide"));
 
 const dialogs = () =>
-  ["onboarding", "tutorial-modal", "shortcuts-modal", "average-modal"]
+  ["onboarding", "shortcuts-modal", "average-modal"]
     .map((id) => document.getElementById(id))
     .filter(Boolean);
 
-// A panel, the onboarding or the tutorial is covering the timer
-export const isOverlayOpen = () =>
-  isAnyPanelOpen() || dialogs().some((d) => !d.classList.contains("hide"));
+// A panel or a dialog is covering the timer
+export const isDialogOpen = () => dialogs().some((d) => !d.classList.contains("hide"));
+
+export const isOverlayOpen = () => isAnyPanelOpen() || isDialogOpen();
 
 // The panels only draw what can be seen, so tell them when that changes
 const VIEW_EVENT = "panel-view-changed";
@@ -29,19 +29,35 @@ const viewChanged = () => document.dispatchEvent(new Event(VIEW_EVENT));
 
 export const onPanelView = (callback) => document.addEventListener(VIEW_EVENT, callback);
 
-// The page behind an open panel must not take the Tab key or be read out
-const setPageInert = (inert) => {
+// What is behind an open panel or dialog must not take the Tab key or be read out
+const updateInert = () => {
   document.querySelectorAll(".header, .hero").forEach((element) => {
-    element.inert = inert;
+    element.inert = isOverlayOpen();
   });
+  [...panels(), document.getElementById("toast")].forEach((element) => {
+    element.inert = isDialogOpen();
+  });
+  updateBackButton();
+};
+
+export const showDialog = (dialog) => {
+  dialog?.classList.remove("hide");
+  updateInert();
+};
+
+export const hideDialog = (dialog) => {
+  dialog?.classList.add("hide");
+  updateInert();
 };
 
 // Where the keyboard was before a panel opened; null when it was opened with a pointer
 let focusBeforePanel = null;
 
 const closeAllPanels = () => {
-  if (isAnyPanelOpen()) {
-    setPageInert(false);
+  const wasOpen = isAnyPanelOpen();
+  panels().forEach((panel) => panel.classList.add("hide"));
+  updateInert();
+  if (wasOpen) {
     // After a click, Space belongs to the timer again
     if (focusBeforePanel) {
       focusBeforePanel.focus();
@@ -49,7 +65,6 @@ const closeAllPanels = () => {
       document.activeElement?.blur();
     }
   }
-  panels().forEach((panel) => panel.classList.add("hide"));
   const o = overlay();
   if (o) {
     o.classList.add("hide");
@@ -64,7 +79,7 @@ const openPanel = (panel) => {
   const { activeElement } = document;
   focusBeforePanel = activeElement?.matches(":focus-visible") ? activeElement : null;
   panel.classList.remove("hide");
-  setPageInert(true);
+  updateInert();
   panel.focus();
   const o = overlay();
   if (o) {
@@ -72,6 +87,8 @@ const openPanel = (panel) => {
   }
   viewChanged();
 };
+
+export const openStats = () => openPanel(statsPanel());
 
 const togglePanel = (panel) => {
   if (!panel) {
@@ -91,18 +108,17 @@ let focusBeforeShortcuts = null;
 export const openShortcuts = () => {
   focusBeforeShortcuts = document.activeElement;
   closeAllPanels();
-  shortcutsModal()?.classList.remove("hide");
+  showDialog(shortcutsModal());
   document.getElementById("shortcuts-close")?.focus();
 };
 
 const closeShortcuts = () => {
-  shortcutsModal()?.classList.add("hide");
+  hideDialog(shortcutsModal());
   // Falls through to the page when the button that opened it is now hidden
   focusBeforeShortcuts?.focus();
 };
 
 const initShortcuts = () => {
-  document.getElementById("menu-keyboard")?.addEventListener("click", openShortcuts);
   document.getElementById("shortcuts-open")?.addEventListener("click", openShortcuts);
   document.getElementById("shortcuts-close")?.addEventListener("click", closeShortcuts);
   shortcutsModal()?.addEventListener("click", (event) => {
@@ -139,8 +155,12 @@ const initTabs = () => {
 };
 
 export const initPanels = () => {
-  // Also opened by tutorial.js; the panel must not hide the demo
-  document.getElementById("tutorial-open")?.addEventListener("click", closeAllPanels);
+  initBackButton({
+    // The welcome opens by itself and has its own buttons
+    isOpen: () => isOverlayOpen() && document.getElementById("onboarding").classList.contains("hide"),
+    closeTop: () =>
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+  });
   // Settings toggle
   const settingsToggle = document.getElementById("settings-toggle");
   if (settingsToggle) {
@@ -157,12 +177,6 @@ export const initPanels = () => {
     .getElementById("stats-bar")
     ?.addEventListener("click", () => togglePanel(statsPanel()));
 
-  // Menu toggle (mobile)
-  const menuToggle = document.getElementById("menu-toggle");
-  if (menuToggle) {
-    menuToggle.addEventListener("click", () => togglePanel(menuPanel()));
-  }
-
   // Close buttons
   document.querySelectorAll(".panel-close").forEach((btn) => {
     btn.addEventListener("click", () => closeAllPanels());
@@ -172,15 +186,6 @@ export const initPanels = () => {
   const o = overlay();
   if (o) {
     o.addEventListener("click", closeAllPanels);
-  }
-
-  // Menu items that open tutorial modal (tutorial.js owns the #tutorial-open listener)
-  const menuTutorial = document.getElementById("menu-tutorial");
-  if (menuTutorial) {
-    menuTutorial.addEventListener("click", () => {
-      closeAllPanels();
-      openTutorial();
-    });
   }
 
   // Escape key to close panels

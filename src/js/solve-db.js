@@ -56,30 +56,49 @@ const write = (db, change) =>
     change(transaction.objectStore(STORE), transaction.objectStore(META));
   });
 
-export const insertSolve = (db, solve) => write(db, (store) => store.add(solve));
+const addIfNew = (store, solve) => {
+  const request = store.index("id").getKey(solve.id);
+  request.onsuccess = () => {
+    if (request.result === undefined) {
+      store.add(solve);
+    }
+  };
+};
 
-export const updateSolve = (db, solve) =>
+export const insertSolve = (db, solve) => write(db, (store) => addIfNew(store, solve));
+
+// Puts a solve back under the key it had, as the keys are the order
+export const putBackSolve = (db, solve, key) => write(db, (store) => store.put(solve, key));
+
+export const updateSolves = (db, solves) =>
   write(db, (store) => {
-    const request = store.index("id").getKey(solve.id);
-    request.onsuccess = () => {
-      // Gone when another tab deleted it
-      if (request.result !== undefined) {
-        store.put(solve, request.result);
-      }
-    };
+    solves.forEach((solve) => {
+      const request = store.index("id").getKey(solve.id);
+      request.onsuccess = () => {
+        // Gone when another tab deleted it
+        if (request.result !== undefined) {
+          store.put(solve, request.result);
+        }
+      };
+    });
   });
 
-export const removeSolves = (db, ids) =>
-  write(db, (store) => {
+// Answers with the keys the solves had
+export const removeSolves = async (db, ids) => {
+  const keys = [];
+  await write(db, (store) => {
     ids.forEach((id) => {
       const request = store.index("id").getKey(id);
       request.onsuccess = () => {
         if (request.result !== undefined) {
+          keys.push(request.result);
           store.delete(request.result);
         }
       };
     });
   });
+  return keys;
+};
 
 // Adds the `solves` that are not there yet, which another tab may have done a moment
 // ago, or puts them in place of everything, together with the settings and
@@ -89,14 +108,7 @@ export const importSolves = (db, solves, head, { replace }) =>
     if (replace) {
       store.clear();
     }
-    solves.toReversed().forEach((solve) => {
-      const request = store.index("id").getKey(solve.id);
-      request.onsuccess = () => {
-        if (request.result === undefined) {
-          store.add(solve);
-        }
-      };
-    });
+    [...solves].reverse().forEach((solve) => addIfNew(store, solve));
     meta.put(head, PENDING);
   });
 

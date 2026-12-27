@@ -7,12 +7,19 @@ import {
   bestAverageOf,
   computeAverage,
   computeAverageOf,
+  cutTimes,
+  isBigCube,
+  isolate,
   isShown,
+  lastTimes,
+  nextAo5,
+  plural,
   standardDeviation,
 } from "./utils.js";
+import { getCubeConfig } from "./cubes.js";
 import { renderLastSolve } from "./last-solve.js";
 import { renderTrainer } from "./trainer/trainer.js";
-import { practiceByDay } from "./practice.js";
+import { practiceByDay, practiceByMonth } from "./practice.js";
 import { openAverage } from "./average-view.js";
 
 const AVERAGES = [3, 5, 12, 50, 100, 1000];
@@ -33,6 +40,8 @@ const formatStat = (value, precision, format = formatTime) => {
   return format(value, precision);
 };
 
+const ELEVEN_MONTHS = 330 * 24 * 60 * 60 * 1000;
+
 const formatDate = (isoString) => {
   if (!isoString) {
     return "";
@@ -41,11 +50,22 @@ const formatDate = (isoString) => {
   if (Number.isNaN(date.getTime())) {
     return "";
   }
-  return date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "2-digit",
-  });
+  // Without its year while that is clear anyway
+  const isRecent = Math.abs(Date.now() - date) < ELEVEN_MONTHS;
+  return isolate(
+    date.toLocaleDateString(undefined, {
+      month: "short",
+      day: "2-digit",
+      year: isRecent ? undefined : "numeric",
+    })
+  );
 };
+
+// They are counted by our calendar, so they are named by it too
+const formatMonth = (date) =>
+  isolate(
+    date.toLocaleDateString(undefined, { month: "short", year: "numeric", calendar: "gregory" })
+  );
 
 const renderPbHistory = (solves, precision) => {
   const list = pbList();
@@ -70,7 +90,7 @@ const renderPbHistory = (solves, precision) => {
       best = value;
       history.push({
         time: value,
-        createdAt: solve.createdAt,
+        solve,
       });
     }
   });
@@ -93,13 +113,16 @@ const renderPbHistory = (solves, precision) => {
       const item = document.createElement("li");
       item.className = "pb-item";
 
-      const time = document.createElement("span");
-      time.className = "pb-time";
+      const time = document.createElement("button");
+      time.type = "button";
+      time.className = "average-button pb-time";
+      time.title = "Show this solve";
+      time.addEventListener("click", () => openAverage([entry.solve], time));
       time.textContent = formatTime(entry.time, precision);
 
       const meta = document.createElement("span");
       meta.className = "pb-meta";
-      meta.textContent = formatDate(entry.createdAt);
+      meta.textContent = formatDate(entry.solve.createdAt);
 
       item.append(time, meta);
       list.append(item);
@@ -119,7 +142,7 @@ const averageCell = (id, text, solves) => {
   button.className = "average-button";
   button.textContent = text;
   button.title = "Show these solves";
-  button.addEventListener("click", () => openAverage(solves));
+  button.addEventListener("click", () => openAverage(solves, button));
   cell.append(button);
   return cell;
 };
@@ -155,23 +178,33 @@ const renderAverages = (solves, precision) => {
   );
 };
 
+const renderNextAverage = (solves, precision) => {
+  const note = document.getElementById("next-average");
+  const range = nextAo5(solves);
+  note?.classList.toggle("hide", !range);
+  if (note && range) {
+    const [best, worst] = range.map((value) => formatStat(value, precision, formatAverage));
+    note.textContent = `After your next solve the Ao5 is ${best} at best and ${worst} at worst.`;
+  }
+};
+
 const SHOWN_DAYS = 14;
 
-const renderDays = (solves, precision) => {
-  const days = practiceByDay(solves).slice(0, SHOWN_DAYS);
-  document.getElementById("day-empty")?.classList.toggle("hide", days.length > 0);
-  document.getElementById("day-table")?.classList.toggle("hide", !days.length);
-  document.getElementById("day-rows")?.replaceChildren(
-    ...days.map(({ date, count, mean, best, spentMs }) => {
+const SHOWN_MONTHS = 24;
+const MINUTE = 60_000;
+
+const showPractice = (id, practice, formatName, unitMs, precision) =>
+  document.getElementById(id)?.replaceChildren(
+    ...practice.map(({ date, count, mean, best, spentMs }) => {
       const row = document.createElement("tr");
       const name = document.createElement("th");
       name.scope = "row";
-      name.textContent = formatDate(date);
+      name.textContent = formatName(date);
       const cells = [
         count.toLocaleString(),
         formatStat(mean, precision, formatAverage),
         formatStat(best, precision),
-        (spentMs / 60000).toFixed(1),
+        spentMs && spentMs < unitMs / 20 ? "<0.1" : (spentMs / unitMs).toFixed(1),
       ].map((text) => {
         const cell = document.createElement("td");
         cell.textContent = text;
@@ -181,6 +214,16 @@ const renderDays = (solves, precision) => {
       return row;
     })
   );
+
+const renderPractice = (solves, precision) => {
+  const days = practiceByDay(solves);
+  document.getElementById("day-empty")?.classList.toggle("hide", days.length > 0);
+  document.getElementById("day-table")?.classList.toggle("hide", !days.length);
+  showPractice("day-rows", days.slice(0, SHOWN_DAYS), formatDate, MINUTE, precision);
+  // One month says no more than its days
+  const months = practiceByMonth(days).slice(0, SHOWN_MONTHS);
+  document.getElementById("months")?.classList.toggle("hide", months.length < 2);
+  showPractice("month-rows", months, formatMonth, 60 * MINUTE, precision);
 };
 
 const setTexts = (texts) =>
@@ -192,17 +235,31 @@ const setTexts = (texts) =>
   });
 
 export const renderStats = () => {
-  const { precision } = getState().settings;
-  const solves = getActiveSolves();
+  const { settings, sessions } = getState();
+  const { cubeType, sessionId, precision } = settings;
+  const solves = cutTimes(getActiveSolves(), precision);
   const times = solves.map((solve) => applyPenalty(solve)).filter((value) => value !== null);
   const best = times.length ? times.reduce((a, b) => Math.min(a, b)) : null;
 
+  // With one session its name says nothing
+  const session = sessions.length > 1 ? sessions.find(({ id }) => id === sessionId) : null;
+
   // Compact stats bar
   setTexts({
+    "stats-title": `${getCubeConfig(cubeType).label}, ${session?.name || "statistics"}`,
     "stat-best": formatStat(best, precision),
+    "stat-mo3": formatStat(computeAverageOf(solves, 3), precision, formatAverage),
     "stat-ao5": formatStat(computeAverageOf(solves, 5), precision, formatAverage),
     "stat-ao12": formatStat(computeAverageOf(solves, 12), precision, formatAverage),
   });
+
+  const big = isBigCube(cubeType);
+  document.getElementById("pill-mo3")?.classList.toggle("hide", !big);
+  document.getElementById("pill-ao12")?.classList.toggle("hide", big);
+
+  const last = document.getElementById("last-times");
+  last?.classList.toggle("hide", !solves.length);
+  setTexts({ "last-times": `${plural(solves.length, "solve")}: ${lastTimes(solves, precision).join("  ")}` });
 
   renderLastSolve();
   renderTrainer();
@@ -219,11 +276,12 @@ export const renderStats = () => {
     "stat-worst": formatStat(worst, precision),
     "stat-mean": formatStat(computeAverage(times), precision, formatAverage),
     "stat-deviation": formatStat(standardDeviation(times), precision, formatAverage),
-    "stat-count": `${solves.length.toLocaleString()} solve${solves.length === 1 ? "" : "s"}${
+    "stat-count": `${plural(solves.length, "solve")}${
       dnfs ? `, ${dnfs.toLocaleString()} DNF` : ""
     }`,
   });
   renderAverages(solves, precision);
-  renderDays(solves, precision);
+  renderNextAverage(solves, precision);
+  renderPractice(solves, precision);
   renderPbHistory(solves, precision);
 };

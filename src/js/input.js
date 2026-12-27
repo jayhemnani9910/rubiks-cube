@@ -3,9 +3,10 @@ import {
   rotateFacePrime,
   rotateCube,
 } from "./cube.js";
-import { clearScramble, generateScramble, stepScramble } from "./scramble.js";
-import { pressTimer, resetTimer, isTimerActive } from "./timer.js";
-import { isAnyPanelOpen, openShortcuts } from "./panels.js";
+import { clearScramble, generateScramble, showPreviousScramble, stepScramble, turnByHand } from "./scramble.js";
+import { cancelInspection, pressTimer, resetTimer, isTimerActive } from "./timer.js";
+import { deleteLastSolve, toggleLastPenalty } from "./last-solve.js";
+import { openShortcuts, openStats } from "./panels.js";
 
 const CUBE_ROTATION_KEYS = {
   ArrowLeft: 0,
@@ -21,7 +22,7 @@ export const handleInput = (eventKey, at) => {
   }
 
   if (eventKey === "Escape" || eventKey === "Esc") {
-    if (!isAnyPanelOpen()) {
+    if (!cancelInspection()) {
       resetTimer();
     }
     return;
@@ -36,14 +37,15 @@ export const handleInput = (eventKey, at) => {
     return;
   }
 
-  switch (eventKey) {
+  // Caps Lock only matters for the turns, where a capital is the other way round
+  switch (/^[GPSXZ]$/.test(eventKey) ? eventKey.toLowerCase() : eventKey) {
     case "r":
     case "l":
     case "u":
     case "d":
     case "f":
     case "b":
-      rotateFace(eventKey);
+      turnByHand(eventKey, rotateFace);
       break;
     case "R":
     case "L":
@@ -51,10 +53,13 @@ export const handleInput = (eventKey, at) => {
     case "D":
     case "F":
     case "B":
-      rotateFacePrime(eventKey);
+      turnByHand(eventKey, rotateFacePrime);
       break;
     case "g":
       generateScramble();
+      break;
+    case "p":
+      showPreviousScramble();
       break;
     case "z":
       clearScramble();
@@ -64,6 +69,19 @@ export const handleInput = (eventKey, at) => {
       break;
     case ".":
       stepScramble(1);
+      break;
+    case "2":
+      toggleLastPenalty("plus2");
+      break;
+    case "x":
+      toggleLastPenalty("dnf");
+      break;
+    case "Delete":
+    case "Backspace":
+      deleteLastSolve();
+      break;
+    case "s":
+      openStats();
       break;
     case "?":
       openShortcuts();
